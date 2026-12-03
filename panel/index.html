@@ -100,6 +100,7 @@
     <div class="tabs nav hide" id="nav"></div>
     <div id="p-avance"><section id="v-tab"></section></div>
     <div id="p-dia" class="hide"></div>
+    <div id="p-mapa" class="hide"></div>
     <div id="p-admin" class="hide"></div>
     <div id="p-accesos" class="hide"></div>
     <div id="p-ajustes" class="hide"></div>
@@ -107,6 +108,8 @@
 </main>
 
 <script src="../escaner/config.js"></script>
+<script src="puntos.js"></script>
+<script src="mapa.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -159,15 +162,15 @@ $('b-entrar').onclick = () => entrar(false);
 $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(false); });
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
-  pararDD(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
+  pararDD(); mapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
   ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('v-login').classList.remove('hide');
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', dia: 'Día D', admin: 'Administración', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance', mapa: 'Mapa', dia: 'Día D', admin: 'Administración', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
-  const ks = ROL === 'admin' ? ['avance', 'dia', 'admin', 'accesos', 'ajustes'] : ['avance', 'dia'];
+  const ks = ROL === 'admin' ? ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'] : ['avance', 'mapa', 'dia'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
@@ -175,9 +178,10 @@ function armarNav() {
 function irA(t) {
   pararDD();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['avance', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
+  ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);
   if (t === 'avance') { pintar(); if (ROL === 'admin' && !VISTA.mun) cargar(CLAVE, '').then(d => { if (DATA && !VISTA.mun) { DATA = d; pintar(); } }).catch(() => {}); }
+  else if (t === 'mapa') vistaMapa();
   else if (t === 'dia') vistaDia();
   else if (t === 'admin') vistaAdministracion();
   else if (t === 'accesos') vistaAccesos();

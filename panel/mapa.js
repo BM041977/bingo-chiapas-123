@@ -1,0 +1,157 @@
+'use strict';
+/* Mapa de promovidos por sección. Usa las funciones del Panel (api, esc, aviso, NF, sinAcento). */
+let MP = null;
+const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'];
+
+function mapaReset() { MP = null; PT = null; const el = $('p-mapa'); el.innerHTML = ''; delete el.dataset.listo; }
+
+function vistaMapa() {
+  const el = $('p-mapa');
+  if (el.dataset.listo) return;
+  el.dataset.listo = '1';
+  el.innerHTML = '<div class="card"><h2>Mapa de promovidos</h2>' +
+    (ROL === 'admin' ? '<label for="mp-mun">Municipio</label><select id="mp-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
+                     : '<p class="sub">' + esc(MUN) + '</p>') +
+    '<div class="fila" style="margin-top:10px"><button class="btn sm sec" id="mp-act">Actualizar</button></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
+  const cargarSel = () => cargarMapa(ROL === 'admin' ? $('mp-mun').value : MUN);
+  if (ROL === 'admin') $('mp-mun').onchange = cargarSel;
+  $('mp-act').onclick = cargarSel;
+  cargarSel();
+}
+
+async function cargarMapa(mun) {
+  const cuerpo = $('mp-cuerpo'); cuerpo.innerHTML = ''; MP = null; PT = null; aviso($('mp-msg'), '');
+  if (!mun) return;
+  const turno = cargarMapa.turno = (cargarMapa.turno || 0) + 1;
+  aviso($('mp-msg'), 'Cargando…', 'warn');
+  try {
+    const archivo = encodeURIComponent(mun.replace(/ /g, '_')) + '.json';
+    const [geo, d, ine] = await Promise.all([
+      fetch('geo/' + encodeURIComponent(mun.replace(/ /g, '_')) + '.json').then(r => { if (!r.ok) throw new Error('No encontré el mapa de este municipio.'); return r.json(); }),
+      api('promovidos_panel', { clave: CLAVE, mun }),
+      fetch('ine/' + archivo).then(r => r.ok ? r.json() : null).catch(() => null)   // solo municipios con cartografía INE preparada
+    ]);
+    if (turno !== cargarMapa.turno || !CLAVE) return;
+    const porSec = {}, fuera = [];
+    d.promovidos.forEach(p => { const s = String(p.s); if (geo[s]) (porSec[s] = porSec[s] || []).push(p); else fuera.push(p); });
+    MP = { geo, porSec, fuera, todos: d.promovidos, modo: 'n', sel: '', vb: null };
+    aviso($('mp-msg'), '');
+    armarMapa();
+    if (ine) { const caja = document.createElement('div'); $('mp-cuerpo').insertBefore(caja, $('mp-cuerpo').children[1] || null); puntosINE(ine, mun.replace(/_/g, ' '), d.promovidos, caja); }
+  } catch (e) { if (turno === cargarMapa.turno) aviso($('mp-msg'), e.message, 'bad'); }
+}
+
+const mpN = s => (MP.porSec[s] || []).length;
+const mpPct = s => MP.geo[s].ln ? mpN(s) * 100 / MP.geo[s].ln : 0;
+const mpVal = s => MP.modo === 'n' ? mpN(s) : mpPct(s);
+function mpMax() { return Math.max(0, ...Object.keys(MP.geo).map(mpVal)); }
+function mpColor(s, mx) { const v = mpVal(s); return v ? MP_COL[Math.max(1, Math.ceil(v / mx * 5))] : MP_COL[0]; }
+const mpTxtPct = v => v.toFixed(v && v < 1 ? 2 : 1) + '%';
+
+function armarMapa() {
+  const secs = Object.keys(MP.geo).sort((a, b) => a - b);
+  const dib = secs.filter(s => MP.geo[s].g.length), sin = secs.filter(s => !MP.geo[s].g.length);
+  const ln = secs.reduce((t, s) => t + MP.geo[s].ln, 0), total = MP.todos.length;
+  let h = '<div class="kpis">' + kpi(NF.format(total), 'Promovidos capturados') + kpi(mpTxtPct(ln ? total * 100 / ln : 0), 'De la lista nominal') +
+    kpi(NF.format(secs.filter(mpN).length) + ' de ' + NF.format(secs.length), 'Secciones con promovidos') + '</div>';
+  h += '<div class="card"><label for="mp-q" style="margin-top:0">Buscar persona (nombre o domicilio) o sección</label><input class="txt" id="mp-q" type="search" autocomplete="off" spellcheck="false"><div id="mp-res"></div></div>';
+  h += '<div class="card"><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
+  if (dib.length) h += '<div class="fila" style="margin-bottom:8px"><button class="btn sm sec" id="mp-mas">＋</button><button class="btn sm sec" id="mp-menos">－</button><button class="btn sm sec" id="mp-todo">Ver todo</button></div><div id="mp-svg"></div><div id="mp-ley" class="nota"></div>';
+  if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa; aparecen en la tabla: ' + sin.join(', ') + '.</div>';
+  if (MP.fuera.length) h += '<div class="msg warn">' + NF.format(MP.fuera.length) + ' promovido(s) tienen una sección que no es de este municipio. Revisa su captura; el buscador los encuentra.</div>';
+  h += '</div><div id="mp-ficha"></div><div class="card"><h2>Secciones</h2><div class="tabla"><table id="mp-tab"></table></div></div>';
+  $('mp-cuerpo').innerHTML = h;
+  if (dib.length) { dibujarMapa(dib); $('mp-mas').onclick = () => zoom(.6); $('mp-menos').onclick = () => zoom(1 / .6); $('mp-todo').onclick = () => ponerVB(MP.vb0); }
+  $('mp-modo').querySelectorAll('button').forEach(b => b.onclick = () => { MP.modo = b.dataset.m; $('mp-modo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pintarColores(); });
+  $('mp-q').oninput = buscarMapa;
+  pintarColores(); tablaMapa(secs);
+}
+
+function dibujarMapa(dib) {
+  let x0 = 999, x1 = -999, y0 = 999, y1 = -999;
+  dib.forEach(s => MP.geo[s].g.forEach(r => r.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); })));
+  const kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), E = 1000 / Math.max((x1 - x0) * kx, y1 - y0);
+  const X = x => (x - x0) * kx * E, Y = y => (y1 - y) * E, W = X(x1), H = Y(y0);
+  MP.vb0 = [-10, -10, W + 20, H + 20]; MP.centro = {}; MP.caja = {};
+  let p = '', t = '';
+  dib.forEach(s => {
+    let d = '', mayor = null;
+    MP.geo[s].g.forEach(r => {
+      const q = r.map(([x, y]) => [X(x), Y(y)]); d += 'M' + q.map(a => a[0].toFixed(1) + ' ' + a[1].toFixed(1)).join('L') + 'Z';
+      const xs = q.map(a => a[0]), ys = q.map(a => a[1]), c = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if (!mayor || (c[2] - c[0]) * (c[3] - c[1]) > (mayor[2] - mayor[0]) * (mayor[3] - mayor[1])) mayor = c;
+    });
+    MP.caja[s] = mayor;
+    p += '<path data-s="' + s + '" d="' + d + '" fill-rule="evenodd" stroke="#64708a" stroke-width="1" vector-effect="non-scaling-stroke" style="cursor:pointer"><title></title></path>';
+    t += '<text data-s="' + s + '" x="' + ((mayor[0] + mayor[2]) / 2).toFixed(1) + '" y="' + ((mayor[1] + mayor[3]) / 2).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none;paint-order:stroke" stroke="#fff">' + s + '</text>';
+  });
+  $('mp-svg').innerHTML = '<svg width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de secciones">' + p + t + '</svg>';
+  const svg = $('mp-svg').firstChild;
+  ponerVB(MP.vb0);
+  let ini = null, movio = false;
+  svg.onpointerdown = e => { ini = { x: e.clientX, y: e.clientY, vb: MP.vb.slice(), s: e.target.getAttribute('data-s') }; movio = false; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = e => {
+    if (!ini) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 6) movio = true;
+    if (!movio) return;
+    const r = svg.getBoundingClientRect(), k = Math.max(ini.vb[2] / r.width, ini.vb[3] / r.height);
+    ponerVB([ini.vb[0] - dx * k, ini.vb[1] - dy * k, ini.vb[2], ini.vb[3]]);
+  };
+  svg.onpointerup = () => { if (ini && !movio && ini.s) ficha(ini.s); ini = null; };
+  svg.onpointercancel = () => { ini = null; };
+}
+function ponerVB(v) {
+  MP.vb = v.slice(); const svg = $('mp-svg') && $('mp-svg').firstChild; if (!svg) return;
+  svg.setAttribute('viewBox', v.join(' '));
+  const r = svg.getBoundingClientRect(), u = Math.max(v[2] / (r.width || 600), v[3] / (r.height || 500));   // unidades del mapa por pixel
+  svg.querySelectorAll('text').forEach(t => {
+    const c = MP.caja[t.dataset.s];
+    t.style.fontSize = (11 * u) + 'px'; t.setAttribute('stroke-width', 3 * u);
+    t.style.display = (c[2] - c[0]) / u > 28 && (c[3] - c[1]) / u > 13 ? '' : 'none';
+  });
+}
+function zoom(f) { const [x, y, w, h] = MP.vb; ponerVB([x + w * (1 - f) / 2, y + h * (1 - f) / 2, w * f, h * f]); }
+
+function pintarColores() {
+  const mx = mpMax(), svg = $('mp-svg');
+  if (!svg) return;
+  svg.querySelectorAll('path').forEach(p => {
+    const s = p.dataset.s;
+    p.setAttribute('fill', mpColor(s, mx));
+    p.setAttribute('stroke', s === MP.sel ? '#c9a227' : '#64708a'); p.setAttribute('stroke-width', s === MP.sel ? 4 : 1);
+    p.firstChild.textContent = 'Sección ' + s + ': ' + mpN(s) + ' promovidos (' + mpTxtPct(mpPct(s)) + ')';
+  });
+  if (!mx) { $('mp-ley').textContent = 'Todavía no hay promovidos capturados en este municipio.'; return; }
+  const f = v => MP.modo === 'n' ? NF.format(Math.floor(v)) : mpTxtPct(v);
+  $('mp-ley').innerHTML = MP_COL.map((c, i) => '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border:1px solid #64708a;vertical-align:-2px"></i> ' +
+    (i === 0 ? 'sin promovidos' : 'hasta ' + (MP.modo === 'n' ? NF.format(Math.ceil(mx * i / 5)) : f(mx * i / 5))) + '</span>').join('');
+}
+function listaPersonas(l, conSeccion) {
+  return '<div class="tabla"><table><tr>' + (conSeccion ? '<th>Secc.</th>' : '') + '<th>Nombre y domicilio</th><th>Promotor</th></tr>' +
+    l.map(p => '<tr' + (conSeccion ? ' class="click" data-s="' + esc(p.s) + '"' : '') + '>' + (conSeccion ? '<td>' + esc(p.s) + '</td>' : '') + '<td>' + esc(p.n) + '<div class="sub">' + esc(p.d) + '</div></td><td>' + esc(p.p || '—') + '<div class="sub">' + esc(p.f) + '</div></td></tr>').join('') + '</table></div>';
+}
+function ficha(s, mover) {
+  MP.sel = s;
+  const l = (MP.porSec[s] || []).slice().sort((a, b) => a.n.localeCompare(b.n, 'es'));
+  $('mp-ficha').innerHTML = '<div class="card"><h2>Sección ' + esc(s) + '</h2><p class="sub">' + NF.format(l.length) + ' promovidos · ' + mpTxtPct(mpPct(s)) + ' de ' + NF.format(MP.geo[s].ln) + ' en lista nominal</p>' +
+    (l.length ? listaPersonas(l) : '<p class="sub">Esta sección todavía no tiene promovidos capturados.</p>') + '</div>';
+  const c = MP.caja && MP.caja[s];
+  if (mover && c) { const w = Math.max((c[2] - c[0]) * 2, 40), h = Math.max((c[3] - c[1]) * 2, 40); ponerVB([(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]); }
+  pintarColores();
+}
+function irASeccion(s) { ficha(s, true); $('mp-ficha').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+function buscarMapa() {
+  const q = sinAcento($('mp-q').value), el = $('mp-res');
+  if (q.length < 3) { el.innerHTML = ''; return; }
+  const secs = Object.keys(MP.geo).filter(s => s === q), per = MP.todos.filter(p => sinAcento(p.n + ' ' + p.d).includes(q));
+  let h = secs.map(s => '<button class="lnk blk" data-s="' + s + '">Ver sección ' + s + '</button>').join('');
+  if (per.length) h += listaPersonas(per.slice(0, 20), true) + (per.length > 20 ? '<p class="nota">Se muestran 20 de ' + NF.format(per.length) + '; escribe más para afinar.</p>' : '');
+  el.innerHTML = h || '<p class="sub">Sin resultados.</p>';
+  el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (MP.geo[b.dataset.s]) irASeccion(b.dataset.s); });
+}
+function tablaMapa(secs) {
+  const t = $('mp-tab');
+  t.innerHTML = '<tr><th>Sección</th><th class="num">Lista nominal</th><th class="num">Promovidos</th><th class="num">%</th></tr>' +
+    secs.slice().sort((a, b) => mpN(b) - mpN(a) || a - b).map(s => '<tr class="click" data-s="' + s + '"><td>' + s + '</td><td class="num">' + NF.format(MP.geo[s].ln) + '</td><td class="num">' + NF.format(mpN(s)) + '</td><td class="num">' + mpTxtPct(mpPct(s)) + '</td></tr>').join('');
+  t.querySelectorAll('tr.click').forEach(r => r.onclick = () => irASeccion(r.dataset.s));
+}

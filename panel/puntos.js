@@ -1,0 +1,116 @@
+'use strict';
+/* Puntos por domicilio con la cartografía del INE. Todo se calcula en el navegador: no se envía el domicilio a ningún servicio. */
+function localizadorINE(D, mun) {
+const ORD={PRIMERA:'1A',SEGUNDA:'2A',TERCERA:'3A',CUARTA:'4A',QUINTA:'5A',SEXTA:'6A',SEPTIMA:'7A',OCTAVA:'8A',NOVENA:'9A',DECIMA:'10A'};
+function norm(s){return s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(\d{1,2})\s?(?:A|ª|RA|DA|ERA|TA|VA|NA|MA)\b/g,'$1A').replace(/[.,;#()\/]/g,' ').replace(/\b[A-Z]+\b/g,w=>ORD[w]||({OTE:'ORIENTE',OTE_:'ORIENTE',PTE:'PONIENTE',PNTE:'PONIENTE',PONTE:'PONIENTE',PROL:'PROLONGACION',CTL:'CENTRAL',CTRAL:'CENTRAL',NTE:'NORTE'}[w])||w).replace(/\s+/g,' ').trim()}
+const nombres=n=>{const m=n.match(/\(([^)]+)\)/);return[norm(n.replace(/\([^)]*\)/,'')),m?norm(m[1]):''].filter(x=>x.length>2&&x!=='SIN NOMBRE')};
+function dentro(p,rings){let d=false;rings.forEach(r=>{for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,e]=r[j];if((b>p[1])!=(e>p[1])&&p[0]<(c-a)*(p[1]-b)/(e-b)+a)d=!d}});return d}
+function dSeg(p,a,b){const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)}
+const cerca=(p,rings,t)=>dentro(p,rings)||rings.some(r=>r.some((q,i)=>i&&dSeg(p,r[i-1],q)<=t));
+function en(l,f){let T=0;const s=l.slice(1).map((q,i)=>{const d=Math.hypot(q[0]-l[i][0],q[1]-l[i][1]);T+=d;return d});let r=f*T;for(let i=0;i<s.length;i++){if(r<=s[i]||i==s.length-1){const k=s[i]?Math.min(1,r/s[i]):0;return[l[i][0]+(l[i+1][0]-l[i][0])*k,l[i][1]+(l[i+1][1]-l[i][1])*k]}r-=s[i]}return l[0]}
+const muestras=l=>Array.from({length:11},(_,i)=>en(l,i/10));
+const cacheV={};
+function buscar(sec,dom){
+ const g=D.sec[sec];if(!g)return{t:'sec'};
+ const todo=norm(dom).replace(new RegExp('\\b'+norm(mun)+'( (CHIS|CHIAPAS))?\\s*$'),'').replace(/\s(CHIS|CHIAPAS)\s*$/,'');
+ const corte=todo.split(/\b(?:BARRIO|BARR|BRR|BO|COLONIA|COL|FRACCIONAMIENTO|FRACC|FRAC|EJIDO|RANCHERIA|RCHA|RCH|LOCALIDAD|LOC|\d{5})\b/)[0].trim();
+ const t=' '+(corte||todo)+' ',enSec=l=>muestras(l).some(p=>cerca(p,g,20));
+ const vs=cacheV[sec]||(cacheV[sec]=D.via.filter(v=>enSec(v[1])));let calle='',alias='';
+ vs.forEach(v=>nombres(v[0]).forEach(a=>{if(t.includes(' '+a+' ')&&a.length>alias.length){alias=a;calle=v[0]}}));
+ if(!calle)return{t:'no',g};
+ const lineas=vs.filter(v=>v[0]===calle).map(v=>v[1]);
+ const resto=t.slice(t.indexOf(' '+alias+' ')+alias.length+2);
+ const m=resto.match(/^\s*(?:(?:NUMERO|NUM|NO|EXT|N)\s+)*(\d{1,4}[A-Z]?)(?=\s|$|-)/),num=m?m[1]:'';
+ let hall=[];
+ if(num)D.num.filter(n=>n[0]===calle&&enSec(n[1])).forEach(n=>{const L=n[2].split(',').map(x=>(x.trim().match(/^\d+[A-Z]?/)||[''])[0]);L.forEach((x,i)=>{if(x===num){const p=en(n[1],(i+.5)/L.length);hall.push({p,s:cerca(p,g,20)})}})});
+ hall=hall.filter(h=>h.s);
+ const pts=[];hall.forEach(h=>{if(!pts.some(q=>Math.hypot(q[0]-h.p[0],q[1]-h.p[1])<25))pts.push(h.p)});
+ if(pts.length)return{t:pts.length>1?'var':'ok',g,calle,num,pts,lineas};
+ const int=lineas.flatMap(muestras).filter(p=>cerca(p,g,20));const cx=int.reduce((a,p)=>a+p[0],0)/int.length,cy=int.reduce((a,p)=>a+p[1],0)/int.length;
+ int.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
+ return{t:'calle',g,calle,num,pts:[int[0]],lineas}}
+return { buscar, dentro, en };
+}
+
+let PT = null;
+const PT_COL = { ok: '#1e8449', calle: '#2471a3', var: '#d68910' };
+const PT_TXT = { ok: 'Calle y número (aproximado)', calle: 'Solo la calle', var: 'Número repetido: por revisar', no: 'No encontré la calle', sec: 'Sección que no es del municipio' };
+
+function puntosINE(D, mun, gente, el) {
+  const L = localizadorINE(D, mun);
+  const l = gente.map(p => { const s = String(parseInt(p.s, 10)); const r = String(p.d || '').trim() ? L.buscar(s, String(p.d)) : { t: D.sec[s] ? 'no' : 'sec' }; return { p, s, t: r.t, xy: r.pts ? r.pts[0] : null, otros: r.t === 'var' ? r.pts : null }; });
+  PT = { D, L, l, sel: '', per: null, vb: null };
+  const n = t => l.filter(o => o.t === t).length;
+  const punto = t => '<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + PT_COL[t] + '"></i> ' + PT_TXT[t] + ': <b>' + NF.format(n(t)) + '</b>';
+  el.innerHTML = '<div class="card"><h2>Mapa por domicilio</h2><p class="sub">Cartografía INE, corte ' + esc(D.corte) + '. Las posiciones son aproximadas.</p>' +
+    '<p>' + ['ok', 'calle', 'var'].map(punto).join('<br>') + '<br>Sin punto: <b>' + NF.format(n('no') + n('sec')) + '</b></p>' +
+    '<label for="pt-sec">Sección</label><select id="pt-sec"><option value="">Todas</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select>' +
+    '<div class="fila" style="margin:8px 0"><button class="btn sm sec" id="pt-mas">＋</button><button class="btn sm sec" id="pt-menos">－</button><button class="btn sm sec" id="pt-todo">Ver todos</button></div>' +
+    '<svg id="pt-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de promovidos por domicilio"></svg>' +
+    '<div id="pt-info" class="nota">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</div></div>' +
+    '<div class="card"><h2>Por revisar</h2><div id="pt-pend"></div></div>';
+  $('pt-sec').onchange = () => ptSeccion($('pt-sec').value);
+  $('pt-mas').onclick = () => ptZoom(.65); $('pt-menos').onclick = () => ptZoom(1 / .65); $('pt-todo').onclick = () => ptSeccion('');
+  ptEventos(); ptPendientes(); ptSeccion('');
+}
+function ptPendientes() {
+  const l = PT.l.filter(o => (o.t === 'var' || o.t === 'no' || o.t === 'sec') && (!PT.sel || o.s === PT.sel));
+  $('pt-pend').innerHTML = l.length ? '<div class="tabla"><table><tr><th>Secc.</th><th>Nombre y domicilio</th><th>Motivo</th></tr>' + l.slice(0, 200).map(o => '<tr class="click" data-i="' + PT.l.indexOf(o) + '"><td>' + esc(o.p.s) + '</td><td>' + esc(o.p.n) + '<div class="sub">' + esc(o.p.d) + '</div></td><td>' + PT_TXT[o.t] + '</td></tr>').join('') + '</table></div>' + (l.length > 200 ? '<p class="nota">Se muestran 200 de ' + NF.format(l.length) + '. Filtra por sección.</p>' : '') : '<p class="sub">No hay nada por revisar.</p>';
+  $('pt-pend').querySelectorAll('[data-i]').forEach(r => r.onclick = () => { const o = PT.l[+r.dataset.i]; if (o.t === 'sec') return; PT.per = o; ptEncuadrar(o.otros || PT.D.sec[o.s].flat(), 300); ptInfo([o]); $('pt-svg').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+}
+function ptSeccion(s) {
+  PT.sel = s; PT.per = null; $('pt-sec').value = s;
+  const pts = s ? PT.D.sec[s].flat() : PT.l.filter(o => o.xy).map(o => o.xy);
+  ptEncuadrar(pts.length ? pts : Object.values(PT.D.sec).flat(2), s ? 300 : 900); ptPendientes();
+}
+function ptEncuadrar(pts, min) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; pts.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });
+  const w = Math.max(c - a, min) * 1.15, h = Math.max(d - b, min * .6) * 1.15; PT.vb = [(a + c) / 2 - w / 2, -(b + d) / 2 - h / 2, w, h]; ptPintar();
+}
+function ptZoom(k) { const [x, y, w, h] = PT.vb, n = Math.max(80, Math.min(80000, w * k)), f = n / w; PT.vb = [x + w * (1 - f) / 2, y + h * (1 - f) / 2, n, h * f]; ptPintar(); }
+function ptPintar() {
+  const svg = $('pt-svg'); if (!svg || !PT) return;
+  const D = PT.D, L = PT.L, [x, y, w, h] = PT.vb, pw = svg.clientWidth || 800, ph = svg.clientHeight || 540, u = Math.max(w / pw, h / ph), W = u * pw, H = u * ph, mx = x + w / 2, my = -(y + h / 2);
+  const el = (n, a, t) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
+  const P = l => 'M' + l.map(p => p[0] + ' ' + (-p[1])).join('L');
+  const ve = l => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; l.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }); return c >= mx - W / 2 && a <= mx + W / 2 && d >= my - H / 2 && b <= my + H / 2; };
+  svg.setAttribute('viewBox', PT.vb.join(' ')); svg.textContent = '';
+  el('path', { d: D.mz.filter(ve).map(l => P(l) + 'Z').join(''), fill: '#e8ecf3', stroke: '#9aa7bd', 'stroke-width': u });
+  el('path', { d: D.via.filter(v => ve(v[1])).map(v => P(v[1])).join(''), fill: 'none', stroke: '#d8bd5a', 'stroke-width': u });
+  el('path', { d: Object.values(D.sec).flat().map(r => P(r) + 'Z').join(''), fill: 'none', stroke: '#13294b', 'stroke-width': 1.3 * u });
+  if (PT.sel) el('path', { d: D.sec[PT.sel].map(r => P(r) + 'Z').join(''), fill: '#1565ff', 'fill-opacity': .07, stroke: '#1565ff', 'stroke-width': 6 * u, 'stroke-linejoin': 'round' });
+  if (u < 2) { const hechas = []; D.via.filter(v => v[0] !== 'SIN NOMBRE' && ve(v[1])).forEach(v => { for (let f = .12; f < 1; f += .25) { const p = L.en(v[1], f), q = L.en(v[1], Math.min(1, f + .02)); if (Math.abs(p[0] - mx) > W / 2 - 40 * u || Math.abs(p[1] - my) > H / 2 - 12 * u) continue; if (hechas.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < (o[2] === v[0] ? 220 : 45) * u)) continue; hechas.push([p[0], p[1], v[0]]); let a = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) * 180 / Math.PI; if (a > 90) a -= 180; if (a < -90) a += 180; el('text', { x: p[0], y: -p[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#1b2433', stroke: '#fff', 'stroke-width': 3 * u, 'paint-order': 'stroke', transform: 'rotate(' + a + ' ' + p[0] + ' ' + (-p[1]) + ')', style: 'font-size:' + 11 * u + 'px' }, v[0]); break; } }); }
+  const puestas = [];
+  Object.keys(D.lab).sort((a, b) => (b === PT.sel) - (a === PT.sel)).forEach(k => {
+    let [a, b] = D.lab[k]; const sel = k === PT.sel;
+    if (Math.abs(a - mx) > W / 2 - 60 * u || Math.abs(b - my) > H / 2 - 20 * u) { const c = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const p = [mx + i * W / 10, my + j * H / 10]; if (L.dentro(p, D.sec[k])) c.push(p); } if (!c.length) return; [a, b] = c[c.length >> 1]; }
+    const t = (sel ? 'SECCIÓN ' : '') + k, an = (t.length * 8 + 12) * u;
+    if (puestas.some(o => Math.abs(o[0] - a) < (o[2] + an) / 2 && Math.abs(o[1] - b) < 22 * u)) return; puestas.push([a, b, an]);
+    el('rect', { x: a - an / 2, y: -b - 11 * u, width: an, height: 22 * u, rx: 5 * u, fill: sel ? '#1565ff' : '#fff', 'fill-opacity': .9, stroke: '#13294b', 'stroke-width': u });
+    el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: sel ? '#fff' : '#13294b', style: 'font-weight:700;font-size:' + 12 * u + 'px' }, t);
+  });
+  const grupos = {};
+  PT.l.forEach(o => { if (o.xy && o.t !== 'var' && (!PT.sel || o.s === PT.sel)) { const k = o.t + Math.round(o.xy[0] / (10 * u)) + '_' + Math.round(o.xy[1] / (10 * u)); (grupos[k] = grupos[k] || []).push(o); } });
+  PT.grupos = Object.values(grupos);
+  PT.grupos.forEach(g => { const [a, b] = g[0].xy, r = (g.length > 1 ? 10 : 7) * u; el('circle', { cx: a, cy: -b, r, fill: PT_COL[g[0].t], stroke: '#fff', 'stroke-width': 2 * u }); if (g.length > 1) el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', style: 'font-weight:700;font-size:' + 11 * u + 'px' }, g.length); });
+  if (PT.per && PT.per.otros) PT.per.otros.forEach(([a, b]) => el('circle', { cx: a, cy: -b, r: 8 * u, fill: PT_COL.var, stroke: '#fff', 'stroke-width': 2 * u }));
+  PT.u = u;
+}
+function ptInfo(g, sec) {
+  $('pt-info').innerHTML = (sec ? '<p>📍 Sección <b>' + esc(sec) + '</b></p>' : '') + g.slice(0, 30).map(o => '<p><b>' + esc(o.p.n) + '</b> · sección ' + esc(o.p.s) + '<br>' + esc(o.p.d) + '<br><span class="sub">' + PT_TXT[o.t] + ' · Promotor: ' + esc(o.p.p || '—') + '</span></p>').join('') + (g.length > 30 ? '<p>… y ' + (g.length - 30) + ' más.</p>' : '');
+}
+function ptEventos() {
+  const svg = $('pt-svg'); let ini = null;
+  svg.onpointerdown = e => { ini = { x: e.clientX, y: e.clientY, vb: PT.vb.slice(), k: 1 / svg.getScreenCTM().a, m: false }; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = e => { if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.hypot(dx, dy) > 6) ini.m = true; if (ini.m) { PT.vb = [ini.vb[0] - dx * ini.k, ini.vb[1] - dy * ini.k, ini.vb[2], ini.vb[3]]; ptPintar(); } };
+  svg.onpointerup = e => {
+    if (ini && !ini.m) {
+      const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), p = [q.x, -q.y];
+      const g = PT.grupos.find(g => Math.hypot(g[0].xy[0] - p[0], g[0].xy[1] - p[1]) < 12 * PT.u);
+      const s = Object.keys(PT.D.sec).find(k => PT.L.dentro(p, PT.D.sec[k]));
+      if (g) ptInfo(g); else ptInfo([], s || 'fuera del municipio');
+    }
+    ini = null;
+  };
+  svg.onpointercancel = () => { ini = null; };
+}

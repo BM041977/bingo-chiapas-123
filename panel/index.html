@@ -14,8 +14,11 @@
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:12px; }
   header img { height:34px; width:auto; display:block; }
   header b { color:var(--gold); font-size:15px; letter-spacing:.3px; }
-  header .sp { margin-left:auto; }
+  header .sp { margin-left:auto; display:flex; gap:8px; }
+  header button { white-space:nowrap; transition:background .18s, transform .1s; } header button:hover { background:rgba(255,255,255,.28); } header button:active { transform:scale(.96); } header button:disabled { opacity:.6; cursor:progress; }
   header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  @media (max-width:560px) { header { gap:8px; padding-left:10px; padding-right:10px; } header img { height:24px; } header b { font-size:11px; } header .sp { gap:6px; } header button { padding:6px 9px; font-size:12px; } }
+  @media (max-width:380px) { header b { display:none; } }
   main { max-width:980px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
   h1 { font-size:22px; margin:2px 0 2px; color:var(--navy); }
@@ -76,13 +79,41 @@
   .chip small { display:block; font-weight:400; font-size:11px; opacity:.95; }
   .chip.ok { background:var(--ok); } .chip.med { background:var(--warn); } .chip.bajo { background:var(--bad); } .chip.sin { background:#a89f94; }
   code.cl { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; background:var(--soft); padding:2px 6px; border-radius:5px; }
+  /* Reporte: hojas tamaño carta armadas en la página; fuera de impresión quedan escondidas */
+  @page { size:letter; margin:0; }
+  #reporte { position:absolute; left:-10000px; top:0; visibility:hidden; font-size:12px; line-height:1.35; }
+  #reporte .hoja { width:216mm; height:278mm; padding:12mm; display:flex; flex-direction:column; background:#fff; overflow:hidden; }
+  #reporte .rp-cab { display:flex; align-items:center; gap:14px; flex:none; background:var(--navy); color:#fff; padding:10px 16px; border-bottom:3px solid var(--gold); border-radius:8px 8px 0 0; }
+  #reporte .rp-cab img { height:34px; width:auto; }
+  #reporte .rp-cab b { color:var(--gold); font-size:11px; letter-spacing:.6px; text-transform:uppercase; }
+  #reporte .rp-cab .rp-mun { font-size:18px; font-weight:700; }
+  #reporte .rp-cab .rp-fec { margin-left:auto; text-align:right; font-size:10px; opacity:.85; }
+  #reporte .rp-cue { flex:1; min-height:0; overflow:hidden; display:flow-root; }
+  #reporte .rp-pie { display:flex; justify-content:space-between; flex:none; border-top:1px solid var(--line); padding-top:6px; font-size:10px; color:var(--mut); }
+  #reporte p { text-align:justify; hyphens:auto; margin:10px 0 0; }
+  #reporte .rp-sub { color:var(--mut); font-size:10px; margin:5px 0 0; }
+  #reporte h2 { font-size:13px; margin:14px 0 6px; padding-bottom:3px; border-bottom:1px solid var(--gold); }
+  #reporte .kpis { grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 0; }
+  #reporte .kpi { padding:8px 12px; text-align:center; } #reporte .kpi .n { font-size:20px; } #reporte .kpi .t { font-size:10px; margin-top:2px; }
+  #reporte table { table-layout:fixed; font-size:11px; }
+  #reporte th { background:var(--soft); color:var(--navy); font-size:10px; }
+  #reporte th, #reporte td { padding:4px 8px; overflow-wrap:anywhere; }
+  #reporte th:first-child, #reporte td:first-child { width:32%; }
+  #reporte .rp-mapa svg { display:block; width:100%; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  @media print {
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html, body { background:#fff; margin:0; }
+    body:has(#reporte) > *:not(#reporte) { display:none !important; }
+    #reporte { position:static; visibility:visible; }
+    #reporte .hoja + .hoja { break-before:page; }
+  }
 </style>
 </head>
 <body>
 <header>
   <img src="../escaner/icons/logo.png" alt="">
   <b>Panel · Bingo Electoral</b>
-  <span class="sp"><button id="b-salir" class="hide">Salir</button></span>
+  <span class="sp"><button id="b-rep" class="hide">Imprimir reporte</button><button id="b-salir" class="hide">Salir</button></span>
 </header>
 <main>
   <section id="v-login" class="card">
@@ -110,6 +141,7 @@
 <script src="../escaner/config.js"></script>
 <script src="puntos.js"></script>
 <script src="mapa.js"></script>
+<script src="reporte.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -153,18 +185,19 @@ async function entrar(auto) {
     else { LS.set('p_mun', sel); LS.set('p_clave', clave); SS.set('p_adm', ''); }
     VISTA = { per: 'sem', mun: null };
     aviso($('m-login'), '');
-    $('v-login').classList.add('hide'); $('v-app').classList.remove('hide'); $('b-salir').classList.remove('hide');
+    $('v-login').classList.add('hide'); $('v-app').classList.remove('hide'); $('b-salir').classList.remove('hide'); $('b-rep').classList.remove('hide');
     armarNav(); irA('avance');
   } catch (e) { if (auto) { SS.set('p_adm', ''); LS.set('p_clave', ''); } aviso($('m-login'), e.message, 'bad'); }
   $('b-entrar').disabled = false;
 }
 $('b-entrar').onclick = () => entrar(false);
 $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(false); });
+$('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
   pararDD(); mapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
   ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
-  $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('v-login').classList.remove('hide');
+  $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
 
 // ---------- pestañas (solo la administración general ve todas)

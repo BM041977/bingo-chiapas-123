@@ -3,7 +3,7 @@
 let MP = null;
 const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'];
 
-function mapaReset() { MP = null; PT = null; const el = $('p-mapa'); el.innerHTML = ''; delete el.dataset.listo; }
+function mapaReset() { MP = null; PT = null; reporteQuitar(); const el = $('p-mapa'); el.innerHTML = ''; delete el.dataset.listo; }
 
 function vistaMapa() {
   const el = $('p-mapa');
@@ -20,7 +20,7 @@ function vistaMapa() {
 }
 
 async function cargarMapa(mun) {
-  const cuerpo = $('mp-cuerpo'); cuerpo.innerHTML = ''; MP = null; PT = null; aviso($('mp-msg'), '');
+  const cuerpo = $('mp-cuerpo'); cuerpo.innerHTML = ''; MP = null; PT = null; reporteQuitar(); aviso($('mp-msg'), '');
   if (!mun) return;
   const turno = cargarMapa.turno = (cargarMapa.turno || 0) + 1;
   aviso($('mp-msg'), 'Cargando…', 'warn');
@@ -34,7 +34,7 @@ async function cargarMapa(mun) {
     if (turno !== cargarMapa.turno || !CLAVE) return;
     const porSec = {}, fuera = [];
     d.promovidos.forEach(p => { const s = String(p.s); if (geo[s]) (porSec[s] = porSec[s] || []).push(p); else fuera.push(p); });
-    MP = { geo, porSec, fuera, todos: d.promovidos, modo: 'n', sel: '', vb: null };
+    MP = { mun, geo, porSec, fuera, todos: d.promovidos, modo: 'n', sel: '', vb: null };
     aviso($('mp-msg'), '');
     armarMapa();
     if (ine) { const caja = document.createElement('div'); $('mp-cuerpo').insertBefore(caja, $('mp-cuerpo').children[1] || null); puntosINE(ine, mun.replace(/_/g, ' '), d.promovidos, caja); }
@@ -123,8 +123,9 @@ function pintarColores() {
   });
   if (!mx) { $('mp-ley').textContent = 'Todavía no hay promovidos capturados en este municipio.'; return; }
   const f = v => MP.modo === 'n' ? NF.format(Math.floor(v)) : mpTxtPct(v);
-  $('mp-ley').innerHTML = MP_COL.map((c, i) => '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border:1px solid #64708a;vertical-align:-2px"></i> ' +
-    (i === 0 ? 'sin promovidos' : 'hasta ' + (MP.modo === 'n' ? NF.format(Math.ceil(mx * i / 5)) : f(mx * i / 5))) + '</span>').join('');
+  // En cantidades solo se muestran los tonos que pueden aparecer (con pocos promovidos no se repite "hasta 1")
+  const rango = i => { if (MP.modo !== 'n') return 'hasta ' + f(mx * i / 5); const a = Math.floor(mx * (i - 1) / 5) + 1, b = Math.floor(mx * i / 5); return b < a ? '' : a === b ? NF.format(a) : NF.format(a) + ' a ' + NF.format(b); };
+  $('mp-ley').innerHTML = MP_COL.map((c, i) => { const t = i === 0 ? 'sin promovidos' : rango(i); return t ? '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border:1px solid #64708a;vertical-align:-2px"></i> ' + t + '</span>' : ''; }).join('');
 }
 function listaPersonas(l, conSeccion) {
   return '<div class="tabla"><table><tr>' + (conSeccion ? '<th>Secc.</th>' : '') + '<th>Nombre y domicilio</th><th>Promotor</th></tr>' +

@@ -18,7 +18,40 @@ async function reporteMapaListo() {
   return null;
 }
 
+// Reporte del Día D: el mapa semáforo y las cifras por sección, con la última consulta en pantalla
+function reporteDia(r) {
+  reporteQuitar();
+  const hora = new Date(r.consultado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'long', timeStyle: 'short' });
+  const nombre = String(r.municipio).replace(/_/g, ' ');
+  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
+  let esp = 0, vot = 0; const n = { ok: 0, med: 0, bajo: 0, sin: 0 };
+  r.secciones.forEach(s => { esp += s.esperado; vot += s.votaron; n[cls(s)]++; });
+  const pct = esp ? (vot * 100 / esp).toFixed(1) : '0.0';
+  const H = reporteHojas({ nombre }, hora, 'Reporte del Día D');
+  H.bloque('<h2>Corte de la votación</h2><p>Al corte consultado el <b>' + esc(hora) + '</b>, en <b>' + esc(nombre) + '</b> han votado <b>' + NF.format(vot) + '</b> de <b>' + NF.format(esp) + '</b> personas del voto duro esperado, un avance de <b>' + pct + '%</b>.</p>');
+  H.bloque('<div class="kpis rp-4">' + kpi(NF.format(n.ok), 'Secciones en verde') + kpi(NF.format(n.med), 'En amarillo') + kpi(NF.format(n.bajo), 'En rojo') + kpi(NF.format(n.sin), 'Sin padrón') + '</div>');
+  const svg = $('dd-svg');
+  if (svg) { const v = DDM.vb.slice(), volver = reporteMedir(svg, 520); ddVB(DDM.vb0); reporteCopiar(H, svg, 520, 'Mapa por sección', 'Verde: 67% o más. Amarillo: de 34% a 66%. Rojo: menos de 34%. Gris: sin padrón. V = porcentaje del voto duro esperado que ya votó.'); volver(); ddVB(v); }
+  H.otra();
+  H.tabla('Avance por sección', ['Sección', 'Voto duro esperado', 'Han votado', 'Avance'], r.secciones.map(s => ['<i class="rp-luz ' + cls(s) + '"></i> ' + esc(s.seccion), s.esperado ? NF.format(s.esperado) : '—', s.esperado ? NF.format(s.votaron) : '—', s.esperado ? (s.avance * 100).toFixed(1) + '%' : '—']));
+  H.numerar();
+  return nombre;
+}
+
+async function imprimirDia() {
+  reporteEstado(true);
+  try {
+    if (!DD.mun) { aviso($('dd-msg'), 'Elige un municipio y vuelve a tocar «Imprimir reporte».', 'warn'); return; }
+    await cargarDD(); await DD.mapa;
+    const r = DD.ultimo; if (!CLAVE || !r || DD.de !== DD.mun) return;
+    const nombre = reporteDia(r); reporteNombre('Día D ' + nombre, '');
+    await Promise.all([...document.querySelectorAll('#reporte img')].map(i => i.decode().catch(() => {})));
+    window.print();
+  } finally { reporteEstado(false); }
+}
+
 async function imprimirReporte() {
+  if (!$('p-dia').classList.contains('hide')) return imprimirDia();
   reporteEstado(true);
   let m = null;
   try {
@@ -39,9 +72,9 @@ async function imprimirReporte() {
 }
 
 // Arma las hojas carta una por una: cada hoja repite el encabezado y nada se sale del margen
-function reporteHojas(r, ahora) {
+function reporteHojas(r, ahora, titulo) {
   const el = document.createElement('div'); el.id = 'reporte'; el.lang = 'es'; document.body.appendChild(el);
-  const cab = '<div class="rp-cab"><img src="../escaner/icons/logo.png" alt="" width="136" height="34"><div><b>Bingo Electoral · Reporte de promoción</b><div class="rp-mun">' + esc(r.nombre) + '</div></div><div class="rp-fec">Generado<br>' + esc(ahora) + '</div></div>';
+  const cab = '<div class="rp-cab"><img src="../escaner/icons/logo.png" alt="" width="136" height="34"><div><b>Bingo Electoral · ' + (titulo || 'Reporte de promoción') + '</b><div class="rp-mun">' + esc(r.nombre) + '</div></div><div class="rp-fec">Generado<br>' + esc(ahora) + '</div></div>';
   let cue = null;
   const hoja = () => { const h = document.createElement('div'); h.className = 'hoja'; h.innerHTML = cab + '<div class="rp-cue"></div><div class="rp-pie"><span>Baldemar Maza León · Consultoría &amp; Inteligencia Electoral</span><span class="rp-num"></span></div>'; el.appendChild(h); cue = h.querySelector('.rp-cue'); };
   const lleno = () => cue.scrollHeight > cue.clientHeight + 1;

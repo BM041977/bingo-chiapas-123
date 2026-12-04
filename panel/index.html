@@ -78,6 +78,9 @@
   .chip { min-width:60px; padding:6px 8px; border-radius:8px; color:#fff; font-size:13px; font-weight:700; text-align:center; }
   .chip small { display:block; font-weight:400; font-size:11px; opacity:.95; }
   .chip.ok { background:var(--ok); } .chip.med { background:var(--warn); } .chip.bajo { background:var(--bad); } .chip.sin { background:#a89f94; }
+  /* Día D: mismos colores de semáforo en barras, cuadritos y mapa */
+  #p-dia .mini.ok > i, #p-dia .chip.ok { background:#16a53f; } #p-dia .mini.med > i, #p-dia .chip.med { background:#ffd000; } #p-dia .mini.bajo > i, #p-dia .chip.bajo { background:#e51c1c; } #p-dia .chip.sin { background:#b8bec8; }
+  #p-dia .chip.med, #p-dia .chip.sin { color:#13294b; }
   code.cl { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; background:var(--soft); padding:2px 6px; border-radius:5px; }
   /* Reporte: hojas tamaño carta armadas en la página; fuera de impresión quedan escondidas */
   @page { size:letter; margin:0; }
@@ -99,6 +102,8 @@
   #reporte th { background:var(--soft); color:var(--navy); font-size:10px; }
   #reporte th, #reporte td { padding:4px 8px; overflow-wrap:anywhere; }
   #reporte th:first-child, #reporte td:first-child { width:32%; }
+  #reporte .kpis.rp-4 { grid-template-columns:repeat(4,1fr); }
+  #reporte .rp-luz { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; } #reporte .rp-luz.ok { background:#16a53f; } #reporte .rp-luz.med { background:#ffd000; } #reporte .rp-luz.bajo { background:#e51c1c; } #reporte .rp-luz.sin { background:#b8bec8; }
   #reporte .rp-mapa svg { display:block; width:100%; border:1px solid var(--line); border-radius:6px; background:#fff; }
   @media print {
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -142,6 +147,7 @@
 <script src="puntos.js"></script>
 <script src="mapa.js"></script>
 <script src="reporte.js"></script>
+<script src="diamapa.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -195,7 +201,7 @@ $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(fals
 $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
-  pararDD(); mapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
+  pararDD(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
   ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
@@ -504,7 +510,7 @@ function pintarDD(r) {
   const hora = new Date(r.consultado).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
   const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
   let h = '<p class="sub" style="margin:0 0 10px">' + esc(r.municipio) + ' · última consulta <b>' + esc(hora) + '</b> · se actualiza solo cada minuto <button class="lnk" id="dd-act">Actualizar ahora</button></p>';
-  h += '<div class="kpis">' + kpi(NF.format(esp), 'Voto duro esperado') + kpi(NF.format(vot), 'Han votado') + kpi(pct.toFixed(1) + '%', 'Avance global') + kpi(NF.format(en0), 'Secciones sin avance') + '</div>';
+  h += '<div class="kpis">' + kpi(NF.format(esp), 'Voto duro esperado') + kpi(NF.format(vot), 'Han votado') + kpi(pct.toFixed(1) + '%', 'Avance global') + kpi(NF.format(en0), 'Secciones sin avance') + '</div><div id="dd-mapa"></div>';
   h += '<div class="card"><h2>Avance por sección</h2>';
   if (r.secciones.length) {
     h += '<div class="tabla"><table><tr><th>Sección</th><th>Avance</th><th class="num">%</th></tr>' + r.secciones.map(s => {
@@ -517,6 +523,7 @@ function pintarDD(r) {
        '<small>' + (s.esperado ? Math.round(s.avance * 100) + '%' : '—') + '</small></div>').join('') + '</div></div>';
   $('dd-cuerpo').innerHTML = h;
   $('dd-act').onclick = cargarDD;
+  DD.mapa = ddMapa(DD.mun, r, cls);
 }
 
 // ================= AJUSTES =================

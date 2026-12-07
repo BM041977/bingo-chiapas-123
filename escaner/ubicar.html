@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13294b">
+<title>Ubicar en el mapa · Bingo</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+  :root { --navy:#13294b; --gold:#c9a227; --bg:#f3f5f9; --tx:#1b2433; --mut:#64708a; --ok:#1f8a4c; --bad:#c0392b; --warn:#b7791f; --line:#dde3ec; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+  header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; }
+  header img { height:38px; max-width:100%; display:block; }
+  header b { font-size:15px; color:var(--gold); }
+  main { max-width:520px; margin:0 auto; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 8px; color:var(--navy); }
+  label { display:block; font-size:13px; color:var(--mut); margin:12px 0 4px; }
+  input, select { width:100%; font-size:17px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:inherit; }
+  input[type=checkbox] { width:auto; margin-right:8px; }
+  .btn { display:block; width:100%; padding:14px; font-size:17px; font-weight:600; border:0; border-radius:10px; margin-top:14px; cursor:pointer; background:var(--navy); color:#fff; }
+  .btn.ghost { background:transparent; color:var(--navy); border:1px solid var(--line); }
+  .btn:disabled { opacity:.5; }
+  .persona { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:12px 0; font:inherit; color:var(--tx); cursor:pointer; }
+  .sub { font-size:13px; color:var(--mut); }
+  .msg { font-size:14px; padding:10px 12px; border-radius:8px; margin-top:12px; }
+  .msg.ok { background:#e8f6ee; color:var(--ok); } .msg.bad { background:#fbeaea; color:var(--bad); } .msg.warn { background:#fdf5e6; color:var(--warn); }
+  #mapa { height:min(55vh,420px); border-radius:10px; border:1px solid var(--line); margin-top:10px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<header><img src="icons/logo.png?v=5" alt="Baldemar Maza León"><b>Ubicar en el mapa</b></header>
+<main>
+  <section id="v-acceso" class="card">
+    <h2>Acceso</h2>
+    <label for="sel-mun">Municipio</label>
+    <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
+    <label for="cod">Código del municipio</label>
+    <input id="cod" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label for="op">Tu nombre</label>
+    <input id="op" autocomplete="name">
+    <button class="btn" id="b-entrar">Entrar</button>
+    <div id="m-acceso"></div>
+  </section>
+
+  <section id="v-lista" class="card hide">
+    <h2 id="t-lista">Sin ubicación</h2>
+    <p class="sub">Opcional. Son los promovidos capturados sin GPS. Si no mueves el punto, el sistema los ubica por su dirección.</p>
+    <input id="q" type="search" placeholder="Buscar nombre, domicilio o sección" autocomplete="off">
+    <div id="m-lista"></div>
+    <div id="lista"></div>
+  </section>
+
+  <section id="v-mapa" class="card hide">
+    <h2 id="p-nom"></h2>
+    <div class="sub" id="p-dom"></div>
+    <div class="msg warn" id="p-ref"></div>
+    <div id="mapa"></div>
+    <p class="sub">Toca el mapa o arrastra el punto hasta la casa. Quien confirma es responsable de que el lugar sea el correcto.</p>
+    <label id="l-casa" class="hide"><input type="checkbox" id="casa" checked><span id="t-casa"></span></label>
+    <button class="btn" id="b-ok" disabled>Confirmar ubicación</button>
+    <button class="btn ghost" id="b-volver">Volver a la lista</button>
+    <div id="m-mapa"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="config.js?v=5"></script>
+<script src="municipios.js?v=5"></script>
+<script src="../panel/puntos.js"></script>
+<script src="ubicar.js?v=1"></script>
+</body>
+</html>

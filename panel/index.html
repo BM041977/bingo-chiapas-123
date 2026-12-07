@@ -307,9 +307,10 @@ function vistaMunicipio(r, d) {
   if (todos.length) h += '<div class="card"><h2>Avance por promotor</h2><select id="sel-prom" class="txt" style="margin-bottom:10px;width:100%;padding:10px;border:1px solid #dde3ec;border-radius:10px;background:#fff">' + todos.map(p => '<option value="' + esc(p.nombre) + '"' + (p.nombre === VISTA.prom ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><div id="kp-prom" class="kpis"></div><div class="tabs" id="tabs-prom"><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-prom"></div><div class="nota" id="nt-prom"></div></div>';
   h += '<div class="grid2"><div class="card"><h2>Por promotor</h2>';
   if (todos.length || r.sinPromotor) {
-    h += '<table><tr><th>Promotor</th><th class="num">Capturados</th><th>Meta</th></tr>';
-    todos.forEach(p => { const a = p.meta ? Math.min(100, p.capturados * 100 / p.meta) : 0; h += '<tr><td>' + esc(p.nombre) + (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '') + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.meta ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + a.toFixed(0) + '% de ' + NF.format(p.meta) + '</div>' : '<span class="sub">sin meta</span>') + '</td></tr>'; });
-    if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td></tr>';
+    const gps = r.porPromotorGps;   // solo si el servidor ya manda las capturas con GPS
+    h += '<table><tr><th>Promotor</th><th class="num">Capturados</th><th>Meta</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + '</tr>';
+    todos.forEach(p => { const a = p.meta ? Math.min(100, p.capturados * 100 / p.meta) : 0; h += '<tr><td>' + esc(p.nombre) + (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '') + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.meta ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + a.toFixed(0) + '% de ' + NF.format(p.meta) + '</div>' : '<span class="sub">sin meta</span>') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.nombre] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.nombre] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + '</tr>'; });
+    if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td>' + (gps ? '<td></td>' : '') + '</tr>';
     h += '</table>';
   } else h += '<p class="sub">Aún no hay promotores ni capturas.</p>';
   h += '</div><div class="card"><h2>Por sección</h2>';

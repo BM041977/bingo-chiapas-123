@@ -3,7 +3,7 @@
    Sin señal: lee con el OCR del teléfono y deja las capturas en cola; se envían solas al volver la señal. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { mun: '', cod: '', op: '', secs: [], img: null, rot: 0, worker: null, enviando: false };
+const S = { mun: '', cod: '', op: '', secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -76,10 +76,22 @@ $('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = 
 // ---------- 2. Foto + lectura
 $('b-cam').onclick = () => $('foto').click();
 $('b-gal').onclick = () => $('foto2').click();
-$('b-manual').onclick = () => llenar({}, '');
+// GPS: solo con "Tomar foto". Si el teléfono no lo da, la captura sigue igual, sin GPS.
+function pedirGps() {
+  const h = { v: null };
+  h.listo = new Promise(fin => {
+    if (!navigator.geolocation) return fin();
+    navigator.geolocation.getCurrentPosition(
+      p => { h.v = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), pr: Math.round(p.coords.accuracy), t: Date.now() }; fin(); },
+      () => fin(), { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 });
+  });
+  return h;
+}
+$('b-manual').onclick = () => { S.gps = null; llenar({}, ''); };
 $('foto').onchange = $('foto2').onchange = (ev) => {
   const f = ev.target.files[0]; ev.target.value = '';
   if (!f) return;
+  S.gps = ev.target.id === 'foto' ? pedirGps() : null;
   const img = new Image();
   img.onload = () => { S.img = img; S.rot = 0; leer(); };
   img.src = URL.createObjectURL(f);
@@ -215,6 +227,9 @@ async function guardarAhora(forzar) {
   if (err) return msg('m-form', err, 'bad');
   $('b-guardar').disabled = true; msg('m-form', 'Guardando…', 'warn');
   S.op = r.operador; LS.set('op', S.op); LS.set('prom_' + S.mun, r.promotor || '');
+  const gps = S.gps;
+  if (gps && !gps.v) await Promise.race([gps.listo, new Promise(fin => setTimeout(fin, 5000))]);   // espera corta si aún no llega
+  if (gps && gps.v) r.gps = gps.v;
   try {
     if (!enLinea()) throw new Error('sin red');
     const res = await api('guardar', { registro: r });

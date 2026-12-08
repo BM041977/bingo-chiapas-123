@@ -49,26 +49,33 @@ async function entrar(auto) {
   const cod = $('cod').value.trim(), op = $('op').value.trim();
   if (!cod || !op) return auto ? null : msg('m-acceso', 'Escribe el código y tu nombre.', 'bad');
   S.cod = cod; S.op = op;
-  $('b-entrar').disabled = true; msg('m-acceso', 'Entrando…', 'warn');
+  const mun = S.mun, guardado = LS.get('cod_' + mun, '') === cod ? LS.get('ini_' + mun, null) : null;
+  if (guardado) abrirMunicipio(guardado);   // ya entró antes: se abre de inmediato y se confirma por detrás
+  else { $('b-entrar').disabled = true; msg('m-acceso', 'Entrando…', 'warn'); }
+  const vigente = () => S.mun === mun && S.cod === cod;   // no pisar si mientras tanto salió o cambió de municipio
   try {
     const r = await api('iniciar');
-    LS.set('cod_' + S.mun, cod); LS.set('op', op);
-    LS.set('ini_' + S.mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [] });
-    abrirMunicipio(r);
+    LS.set('cod_' + mun, cod); LS.set('op', op);
+    LS.set('ini_' + mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [] });
+    if (vigente()) { if (guardado) { ponerDatos(r); enviarCola(); } else { abrirMunicipio(r); enviarCola(); } }
   } catch (e) {
-    const guardado = LS.get('ini_' + S.mun, null);
-    if (!e.servidor && guardado && LS.get('cod_' + S.mun, '') === cod) {   // sin señal: entra con lo guardado
-      abrirMunicipio(guardado); flash('Sin señal: trabajando sin conexión.', 'warn');
-    } else msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
-  }
-  $('b-entrar').disabled = false;
+    if (!vigente()) return;
+    if (!guardado) msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
+    else if (e.servidor && /c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) {   // el servidor ya no lo acepta
+      if (/c[óo]digo/i.test(e.message)) { LS.set('cod_' + mun, ''); $('cod').value = ''; }
+      S.cod = ''; show('v-acceso'); msg('m-acceso', e.message, 'bad');
+    } else if (!e.servidor) flash('Sin señal: trabajando sin conexión.', 'warn');
+  } finally { $('b-entrar').disabled = false; }
 }
-function abrirMunicipio(r) {
+function ponerDatos(r) {
   S.secs = r.secciones || [];
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
   $('proms').innerHTML = (r.promotores || []).map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">').join('');
-  msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia(); enviarCola();
+}
+function abrirMunicipio(r) {
+  ponerDatos(r);
+  msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
 $('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
@@ -240,9 +247,11 @@ function llenar(r, raw, sin) {
 function revisar() {
   const s = $('f-sec').value.replace(/\D/g, '');
   $('w-sec').textContent = S.sin ? '' : !s ? 'Escribe la sección.' : (S.secs.includes(String(+s)) ? '' : 'Esta sección no es de este municipio.');
+  const tel = $('f-tel').value.replace(/\D/g, '');
+  $('w-tel').textContent = tel && tel.length !== 10 ? 'Revisa: son 10 dígitos.' : '';
   $('w-nom').textContent = $('f-nom').value.trim().split(/\s+/).length < 3 ? 'Escribe primero los apellidos y luego el nombre.' : '';
 }
-['f-sec', 'f-nom'].forEach(id => $(id).addEventListener('input', revisar));
+['f-sec', 'f-nom', 'f-tel'].forEach(id => $(id).addEventListener('input', revisar));
 $('b-cancelar').onclick = () => show('v-foto');
 
 function registro(forzar) {

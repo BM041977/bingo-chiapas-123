@@ -10,9 +10,10 @@ const LS = {
 };
 
 // ---------- API
-async function api(accion, datos) {
+async function api(accion, datos, limite) {
   const r = await fetch(API_URL, {
     method: 'POST',
+    signal: limite && window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(limite) : undefined,
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // sin preflight CORS
     body: JSON.stringify(Object.assign({ accion, mun: S.mun, codigo: S.cod }, datos || {}))
   });
@@ -61,11 +62,13 @@ async function entrar(auto) {
   } catch (e) {
     if (!vigente()) return;
     if (!guardado) msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
-    else if (e.servidor && /c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) {   // el servidor ya no lo acepta
-      if (/c[óo]digo/i.test(e.message)) { LS.set('cod_' + mun, ''); $('cod').value = ''; }
-      S.cod = ''; show('v-acceso'); msg('m-acceso', e.message, 'bad');
-    } else if (!e.servidor) flash('Sin señal: trabajando sin conexión.', 'warn');
+    else if (e.servidor && /c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) rechazado(mun, e.message);
+    else if (!e.servidor) flash('Sin señal: trabajando sin conexión.', 'warn');
   } finally { $('b-entrar').disabled = false; }
+}
+function rechazado(mun, texto) {
+  if (/c[óo]digo/i.test(texto)) { LS.set('cod_' + mun, ''); $('cod').value = ''; }
+  S.cod = ''; show('v-acceso'); msg('m-acceso', texto, 'bad');
 }
 function ponerDatos(r) {
   S.secs = r.secciones || [];
@@ -257,6 +260,11 @@ function revisar() {
   $('w-tel').textContent = tel && tel.length !== 10 ? 'Revisa: son 10 dígitos.' : '';
   $('w-nom').textContent = $('f-nom').value.trim().split(/\s+/).length < 3 ? 'Escribe primero los apellidos y luego el nombre.' : '';
 }
+$('f-tel').addEventListener('input', () => {
+  let t = $('f-tel').value.replace(/\D/g, '');
+  if (t.length === 12 && t.startsWith('52')) t = t.slice(2);   // pegado con la clave del país
+  $('f-tel').value = t.slice(0, 10);
+});
 ['f-sec', 'f-nom', 'f-tel'].forEach(id => $(id).addEventListener('input', revisar));
 $('b-cancelar').onclick = () => show('v-foto');
 
@@ -273,46 +281,52 @@ function validar(r) {
   if (!r.operador) return 'Falta el nombre del capturista.';
   return '';
 }
-async function guardarAhora(forzar) {
-  const r = registro(forzar), err = validar(r);
+// Guardar no espera al servidor: la captura queda en el teléfono y se envía por detrás, para poder seguir con la siguiente.
+function guardarAhora() {
+  const r = registro(false), err = validar(r);
   if (err) return msg('m-form', err, 'bad');
-  $('b-guardar').disabled = true; msg('m-form', 'Guardando…', 'warn');
   S.op = r.operador; LS.set('op', S.op); LS.set('prom_' + S.mun, r.promotor || '');
   const gps = S.gps;
-  if (gps && !gps.v) await Promise.race([gps.listo, new Promise(fin => setTimeout(fin, 5000))]);   // espera corta si aún no llega
   if (gps && gps.v) r.gps = gps.v;
-  if (r.sinCredencial) r.seccion = await seccionPorDomicilio(r.domicilio);
-  try {
-    if (!enLinea()) throw new Error('sin red');
-    const res = await api('guardar', { registro: r });
-    if (res.duplicado) {
-      const d = msg('m-form', 'Ya está registrada (fila ' + res.fila + '). No hay que hacer nada: toca Cancelar.', 'warn');
-      const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = 'Es otra persona: guardar de todos modos';
-      b.onclick = () => guardarAhora(true); d.appendChild(b);
-    } else {
-      $('m-cap').textContent = res.capturados;
-      if (res.actualizado) terminar('✔ Registro actualizado con su credencial (fila ' + res.fila + ').', 'ok');
-      else if (!r.sinCredencial) terminar('✔ Guardado en la fila ' + res.fila, 'ok');
-      else terminar('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.'), r.seccion ? 'ok' : 'warn');
-    }
-  } catch (e) {
-    if (e.servidor) msg('m-form', e.message, 'bad');
-    else { encolar(r); terminar('Sin señal: guardado en el teléfono. Se enviará solo al volver la señal.', 'warn'); }
-  }
-  $('b-guardar').disabled = false;
+  const it = encolar(r);
+  if (!it) return msg('m-form', 'El teléfono no pudo guardar la captura. Libera espacio y vuelve a tocar Guardar.', 'bad');
+  if (gps && !gps.v) esperarGps(it.id, gps);
+  if (enLinea()) terminar('✔ Guardado. Enviando al Padrón…', 'ok');
+  else terminar('Sin señal: guardado en el teléfono. Se enviará solo al volver la señal.', 'warn');
+  enviarCola();
 }
-$('b-guardar').onclick = () => guardarAhora(false);
+$('b-guardar').onclick = guardarAhora;
 function terminar(t, cls) { $('lectura').classList.add('hide'); show('v-foto'); flash(t, cls); }
 
 // ---------- Cola sin señal
 const claveCola = () => 'cola_' + S.mun;
-function encolar(r) { const c = LS.get(claveCola(), []); c.push({ r, t: Date.now() }); LS.set(claveCola(), c); pintarCola(); }
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const GPS_PEND = {};   // id → promesa del GPS que aún no llega
+function encolar(r) {
+  const it = { id: nuevoId(), r, t: Date.now() }, c = LS.get(claveCola(), []);
+  c.push(it); LS.set(claveCola(), c);
+  if (!LS.get(claveCola(), []).some(x => x.id === it.id)) return null;
+  pintarCola(); return it;
+}
+// La cola se vuelve a leer antes de cada cambio: así no se pisa lo que se capturó mientras se enviaba.
+function cambiarCola(clave, id, cambio) {
+  const c = LS.get(clave, []), i = c.findIndex(x => x.id === id);
+  if (i < 0) return;
+  if (cambio) cambio(c[i]); else c.splice(i, 1);
+  LS.set(clave, c);
+}
+function esperarGps(id, gps) {
+  const clave = claveCola();
+  GPS_PEND[id] = Promise.race([gps.listo, new Promise(fin => setTimeout(fin, 5000))])
+    .then(() => { if (gps.v) cambiarCola(clave, id, x => { x.r.gps = gps.v; }); delete GPS_PEND[id]; });
+}
 function pintarCola() {
   const c = LS.get(claveCola(), []), x = LS.get('conf_' + S.mun, []);
   const el = $('pend'); el.innerHTML = '';
   if (!c.length && !x.length) return el.classList.add('hide');
   el.classList.remove('hide');
   if (c.length) { const p = document.createElement('div'); p.textContent = c.length + ' captura(s) guardadas en el teléfono, pendientes de enviar.'; el.appendChild(p); }
+  c.filter(it => it.err).forEach(it => { const d = document.createElement('div'); d.className = 'conf'; d.textContent = 'No se pudo enviar ' + it.r.nombre + ': ' + it.err + ' Se volverá a intentar.'; el.appendChild(d); });
   x.forEach((it, i) => {
     const d = document.createElement('div'); d.className = 'conf';
     d.textContent = 'Posible repetido: ' + it.r.nombre + ' (sección ' + (it.r.seccion || 'pendiente') + ', ya está en la fila ' + it.fila + '). ';
@@ -323,23 +337,40 @@ function pintarCola() {
     d.appendChild(a); d.appendChild(b); el.appendChild(d);
   });
 }
+function avisarGuardado(r, res) {
+  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').', 'ok');
+  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila, 'ok');
+  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.'), r.seccion ? 'ok' : 'warn');
+}
 async function enviarCola() {
   if (S.enviando || !S.cod || !enLinea()) return;
   S.enviando = true;
+  const mun = S.mun, clave = claveCola(), vistos = new Set();
   try {
-    let c = LS.get(claveCola(), []);
-    while (c.length) {
-      const it = c[0];
-      if (it.r.sinCredencial && !it.r.seccion) it.r.seccion = await seccionPorDomicilio(it.r.domicilio);
+    const previas = LS.get(clave, []);
+    if (previas.some(x => !x.id)) LS.set(clave, previas.map(x => x.id ? x : Object.assign(x, { id: nuevoId() })));
+    while (S.mun === mun && S.cod) {
+      let it = LS.get(clave, []).find(x => !vistos.has(x.id));
+      if (!it) break;
+      const id = it.id; vistos.add(id);
+      if (GPS_PEND[id]) await GPS_PEND[id];
+      it = LS.get(clave, []).find(x => x.id === id);
+      if (!it) continue;
+      const r = it.r;
+      if (r.sinCredencial && !r.seccion) r.seccion = await seccionPorDomicilio(r.domicilio);
       try {
-        const res = await api('guardar', { registro: it.r });
-        if (res.duplicado) { const x = LS.get('conf_' + S.mun, []); x.push({ r: it.r, fila: res.fila }); LS.set('conf_' + S.mun, x); }
-        else $('m-cap').textContent = res.capturados;
+        const res = await api('guardar', { registro: r }, 60000);
+        cambiarCola(clave, id);
+        if (res.duplicado) {
+          const x = LS.get('conf_' + mun, []); x.push({ r, fila: res.fila }); LS.set('conf_' + mun, x);
+          flash(r.nombre + ' ya está registrada (fila ' + res.fila + ').', 'warn');
+        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res); }
       } catch (e) {
-        if (!e.servidor) break;                       // otra vez sin señal: se reintenta después
-        flash('No se pudo enviar ' + it.r.nombre + ': ' + e.message, 'bad');
+        if (!e.servidor) break;                       // sin señal: se reintenta después
+        if (/c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) { rechazado(mun, e.message); break; }
+        cambiarCola(clave, id, x => { x.err = e.message; });   // no se borra: se reintenta
       }
-      c.shift(); LS.set(claveCola(), c);
+      pintarCola();
     }
   } finally { S.enviando = false; pintarCola(); }
 }

@@ -33,9 +33,27 @@ function aLatLng(p) {
   return [lat * 180 / Math.PI, -93 + lng * 180 / Math.PI];
 }
 
+const nombreMun = () => S.mun.replace(/_/g, ' ');
+const secTxt = p => p.s ? 'Sección ' + p.s : 'Sección pendiente';
+/** Al poner el punto: no se acepta fuera del municipio; a quien no tiene credencial el punto le pone la sección. */
+function marcado() {
+  const ll = S.pin.getLatLng(), p = S.per;
+  S.secPin = '';
+  if (!S.ine) { $('b-ok').disabled = false; return; }   // sin cartografía del municipio no se puede comprobar
+  const xy = aXY(ll.lat, ll.lng), sec = Object.keys(S.ine.sec).find(k => S.loc.dentro(xy, S.ine.sec[k]));
+  $('b-ok').disabled = !sec;
+  if (!sec) return msg('m-mapa', 'Este punto está fuera de ' + nombreMun() + '. No se puede guardar.', 'bad');
+  if (compañeros(p).some(x => x.sc)) S.secPin = sec;   // el servidor solo la cambia a quien no tiene credencial
+  if (!p.sc) return msg('m-mapa', '', '');
+  msg('m-mapa', 'Este punto está en la sección ' + sec + '. Anotada: ' + (p.s || 'pendiente') + '. Al confirmar se guarda ' + sec + '.', 'warn');
+}
+
 // Dónde centrar el mapa según el domicilio
 function centro(per) {
   const s = String(parseInt(per.s, 10));
+  if (!per.s && S.ine && per.d) {   // sección pendiente: se muestra la primera donde aparezca el domicilio
+    for (const k of Object.keys(S.ine.sec)) { const r = S.loc.buscar(k, per.d); if (r.pts && r.pts[0]) return { ll: aLatLng(r.pts[0]), z: 17, ref: 'Sección pendiente. Punto inicial aproximado: busca la casa.' }; }
+  }
   if (S.ine && S.ine.sec[s]) {
     const r = per.d ? S.loc.buscar(s, per.d) : {};
     if (r.pts && r.pts[0]) return { ll: aLatLng(r.pts[0]), z: 18, ref: r.t === 'calle' ? 'Se encontró la calle, no el número.' : 'Punto inicial aproximado por calle y número.' };
@@ -64,13 +82,13 @@ async function entrar(auto) {
 
 function pintar() {
   const q = $('q').value.trim().toUpperCase();
-  const l = S.lista.filter(p => !q || (p.n + ' ' + p.d + ' ' + p.s).toUpperCase().includes(q));
+  const l = S.lista.filter(p => !q || (p.n + ' ' + p.d + ' ' + (p.s || 'pendiente')).toUpperCase().includes(q));
   $('t-lista').textContent = 'Sin ubicación: ' + S.lista.length;
   const el = $('lista'); el.textContent = '';
   l.slice(0, 100).forEach(p => {
     const b = document.createElement('button'); b.className = 'persona';
     const n = document.createElement('b'); n.textContent = p.n;
-    const d = document.createElement('div'); d.className = 'sub'; d.textContent = 'Sección ' + p.s + ' · ' + (p.d || 'sin domicilio');
+    const d = document.createElement('div'); d.className = 'sub'; d.textContent = secTxt(p) + ' · ' + (p.d || 'sin domicilio') + (p.sc ? ' · Sin credencial' : '');
     b.appendChild(n); b.appendChild(d); b.onclick = () => abrir(p); el.appendChild(b);
   });
   if (l.length > 100) { const d = document.createElement('p'); d.className = 'sub'; d.textContent = 'Se muestran 100 de ' + l.length + '. Usa el buscador.'; el.appendChild(d); }
@@ -80,16 +98,16 @@ function pintar() {
 const compañeros = p => p.c ? S.lista.filter(x => x.c === p.c) : [p];
 
 function abrir(p) {
-  S.per = p; const c = centro(p), n = compañeros(p).length;
-  $('p-nom').textContent = p.n; $('p-dom').textContent = 'Sección ' + p.s + ' · ' + (p.d || 'sin domicilio'); $('p-ref').textContent = c.ref;
+  S.per = p; S.secPin = ''; const c = centro(p), n = compañeros(p).length;
+  $('p-nom').textContent = p.n; $('p-dom').textContent = secTxt(p) + ' · ' + (p.d || 'sin domicilio') + (p.sc ? ' · Sin credencial' : ''); $('p-ref').textContent = c.ref;
   $('l-casa').classList.toggle('hide', n < 2); $('casa').checked = true; $('t-casa').textContent = 'Aplicar a las ' + n + ' personas de esta casa';
   $('b-ok').disabled = true; msg('m-mapa', ''); show('v-mapa');
   if (!S.mapa) {
     S.mapa = L.map('mapa');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · Cartografía INE' }).addTo(S.mapa);
     S.pin = L.marker(c.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
-    S.pin.on('dragend', () => { $('b-ok').disabled = false; });   // solo se confirma un punto que la persona haya puesto
-    S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); $('b-ok').disabled = false; });
+    S.pin.on('dragend', marcado);   // solo se confirma un punto que la persona haya puesto
+    S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); marcado(); });
   }
   S.mapa.invalidateSize(); S.mapa.setView(c.ll, c.z, { animate: false }); S.pin.setLatLng(c.ll);
 }
@@ -98,7 +116,7 @@ $('b-ok').onclick = async () => {
   const p = S.per, ll = S.pin.getLatLng();
   $('b-ok').disabled = true; $('b-volver').disabled = true; msg('m-mapa', 'Guardando…', 'warn');
   try {
-    const r = await api('ubicar_guardar', { punto: { fila: p.fila, s: p.s, n: p.n, lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6), quien: S.op, todos: !$('l-casa').classList.contains('hide') && $('casa').checked } });
+    const r = await api('ubicar_guardar', { punto: { fila: p.fila, s: p.s, n: p.n, lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6), quien: S.op, seccionPin: S.secPin, todos: !$('l-casa').classList.contains('hide') && $('casa').checked } });
     S.lista = S.lista.filter(x => !r.filas.includes(x.fila));
     show('v-lista'); pintar(); msg('m-lista', 'Ubicación guardada (' + r.filas.length + ' persona(s)).', 'ok');
   } catch (e) { msg('m-mapa', e.message, 'bad'); $('b-ok').disabled = false; }

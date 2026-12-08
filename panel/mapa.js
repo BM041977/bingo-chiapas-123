@@ -58,7 +58,9 @@ function armarMapa() {
   h += '<div class="card"><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
   if (dib.length) h += '<div class="fila" style="margin-bottom:8px"><button class="btn sm sec" id="mp-mas">＋</button><button class="btn sm sec" id="mp-menos">－</button><button class="btn sm sec" id="mp-todo">Ver todo</button></div><div id="mp-svg"></div><div id="mp-ley" class="nota"></div>';
   if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa; aparecen en la tabla: ' + sin.join(', ') + '.</div>';
-  if (MP.fuera.length) h += '<div class="msg warn">' + NF.format(MP.fuera.length) + ' promovido(s) tienen una sección que no es de este municipio. Revisa su captura; el buscador los encuentra.</div>';
+  const pend = MP.fuera.filter(p => !p.s).length, ajenos = MP.fuera.length - pend;
+  if (pend) h += '<div class="msg warn">' + NF.format(pend) + ' promovido(s) con sección pendiente: se ubican en «Ubicar en el mapa». El buscador los encuentra.</div>';
+  if (ajenos) h += '<div class="msg warn">' + NF.format(ajenos) + ' promovido(s) tienen una sección que no es de este municipio. Revisa su captura; el buscador los encuentra.</div>';
   h += '</div><div id="mp-ficha"></div><div class="card"><h2>Secciones</h2><div class="tabla"><table id="mp-tab"></table></div></div>';
   $('mp-cuerpo').innerHTML = h;
   if (dib.length) { dibujarMapa(dib); $('mp-mas').onclick = () => zoom(.6); $('mp-menos').onclick = () => zoom(1 / .6); $('mp-todo').onclick = () => ponerVB(MP.vb0); }
@@ -129,7 +131,7 @@ function pintarColores() {
 }
 function listaPersonas(l, conSeccion) {
   return '<div class="tabla"><table><tr>' + (conSeccion ? '<th>Secc.</th>' : '') + '<th>Nombre y domicilio</th><th>Promotor</th></tr>' +
-    l.map(p => '<tr' + (conSeccion ? ' class="click" data-s="' + esc(p.s) + '"' : '') + '>' + (conSeccion ? '<td>' + esc(p.s) + '</td>' : '') + '<td>' + esc(p.n) + '<div class="sub">' + esc(p.d) + '</div></td><td>' + esc(p.p || '—') + '<div class="sub">' + esc(p.f) + '</div></td></tr>').join('') + '</table></div>';
+    l.map(p => '<tr' + (conSeccion ? ' class="click" data-s="' + esc(p.s) + '"' : '') + '>' + (conSeccion ? '<td>' + esc(p.s || 'Pendiente') + '</td>' : '') + '<td>' + esc(p.n) + '<div class="sub">' + esc(p.d) + '</div>' + (p.sc ? '<div class="sub"><b>Sin credencial · poco confiable</b></div>' : '') + '</td><td>' + esc(p.p || '—') + '<div class="sub">' + esc(p.f) + '</div></td></tr>').join('') + '</table></div>';
 }
 function ficha(s, mover) {
   MP.sel = s;

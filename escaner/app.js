@@ -3,7 +3,7 @@
    Sin señal: lee con el OCR del teléfono y deja las capturas en cola; se envían solas al volver la señal. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { mun: '', cod: '', op: '', secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null };
+const S = { mun: '', cod: '', op: '', secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -68,7 +68,7 @@ function abrirMunicipio(r) {
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
   $('proms').innerHTML = (r.promotores || []).map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">').join('');
-  msg('m-acceso', ''); show('v-foto'); pintarCola(); enviarCola();
+  msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia(); enviarCola();
 }
 $('b-entrar').onclick = () => entrar(false);
 $('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
@@ -87,7 +87,7 @@ function pedirGps() {
   });
   return h;
 }
-$('b-manual').onclick = () => { S.gps = null; llenar({}, ''); };
+$('b-manual').onclick = () => { S.gps = null; llenar({}, '', true); };
 $('foto').onchange = $('foto2').onchange = (ev) => {
   const f = ev.target.files[0]; ev.target.value = '';
   if (!f) return;
@@ -195,28 +195,64 @@ function analizar(txt) {
   return { nombre: nombre.toUpperCase(), domicilio: domicilio.toUpperCase(), seccion };
 }
 
+// ---------- Sin credencial: la sección la pone el sistema a partir del domicilio
+const CAJA_INE = 'bingo-ine';   // cartografía guardada en el teléfono para cuando no haya señal
+function cartografia() {
+  const mun = S.mun;
+  if (S.ine && S.ine.mun === mun) return S.ine.listo;
+  const url = '../panel/ine/' + encodeURIComponent(mun) + '.json';
+  const caja = () => window.caches ? caches.open(CAJA_INE) : Promise.reject(new Error('sin caché'));
+  const h = { mun };
+  h.listo = (async () => {
+    let r = null;
+    try { r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) r = null; else { const c = r.clone(); caja().then(x => x.put(url, c)).catch(() => {}); } } catch (e) { r = null; }
+    try { if (!r) r = await (await caja()).match(url); const D = await r.json(); return { D, L: localizadorINE(D, mun.replace(/_/g, ' ')) }; }
+    catch (e) { if (S.ine === h) S.ine = null; return null; }   // se reintenta la próxima vez
+  })();
+  S.ine = h;
+  return h.listo;
+}
+/** La sección solo se pone si el domicilio existe en una sola; si no, queda pendiente. */
+async function seccionPorDomicilio(dom) {
+  try {
+    const c = dom && window.localizadorINE ? await cartografia() : null;
+    if (!c) return '';
+    const hay = Object.keys(c.D.sec).filter(s => S.secs.includes(s) && ['ok', 'var'].includes(c.L.buscar(s, dom).t));
+    return hay.length === 1 ? hay[0] : '';
+  } catch (e) { return ''; }
+}
+/** "5 SUR" o "5TA SUR" → "5A SUR", como viene en la credencial. */
+const letraCalle = d => d.replace(/(^|\b(?:AV|AVE|AVENIDA|CALLE|C|PRIV|PRIVADA|PROL|PROLONGACION|PROLONGACIÓN|AND|ANDADOR)\.?\s+)([1-9]|[12]\d|30)\s?(?:ERA|RA|DA|TA|VA|NA|MA|A|ª)?\.?(?=\s+(?:NORTE|SUR|ORIENTE|PONIENTE|NTE|OTE|PTE|PNTE)\b)/i, '$1$2A');
+function corregirCalle() { if (S.sin) $('f-dom').value = letraCalle($('f-dom').value.trim()); }
+$('f-dom').addEventListener('blur', corregirCalle);
+
 // ---------- 3. Revisión
-function llenar(r, raw) {
+function llenar(r, raw, sin) {
+  S.sin = !!sin;
+  $('n-sin').classList.toggle('hide', !S.sin);
+  $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'La pone el sistema' : '';
+  document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';
   $('f-sec').value = r.seccion || ''; $('f-nom').value = r.nombre || ''; $('f-dom').value = r.domicilio || '';
   $('f-tel').value = ''; $('f-op').value = S.op; $('f-prom').value = LS.get('prom_' + S.mun, ''); $('raw').textContent = raw || '(sin foto)';
   revisar(); msg('m-form', ''); show('v-form');
-  setTimeout(() => (r.seccion ? $('f-tel') : $('f-sec')).focus(), 200);
+  setTimeout(() => $(S.sin ? 'f-nom' : r.seccion ? 'f-tel' : 'f-sec').focus(), 200);
 }
 function revisar() {
   const s = $('f-sec').value.replace(/\D/g, '');
-  $('w-sec').textContent = !s ? 'Escribe la sección.' : (S.secs.includes(String(+s)) ? '' : 'Esta sección no es de este municipio.');
+  $('w-sec').textContent = S.sin ? '' : !s ? 'Escribe la sección.' : (S.secs.includes(String(+s)) ? '' : 'Esta sección no es de este municipio.');
   $('w-nom').textContent = $('f-nom').value.trim().split(/\s+/).length < 3 ? 'Escribe primero los apellidos y luego el nombre.' : '';
 }
 ['f-sec', 'f-nom'].forEach(id => $(id).addEventListener('input', revisar));
 $('b-cancelar').onclick = () => show('v-foto');
 
 function registro(forzar) {
-  return { seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
+  corregirCalle();
+  return { sinCredencial: S.sin, seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
            domicilio: $('f-dom').value.trim(), telefono: $('f-tel').value.replace(/\D/g, ''),
            operador: $('f-op').value.trim(), promotor: $('f-prom').value.trim(), forzar: !!forzar, capturado: Date.now() };
 }
 function validar(r) {
-  if (!r.seccion || !S.secs.includes(r.seccion)) return 'Revisa la sección: no es de este municipio.';
+  if (!r.sinCredencial && (!r.seccion || !S.secs.includes(r.seccion))) return 'Revisa la sección: no es de este municipio.';
   if (r.nombre.length < 5) return 'Falta el nombre completo.';
   if (r.telefono.length !== 10) return 'El teléfono debe tener 10 dígitos.';
   if (!r.operador) return 'Falta el nombre del capturista.';
@@ -230,15 +266,19 @@ async function guardarAhora(forzar) {
   const gps = S.gps;
   if (gps && !gps.v) await Promise.race([gps.listo, new Promise(fin => setTimeout(fin, 5000))]);   // espera corta si aún no llega
   if (gps && gps.v) r.gps = gps.v;
+  if (r.sinCredencial) r.seccion = await seccionPorDomicilio(r.domicilio);
   try {
     if (!enLinea()) throw new Error('sin red');
     const res = await api('guardar', { registro: r });
     if (res.duplicado) {
-      const d = msg('m-form', 'Ya existe una persona con ese nombre en la sección ' + r.seccion + ' (fila ' + res.fila + ').', 'warn');
+      const d = msg('m-form', 'Ya está registrada (fila ' + res.fila + '). No hay que hacer nada: toca Cancelar.', 'warn');
       const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = 'Es otra persona: guardar de todos modos';
       b.onclick = () => guardarAhora(true); d.appendChild(b);
     } else {
-      $('m-cap').textContent = res.capturados; terminar('✔ Guardado en la fila ' + res.fila, 'ok');
+      $('m-cap').textContent = res.capturados;
+      if (res.actualizado) terminar('✔ Registro actualizado con su credencial (fila ' + res.fila + ').', 'ok');
+      else if (!r.sinCredencial) terminar('✔ Guardado en la fila ' + res.fila, 'ok');
+      else terminar('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.'), r.seccion ? 'ok' : 'warn');
     }
   } catch (e) {
     if (e.servidor) msg('m-form', e.message, 'bad');
@@ -260,7 +300,7 @@ function pintarCola() {
   if (c.length) { const p = document.createElement('div'); p.textContent = c.length + ' captura(s) guardadas en el teléfono, pendientes de enviar.'; el.appendChild(p); }
   x.forEach((it, i) => {
     const d = document.createElement('div'); d.className = 'conf';
-    d.textContent = 'Posible repetido: ' + it.r.nombre + ' (sección ' + it.r.seccion + ', ya está en la fila ' + it.fila + '). ';
+    d.textContent = 'Posible repetido: ' + it.r.nombre + ' (sección ' + (it.r.seccion || 'pendiente') + ', ya está en la fila ' + it.fila + '). ';
     const a = document.createElement('button'); a.className = 'btn ghost small'; a.textContent = 'Es otra persona: guardar';
     a.onclick = () => { const l = LS.get('conf_' + S.mun, []); const [q] = l.splice(i, 1); LS.set('conf_' + S.mun, l); q.r.forzar = true; encolar(q.r); enviarCola(); };
     const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = 'Es la misma: descartar';
@@ -275,6 +315,7 @@ async function enviarCola() {
     let c = LS.get(claveCola(), []);
     while (c.length) {
       const it = c[0];
+      if (it.r.sinCredencial && !it.r.seccion) it.r.seccion = await seccionPorDomicilio(it.r.domicilio);
       try {
         const res = await api('guardar', { registro: it.r });
         if (res.duplicado) { const x = LS.get('conf_' + S.mun, []); x.push({ r: it.r, fila: res.fila }); LS.set('conf_' + S.mun, x); }

@@ -126,7 +126,7 @@ function reporteArmar(r, diaD, xCasilla, sel) {
   const secs = Object.keys(MP.geo).sort((a, b) => mpN(b) - mpN(a) || a - b);
   H.otra();     // la tabla de secciones empieza en hoja nueva
   H.tabla('Promovidos por sección', ['Sección', 'Lista nominal', 'Promovidos', '% de lista'], secs.map(s => [s, NF.format(MP.geo[s].ln), NF.format(mpN(s)), mpTxtPct(mpPct(s))]));
-  if (MP.fuera.length) H.bloque('<p>' + NF.format(MP.fuera.length) + ' promovido(s) tienen una sección que no es de este municipio; conviene revisar su captura.</p>');
+  reporteFuera(H);
   // Una hoja de calles por cada sección que tenga promovidos
   if (PT) secs.filter(s => mpN(s) && PT.D.sec[s]).sort((a, b) => a - b).forEach(s => { H.otra(); reporteSeccion(H, s); });
   H.numerar();
@@ -145,6 +145,12 @@ function reporteMapaMunicipio(H) {
   if (!sec) return;
   const v = MP.vb.slice(), volver = reporteMedir(sec, 370);
   ponerVB(MP.vb0); reporteCopiar(H, sec, 370, 'Mapa por sección', $('mp-ley').innerHTML); volver(); ponerVB(v);
+}
+
+function reporteFuera(H) {
+  const pend = MP.fuera.filter(p => !p.s).length, ajenos = MP.fuera.length - pend;
+  if (pend) H.bloque('<p>' + NF.format(pend) + ' promovido(s) con sección pendiente (sin credencial).</p>');
+  if (ajenos) H.bloque('<p>' + NF.format(ajenos) + ' promovido(s) tienen una sección que no es de este municipio; conviene revisar su captura.</p>');
 }
 
 function reporteSeccion(H, s) {

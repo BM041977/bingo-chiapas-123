@@ -201,7 +201,7 @@ $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(fals
 $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
-  pararDD(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
+  pararDD(); pararVivo(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
   ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
@@ -214,8 +214,31 @@ function armarNav() {
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
 }
+// ---------- Avance se actualiza solo: consulta cada 20 s mientras se está viendo
+let VIVO = null;
+function pararVivo() { clearTimeout(VIVO); VIVO = null; }
+function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 20000); }
+async function revisarVivo() {
+  const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
+  if (!document.hidden && !escribiendo()) {
+    try {
+      const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);
+      if (turno !== VIVO || !DATA) return;                       // salió o cambió de pestaña mientras cargaba
+      if (d.admin) Object.keys(d.municipios || {}).forEach(k => {   // no regresar a un dato más viejo que el que ya se ve
+        const ya = (DATA.municipios || {})[k];
+        if (ya && String(ya.actualizado) > String(d.municipios[k].actualizado)) d.municipios[k] = ya;
+      });
+      const cambio = JSON.stringify(d.admin ? d.municipios : d.municipio) !== JSON.stringify(DATA.admin ? DATA.municipios : DATA.municipio);
+      if (cambio && !escribiendo()) { const y = window.scrollY; DATA = d; pintar(); window.scrollTo(0, y); }
+    } catch (e) {
+      if (turno !== VIVO) return;
+      if (/clave|intentos/i.test(e.message)) return;             // no insistir con una clave que ya no sirve
+    }                                                            // sin señal: se queda lo último y se vuelve a intentar
+  }
+  if (turno === VIVO) seguirVivo();
+}
 function irA(t) {
-  pararDD();
+  pararDD(); pararVivo(); if (t === 'avance') seguirVivo();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);
@@ -341,7 +364,7 @@ function vistaAdmin(d) {
     const a = m.meta ? Math.min(100, m.total * 100 / m.meta) : 0;
     h += '<tr class="click" data-n="' + esc(sinAcento(m.nombre)) + '" data-m="' + esc(m.nombre.replace(/ /g, '_')) + '"' + (sinAcento(m.nombre).includes(q) ? '' : ' style="display:none"') + '><td>' + esc(m.nombre) + '</td><td class="num">' + NF.format(m.total) + '</td><td class="num">' + NF.format(m.meta) + '</td><td><div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + a.toFixed(1) + '%</div></td><td class="num">' + NF.format(suma(m.porDia, restaDias(hoy, 6))) + '</td></tr>';
   });
-  return h + '</table><p class="nota">Toca un municipio para ver su detalle. El resumen general se actualiza cada cierto tiempo, no al instante.</p></div>';
+  return h + '</table><p class="nota">Toca un municipio para ver su detalle. Los totales se actualizan solos mientras ves esta pantalla.</p></div>';
 }
 function dibujarPromotor(p, diaD, per) {
   const hoy = hoyISO(), pd = p.porDia || {}, ks = Object.keys(pd).sort();

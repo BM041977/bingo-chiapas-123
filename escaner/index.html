@@ -48,6 +48,7 @@
   .conf { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; font-size:14px; }
   details { margin-top:10px; font-size:13px; color:var(--mut); } pre { white-space:pre-wrap; font-size:12px; background:#f7f8fb; padding:8px; border-radius:6px; }
   .link { background:none; border:0; color:var(--mut); text-decoration:underline; font-size:12px; padding:0; cursor:pointer; }
+  #f-nom, #f-dom, #f-prom, #f-op { text-transform:uppercase; }
 </style>
 </head>
 <body>
@@ -110,7 +111,7 @@
     <label for="f-prom">Promotor (quien identificó a esta persona)</label>
     <input id="f-prom" list="proms" autocapitalize="characters" autocomplete="off"><datalist id="proms"></datalist>
     <label for="f-op">Capturista</label>
-    <input id="f-op">
+    <input id="f-op" autocapitalize="characters">
     <button class="btn" id="b-guardar">Guardar en el Padrón</button>
     <button class="btn ghost" id="b-cancelar">Cancelar</button>
     <div id="m-form"></div>
@@ -124,6 +125,6 @@
 <script src="config.js?v=5"></script>
 <script src="municipios.js?v=5"></script>
 <script src="../panel/puntos.js?v=4"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

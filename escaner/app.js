@@ -241,9 +241,15 @@ function llenar(r, raw, sin) {
   document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';
   $('f-sec').value = r.seccion || ''; $('f-nom').value = r.nombre || ''; $('f-dom').value = r.domicilio || '';
   $('f-tel').value = ''; $('f-op').value = S.op; $('f-prom').value = LS.get('prom_' + S.mun, ''); $('raw').textContent = raw || '(sin foto)';
+  mayusculas();
   revisar(); msg('m-form', ''); show('v-form');
   setTimeout(() => $(S.sin ? 'f-nom' : r.seccion ? 'f-tel' : 'f-sec').focus(), 200);
 }
+// Todo el texto de "Revisa y completa" va en mayúsculas. En pantalla lo muestra el estilo; el valor se convierte
+// al salir del campo (no mientras se escribe, porque el teclado del celular puede duplicar letras).
+const EN_MAYUSCULAS = ['f-nom', 'f-dom', 'f-prom', 'f-op'];
+function mayusculas() { EN_MAYUSCULAS.forEach(id => { $(id).value = $(id).value.toUpperCase(); }); }
+EN_MAYUSCULAS.forEach(id => $(id).addEventListener('change', mayusculas));
 function revisar() {
   const s = $('f-sec').value.replace(/\D/g, '');
   $('w-sec').textContent = S.sin ? '' : !s ? 'Escribe la sección.' : (S.secs.includes(String(+s)) ? '' : 'Esta sección no es de este municipio.');
@@ -255,7 +261,7 @@ function revisar() {
 $('b-cancelar').onclick = () => show('v-foto');
 
 function registro(forzar) {
-  corregirCalle();
+  mayusculas(); corregirCalle();
   return { sinCredencial: S.sin, seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
            domicilio: $('f-dom').value.trim(), telefono: $('f-tel').value.replace(/\D/g, ''),
            operador: $('f-op').value.trim(), promotor: $('f-prom').value.trim(), forzar: !!forzar, capturado: Date.now() };

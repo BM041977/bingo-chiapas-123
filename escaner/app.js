@@ -258,15 +258,16 @@ function quitarPunto() {
   $('c-mapa').classList.add('hide'); msg('m-mapa', '');
 }
 function reiniciarMapa() { quitarPunto(); S.domRevisado = ''; $('z-mapa').classList.add('hide'); $('w-mapa').textContent = ''; }
-/** Se ofrece el mapa solo si es sin credencial y el domicilio no alcanza para saber la sección. */
+/** Sin credencial: con el domicilio escrito siempre se ofrece el mapa (es opcional; el punto manda la sección). */
 async function revisarMapa() {
   const dom = $('f-dom').value.trim().toUpperCase();
   if (!S.sin || dom === S.domRevisado) return;
   reiniciarMapa(); S.domRevisado = dom;
-  if (!dom || await seccionPorDomicilio(dom)) return;
+  if (!dom) return;
+  const porDom = await seccionPorDomicilio(dom);
   const c = window.localizadorINE ? await cartografia() : null;
   if (!c || !S.sin || S.domRevisado !== dom) return;
-  if (!enLinea()) $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa. Se guarda con la sección pendiente.';
+  if (!enLinea()) $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa.' + (porDom ? '' : ' Se guarda con la sección pendiente.');
   else $('z-mapa').classList.remove('hide');
 }
 $('f-dom').addEventListener('blur', revisarMapa);

@@ -12,7 +12,7 @@ function vistaMapa() {
   el.innerHTML = '<div class="card"><h2>Mapa de promovidos</h2>' +
     (ROL === 'admin' ? '<label for="mp-mun">Municipio</label><select id="mp-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
                      : '<p class="sub">' + esc(MUN) + '</p>') +
-    '<div class="fila" style="margin-top:10px"><button class="btn sm sec" id="mp-act">Actualizar</button></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
+    '<div class="fila" style="margin-top:10px"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
   const cargarSel = () => cargarMapa(ROL === 'admin' ? $('mp-mun').value : MUN);
   if (ROL === 'admin') $('mp-mun').onchange = cargarSel;
   $('mp-act').onclick = cargarSel;
@@ -21,6 +21,8 @@ function vistaMapa() {
 
 async function cargarMapa(mun) {
   const cuerpo = $('mp-cuerpo'); cuerpo.innerHTML = ''; MP = null; PT = null; reporteQuitar(); aviso($('mp-msg'), '');
+  // Solo el administrador: pantalla para poner en el mapa a quienes no tienen punto (pide el código del municipio)
+  $('mp-ubicar').innerHTML = ROL === 'admin' && mun ? '<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="../escaner/ubicar.html?m=' + encodeURIComponent(mun.replace(/ /g, '_')) + '">Ubicar en el mapa</a>' : '';
   if (!mun) return;
   const turno = cargarMapa.turno = (cargarMapa.turno || 0) + 1;
   aviso($('mp-msg'), 'Cargando…', 'warn');

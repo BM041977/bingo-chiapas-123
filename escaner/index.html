@@ -105,6 +105,15 @@
     <div class="flag" id="w-nom"></div>
     <label for="f-dom">Domicilio / referencia</label>
     <textarea id="f-dom" autocapitalize="characters"></textarea>
+    <div class="flag" id="w-mapa"></div>
+    <div id="z-mapa" class="hide">
+      <button type="button" class="btn ghost" id="b-mapa">Marcar la casa en el mapa</button>
+      <div id="c-mapa" class="hide">
+        <div id="mapa" style="height:min(50vh,360px);border-radius:10px;border:1px solid var(--line);margin-top:10px"></div>
+        <button type="button" class="btn" id="b-punto" disabled>Usar este punto</button>
+      </div>
+      <div id="m-mapa"></div>
+    </div>
     <label for="f-tel">Teléfono (10 dígitos)</label>
     <input id="f-tel" type="tel" inputmode="numeric" maxlength="20">
     <div class="flag" id="w-tel"></div>
@@ -124,7 +133,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="config.js?v=5"></script>
 <script src="municipios.js?v=5"></script>
-<script src="../panel/puntos.js?v=4"></script>
-<script src="app.js?v=17"></script>
+<script src="../panel/puntos.js?v=5"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

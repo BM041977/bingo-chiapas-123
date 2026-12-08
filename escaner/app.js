@@ -236,9 +236,91 @@ const letraCalle = d => d.replace(/(^|\b(?:AV|AVE|AVENIDA|CALLE|C|PRIV|PRIVADA|P
 function corregirCalle() { if (S.sin) $('f-dom').value = letraCalle($('f-dom').value.trim()); }
 $('f-dom').addEventListener('blur', corregirCalle);
 
+// ---------- Sin credencial y sin sección: marcar la casa en el mapa (opcional)
+const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
+const TXT_MARCAR = 'Marcar la casa en el mapa';
+let LEAF = null;
+function cargarLeaflet() {   // solo se descarga cuando alguien abre el mapa: no frena la app
+  if (window.L) return Promise.resolve();
+  if (!LEAF) LEAF = new Promise((listo, falla) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + '.css';
+    css.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'; css.crossOrigin = 'anonymous';
+    const s = document.createElement('script'); s.src = LEAFLET + '.js';
+    s.integrity = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'; s.crossOrigin = 'anonymous';
+    s.onload = () => listo(); s.onerror = () => { s.remove(); css.remove(); LEAF = null; falla(new Error('sin mapa')); };
+    document.head.appendChild(css); document.head.appendChild(s);
+  });
+  return LEAF;
+}
+function quitarPunto() {
+  if (S.punto) { S.punto = null; $('f-sec').value = ''; }
+  $('b-mapa').textContent = TXT_MARCAR; $('b-punto').disabled = true;
+  $('c-mapa').classList.add('hide'); msg('m-mapa', '');
+}
+function reiniciarMapa() { quitarPunto(); S.domRevisado = ''; $('z-mapa').classList.add('hide'); $('w-mapa').textContent = ''; }
+/** Se ofrece el mapa solo si es sin credencial y el domicilio no alcanza para saber la sección. */
+async function revisarMapa() {
+  const dom = $('f-dom').value.trim().toUpperCase();
+  if (!S.sin || dom === S.domRevisado) return;
+  reiniciarMapa(); S.domRevisado = dom;
+  if (!dom || await seccionPorDomicilio(dom)) return;
+  const c = window.localizadorINE ? await cartografia() : null;
+  if (!c || !S.sin || S.domRevisado !== dom) return;
+  if (!enLinea()) $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa. Se guarda con la sección pendiente.';
+  else $('z-mapa').classList.remove('hide');
+}
+$('f-dom').addEventListener('blur', revisarMapa);
+function seccionDelPunto(c, ll) {
+  const xy = aXY(ll.lat, ll.lng);
+  return Object.keys(c.D.sec).find(k => S.secs.includes(k) && c.L.dentro(xy, c.D.sec[k])) || '';
+}
+function puntoPuesto() {
+  const sec = seccionDelPunto(S.carta, S.pin.getLatLng());
+  $('b-punto').disabled = !sec;
+  if (!sec) return msg('m-mapa', 'Este punto está fuera de ' + S.mun.replace(/_/g, ' ') + '. No se puede usar.', 'bad');
+  msg('m-mapa', 'Este punto está en la sección ' + sec + '.', 'warn');
+}
+function centroDe(c, dom) {
+  for (const k of Object.keys(c.D.sec)) { const r = c.L.buscar(k, dom); if (r.pts && r.pts[0]) return { ll: aLatLng(r.pts[0]), z: 17 }; }
+  const l = Object.values(c.D.lab), n = l.length;
+  return { ll: aLatLng([l.reduce((t, p) => t + p[0], 0) / n, l.reduce((t, p) => t + p[1], 0) / n]), z: 13 };
+}
+async function abrirMapa() {
+  const dom = S.domRevisado;
+  $('b-mapa').disabled = true; msg('m-mapa', 'Abriendo el mapa…', 'warn');
+  try {
+    await cargarLeaflet();
+    S.carta = await cartografia();
+    if (!S.carta) throw new Error('sin cartografía');
+    if (S.domRevisado !== dom) return;
+    const centro = centroDe(S.carta, dom);
+    $('c-mapa').classList.remove('hide'); $('b-punto').disabled = true;
+    if (!S.mapa) {
+      S.mapa = L.map('mapa');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · Cartografía INE' }).addTo(S.mapa);
+      S.pin = L.marker(centro.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
+      S.pin.on('dragend', puntoPuesto);
+      S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); puntoPuesto(); });
+    }
+    S.mapa.invalidateSize(); S.mapa.setView(centro.ll, centro.z, { animate: false }); S.pin.setLatLng(centro.ll);
+    msg('m-mapa', 'Toca la casa en el mapa.', 'warn');
+  } catch (e) { msg('m-mapa', 'No se pudo abrir el mapa. Puedes guardar: la sección queda pendiente.', 'bad'); }
+  finally { $('b-mapa').disabled = false; }
+}
+$('b-mapa').onclick = abrirMapa;
+$('b-punto').onclick = () => {
+  const ll = S.pin.getLatLng(), sec = seccionDelPunto(S.carta, ll);
+  if (!sec) return;
+  S.punto = { lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) };
+  $('f-sec').value = sec; $('c-mapa').classList.add('hide'); msg('m-mapa', '');
+  $('b-mapa').textContent = '✔ Casa marcada · sección ' + sec + ' (tocar para cambiar)';
+};
+
 // ---------- 3. Revisión
 function llenar(r, raw, sin) {
   S.sin = !!sin;
+  reiniciarMapa();
+  if (S.sin) cartografia();   // se prepara mientras escribe
   $('n-sin').classList.toggle('hide', !S.sin);
   $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'Asignado automáticamente por el sistema' : '';
   document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';
@@ -270,9 +352,11 @@ $('b-cancelar').onclick = () => show('v-foto');
 
 function registro(forzar) {
   mayusculas(); corregirCalle();
-  return { sinCredencial: S.sin, seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
+  const r = { sinCredencial: S.sin, seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
            domicilio: $('f-dom').value.trim(), telefono: $('f-tel').value.replace(/\D/g, ''),
            operador: $('f-op').value.trim(), promotor: $('f-prom').value.trim(), forzar: !!forzar, capturado: Date.now() };
+  if (S.sin && S.punto) r.mapa = S.punto;
+  return r;
 }
 function validar(r) {
   if (!r.sinCredencial && (!r.seccion || !S.secs.includes(r.seccion))) return 'Revisa la sección: no es de este municipio.';

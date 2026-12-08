@@ -20,19 +20,6 @@ async function api(accion, datos) {
 function msg(el, txt, cls) { $(el).textContent = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); }
 function show(v) { ['v-acceso', 'v-lista', 'v-mapa'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
 
-// UTM zona 15 norte (WGS84) → latitud y longitud. La cartografía del INE está en metros desde (440000, 1830000).
-function aLatLng(p) {
-  const a = 6378137, f = 1 / 298.257223563, k0 = .9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
-  const x = p[0] + 440000 - 500000, y = p[1] + 1830000;
-  const mu = y / k0 / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
-  const f1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + 151 * e1 ** 3 / 96 * Math.sin(6 * mu);
-  const s = Math.sin(f1), c = Math.cos(f1), t = Math.tan(f1), C = ep2 * c * c, T = t * t;
-  const N = a / Math.sqrt(1 - e2 * s * s), R = a * (1 - e2) / (1 - e2 * s * s) ** 1.5, D = x / (N * k0);
-  const lat = f1 - (N * t / R) * (D * D / 2 - (5 + 3 * T + 10 * C - 4 * C * C - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T + 298 * C + 45 * T * T - 252 * ep2 - 3 * C * C) * D ** 6 / 720);
-  const lng = (D - (1 + 2 * T + C) * D ** 3 / 6 + (5 - 2 * C + 28 * T - 3 * C * C + 8 * ep2 + 24 * T * T) * D ** 5 / 120) / c;
-  return [lat * 180 / Math.PI, -93 + lng * 180 / Math.PI];
-}
-
 const nombreMun = () => S.mun.replace(/_/g, ' ');
 const secTxt = p => p.s ? 'Sección ' + p.s : 'Sección pendiente';
 /** Al poner el punto: no se acepta fuera del municipio; a quien no tiene credencial el punto le pone la sección. */

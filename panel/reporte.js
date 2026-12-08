@@ -154,7 +154,7 @@ function reporteSeccion(H, s) {
     const svg = $('pt-svg'), v = PT.vb.slice(), sel = PT.sel, per = PT.per, volver = reporteMedir(svg, 450);
     ptSeccion(s);
     const de = PT.l.filter(o => o.s === s), n = t => de.filter(o => o.t === t).length, sin = n('var') + n('no') + n('sec');
-    reporteCopiar(H, svg, 450, 'Mapa de calles', 'Contorno azul: sección ' + esc(s) + '. Verde, calle y número aproximado: ' + NF.format(n('ok')) + '. Azul, solo la calle: ' + NF.format(n('calle')) + '. Sin punto, por revisar: ' + NF.format(sin) + '. Un número dentro del punto indica varias personas. Cartografía INE, corte ' + esc(PT.D.corte) + '.');
+    reporteCopiar(H, svg, 450, 'Mapa de calles', 'Contorno azul: sección ' + esc(s) + '. Verde, ubicación precisa: ' + NF.format(n('man') + n('gps')) + '. Azul, aproximada por dirección: ' + NF.format(n('ok') + n('calle')) + '. Sin punto, por revisar: ' + NF.format(sin) + '. Un número dentro del punto indica varias personas. Cartografía INE, corte ' + esc(PT.D.corte) + '.');
     volver(); ptSeccion(sel); PT.per = per; PT.vb = v; ptPintar();
   } else H.bloque('<p>No hay mapa de calles para esta sección.</p>');
   const por = {}; l.forEach(p => { const k = String(p.p || '').trim() || 'Sin promotor registrado'; por[k] = (por[k] || 0) + 1; });

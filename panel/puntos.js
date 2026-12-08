@@ -29,24 +29,45 @@ function buscar(sec,dom){
  const int=lineas.flatMap(muestras).filter(p=>cerca(p,g,20));const cx=int.reduce((a,p)=>a+p[0],0)/int.length,cy=int.reduce((a,p)=>a+p[1],0)/int.length;
  int.sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));
  return{t:'calle',g,calle,num,pts:[int[0]],lineas}}
-return { buscar, dentro, en };
+return { buscar, dentro, en, cerca };
+}
+
+// Latitud y longitud → metros de la cartografía del INE (UTM zona 15 norte menos 440000, 1830000)
+function aXY(lat, lng) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = .9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const fi = lat * Math.PI / 180, s = Math.sin(fi), c = Math.cos(fi), t = Math.tan(fi), N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = (lng + 93) * Math.PI / 180 * c;
+  const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * fi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * fi) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * fi) - 35 * e2 ** 3 / 3072 * Math.sin(6 * fi));
+  const x = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+  const y = k0 * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+  return [x - 440000, y - 1830000];
+}
+
+// Qué punto se dibuja: 1) el movido a mano, 2) el GPS de la foto si cae en su sección, 3) la dirección
+function ubicarPersona(L, D, p) {
+  const s = String(parseInt(p.s, 10)), xy = q => q && Number.isFinite(q.lat) && Number.isFinite(q.lng) ? aXY(q.lat, q.lng) : null;
+  const o = (t, pt, otros) => ({ p, s, t, xy: pt, otros: otros || null });
+  const m = xy(p.m); if (m) return o('man', m);
+  const g = xy(p.g); if (g && D.sec[s] && L.cerca(g, D.sec[s], 20)) return o('gps', g);
+  const r = String(p.d || '').trim() ? L.buscar(s, String(p.d)) : { t: D.sec[s] ? 'no' : 'sec' };
+  return o(r.t, r.pts ? r.pts[0] : null, r.t === 'var' ? r.pts : null);
 }
 
 let PT = null;
-const PT_COL = { ok: '#1e8449', calle: '#2471a3', var: '#d68910' };
-const PT_TXT = { ok: 'Calle y número (aproximado)', calle: 'Solo la calle', var: 'Número repetido: por revisar', no: 'No encontré la calle', sec: 'Sección que no es del municipio' };
+const PT_COL = { man: '#1e8449', gps: '#1e8449', ok: '#2471a3', calle: '#2471a3', var: '#d68910' };
+const PT_LEY = [['Ubicación precisa', ['man', 'gps']], ['Aproximada por dirección', ['ok', 'calle']], ['Por revisar', ['var']]];
+const PT_TXT = { man: 'Punto movido a mano', gps: 'GPS de la foto', ok: 'Calle y número (aproximado)', calle: 'Solo la calle', var: 'Número repetido: por revisar', no: 'No encontré la calle', sec: 'Sección que no es del municipio' };
 
 function puntosINE(D, mun, gente, el) {
   const L = localizadorINE(D, mun);
-  const l = gente.map(p => { const s = String(parseInt(p.s, 10)); const r = String(p.d || '').trim() ? L.buscar(s, String(p.d)) : { t: D.sec[s] ? 'no' : 'sec' }; return { p, s, t: r.t, xy: r.pts ? r.pts[0] : null, otros: r.t === 'var' ? r.pts : null }; });
+  const l = gente.map(p => ubicarPersona(L, D, p));
   PT = { D, L, l, sel: '', per: null, vb: null };
   const n = t => l.filter(o => o.t === t).length;
-  const punto = t => '<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + PT_COL[t] + '"></i> ' + PT_TXT[t] + ': <b>' + NF.format(n(t)) + '</b>';
-  el.innerHTML = '<div class="card"><h2>Mapa por domicilio</h2><p class="sub">Cartografía INE, corte ' + esc(D.corte) + '. Las posiciones son aproximadas.</p>' +
-    '<p>' + ['ok', 'calle', 'var'].map(punto).join('<br>') + '<br>Sin punto: <b>' + NF.format(n('no') + n('sec')) + '</b></p>' +
+  const punto = ([txt, tipos]) => '<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + PT_COL[tipos[0]] + '"></i> ' + txt + ': <b>' + NF.format(tipos.reduce((a, t) => a + n(t), 0)) + '</b>';
+  el.innerHTML = '<div class="card"><h2>Mapa de puntos</h2><p class="sub">Cartografía INE, corte ' + esc(D.corte) + '. Las posiciones por dirección son aproximadas.</p>' +
+    '<p>' + PT_LEY.map(punto).join('<br>') + '<br>Sin punto: <b>' + NF.format(n('no') + n('sec')) + '</b></p>' +
     '<label for="pt-sec">Sección</label><select id="pt-sec"><option value="">Todas</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select>' +
     '<div class="fila" style="margin:8px 0"><button class="btn sm sec" id="pt-mas">＋</button><button class="btn sm sec" id="pt-menos">－</button><button class="btn sm sec" id="pt-todo">Ver todos</button></div>' +
-    '<svg id="pt-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de promovidos por domicilio"></svg>' +
+    '<svg id="pt-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de puntos de promovidos"></svg>' +
     '<div id="pt-info" class="nota">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</div></div>' +
     '<div class="card"><h2>Por revisar</h2><div id="pt-pend"></div></div>';
   $('pt-sec').onchange = () => ptSeccion($('pt-sec').value);
@@ -90,14 +111,14 @@ function ptPintar() {
     el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: sel ? '#fff' : '#13294b', style: 'font-weight:700;font-size:' + 12 * u + 'px' }, t);
   });
   const grupos = {};
-  PT.l.forEach(o => { if (o.xy && o.t !== 'var' && (!PT.sel || o.s === PT.sel)) { const k = o.t + Math.round(o.xy[0] / (10 * u)) + '_' + Math.round(o.xy[1] / (10 * u)); (grupos[k] = grupos[k] || []).push(o); } });
+  PT.l.forEach(o => { if (o.xy && o.t !== 'var' && (!PT.sel || o.s === PT.sel)) { const k = PT_COL[o.t] + Math.round(o.xy[0] / (10 * u)) + '_' + Math.round(o.xy[1] / (10 * u)); (grupos[k] = grupos[k] || []).push(o); } });
   PT.grupos = Object.values(grupos);
   PT.grupos.forEach(g => { const [a, b] = g[0].xy, r = (g.length > 1 ? 10 : 7) * u; el('circle', { cx: a, cy: -b, r, fill: PT_COL[g[0].t], stroke: '#fff', 'stroke-width': 2 * u }); if (g.length > 1) el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', style: 'font-weight:700;font-size:' + 11 * u + 'px' }, g.length); });
   if (PT.per && PT.per.otros) PT.per.otros.forEach(([a, b]) => el('circle', { cx: a, cy: -b, r: 8 * u, fill: PT_COL.var, stroke: '#fff', 'stroke-width': 2 * u }));
   PT.u = u;
 }
 function ptInfo(g, sec) {
-  $('pt-info').innerHTML = (sec ? '<p>📍 Sección <b>' + esc(sec) + '</b></p>' : '') + g.slice(0, 30).map(o => '<p><b>' + esc(o.p.n) + '</b> · sección ' + esc(o.p.s) + '<br>' + esc(o.p.d) + '<br><span class="sub">' + PT_TXT[o.t] + ' · Promotor: ' + esc(o.p.p || '—') + '</span></p>').join('') + (g.length > 30 ? '<p>… y ' + (g.length - 30) + ' más.</p>' : '');
+  $('pt-info').innerHTML = (sec ? '<p>📍 Sección <b>' + esc(sec) + '</b></p>' : '') + g.slice(0, 30).map(o => '<p><b>' + esc(o.p.n) + '</b> · sección ' + esc(o.p.s) + '<br>' + esc(o.p.d) + '<br><span class="sub">' + PT_TXT[o.t] + (o.t === 'man' && o.p.m.por ? ' por ' + esc(o.p.m.por) : '') + (o.t === 'gps' && o.p.g.pr ? ' (±' + esc(String(Math.round(o.p.g.pr))) + ' m)' : '') + ' · Promotor: ' + esc(o.p.p || '—') + '</span></p>').join('') + (g.length > 30 ? '<p>… y ' + (g.length - 30) + ' más.</p>' : '');
 }
 function ptEventos() {
   const svg = $('pt-svg'); let ini = null;

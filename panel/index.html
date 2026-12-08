@@ -455,7 +455,12 @@ function pintarAdm() {
   $('a-limpiar').onclick = async () => {
     if (!confirm('¿Borrar los datos de prueba de ' + i.municipio + '?\n\nSolo se borran las filas cuyo promotor empieza con PRUEBA.')) return;
     aviso($('a-msg'), ''); aviso($('lp-msg'), 'Borrando…', 'warn');
-    try { const r = await api('admin_limpiar_pruebas', { clave: CLAVE, mun: ADM.mun }); await cargarAdm(ADM.mun); aviso($('a-msg'), r.mensaje.replace(/_/g, ' '), 'ok'); }
+    try {
+      const r = await api('admin_limpiar_pruebas', { clave: CLAVE, mun: ADM.mun });
+      try { DATA = await cargar(CLAVE, ''); pintar(); } catch (_) {}   // Avance cambia en el momento
+      mapaReset();                                                     // el mapa se vuelve a pedir
+      await cargarAdm(ADM.mun); aviso($('a-msg'), r.mensaje.replace(/_/g, ' '), 'ok');
+    }
     catch (e) { aviso($('lp-msg'), e.message, 'bad'); }
   };
 }

@@ -214,10 +214,10 @@ function armarNav() {
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
 }
-// ---------- Avance se actualiza solo: consulta cada 20 s mientras se está viendo
+// ---------- Avance se actualiza solo: consulta cada 5 s mientras se está viendo
 let VIVO = null;
 function pararVivo() { clearTimeout(VIVO); VIVO = null; }
-function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 20000); }
+function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 5000); }
 async function revisarVivo() {
   const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
   if (!document.hidden && !escribiendo()) {

@@ -230,7 +230,7 @@ $('f-dom').addEventListener('blur', corregirCalle);
 function llenar(r, raw, sin) {
   S.sin = !!sin;
   $('n-sin').classList.toggle('hide', !S.sin);
-  $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'La pone el sistema' : '';
+  $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'Asignado automáticamente por el sistema' : '';
   document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';
   $('f-sec').value = r.seccion || ''; $('f-nom').value = r.nombre || ''; $('f-dom').value = r.domicilio || '';
   $('f-tel').value = ''; $('f-op').value = S.op; $('f-prom').value = LS.get('prom_' + S.mun, ''); $('raw').textContent = raw || '(sin foto)';

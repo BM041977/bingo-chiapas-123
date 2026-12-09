@@ -264,11 +264,12 @@ async function revisarMapa() {
   if (!S.sin || dom === S.domRevisado) return;
   reiniciarMapa(); S.domRevisado = dom;
   if (!dom) return;
-  const porDom = await seccionPorDomicilio(dom);
   const c = window.localizadorINE ? await cartografia() : null;
   if (!c || !S.sin || S.domRevisado !== dom) return;
-  if (!enLinea()) $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa.' + (porDom ? '' : ' Se guarda con la sección pendiente.');
-  else $('z-mapa').classList.remove('hide');
+  if (enLinea()) { $('z-mapa').classList.remove('hide'); abrirMapa(); return; }   // el mapa se abre solo al terminar de escribir el domicilio   // el botón sale al instante; la búsqueda de sección ya no se espera
+  const porDom = await seccionPorDomicilio(dom);
+  if (!S.sin || S.domRevisado !== dom) return;
+  $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa.' + (porDom ? '' : ' Se guarda con la sección pendiente.');
 }
 $('f-dom').addEventListener('blur', revisarMapa);
 function seccionDelPunto(c, ll) {
@@ -347,7 +348,7 @@ $('b-punto').onclick = () => {
 function llenar(r, raw, sin) {
   S.sin = !!sin;
   reiniciarMapa();
-  if (S.sin) cartografia();   // se prepara mientras escribe
+  if (S.sin) { cartografia(); if (enLinea()) cargarLeaflet().catch(() => {}); }   // se prepara mientras escribe
   $('n-sin').classList.toggle('hide', !S.sin);
   $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'Asignado automáticamente por el sistema' : '';
   document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';

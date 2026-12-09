@@ -291,9 +291,20 @@ function centroDe(c, dom) {
 function rotularCalles() {
   const m = S.mapa, c = S.carta;
   if (!m || !c || !S.nombres) return;
-  S.nombres.clearLayers();
-  if (m.getZoom() < 16) return;   // más lejos no cabrían
+  S.nombres.clearLayers(); S.calles.clearLayers(); S.manzanas.clearLayers();
   const b = m.getBounds().pad(.1), hechas = [];
+  if (m.getZoom() >= 13) {   // manzanas y calles del INE
+    const sw = aXY(b.getSouth(), b.getWest()), ne = aXY(b.getNorth(), b.getEast());
+    c.D.mz.forEach(r => {
+      if (!r.some(p => p[0] >= sw[0] && p[0] <= ne[0] && p[1] >= sw[1] && p[1] <= ne[1])) return;
+      S.manzanas.addLayer(L.polygon(r.map(aLatLng), { color: '#b9b2a2', weight: 1, fillColor: '#dcd6c7', fillOpacity: 1, interactive: false }));
+    });
+    c.D.via.forEach(v => {
+      if (!v[1].some(p => p[0] >= sw[0] && p[0] <= ne[0] && p[1] >= sw[1] && p[1] <= ne[1])) return;
+      S.calles.addLayer(L.polyline(v[1].map(aLatLng), { color: '#ffffff', weight: 6, opacity: 1, interactive: false }));
+    });
+  }
+  if (m.getZoom() < 16) return;   // los nombres más lejos no cabrían
   c.D.via.forEach(v => {
     if (v[0] === 'SIN NOMBRE') return;
     for (let f = .12; f < 1; f += .25) {
@@ -321,9 +332,11 @@ async function abrirMapa() {
     const centro = centroDe(S.carta, dom);
     $('c-mapa').classList.remove('hide'); $('b-punto').disabled = true;
     if (!S.mapa) {
-      S.mapa = L.map('mapa');
-      // Fondo sin nombres (los de OpenStreetMap confunden calle con avenida y poniente con oriente): los nombres son los del INE
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap · © CARTO · Cartografía INE' }).addTo(S.mapa);
+      S.mapa = L.map('mapa', { maxZoom: 19, minZoom: 12, attributionControl: false });
+      $('mapa').style.background = '#f3efe6';
+      // Sin fondo de internet: el mapa se dibuja con las manzanas y calles del INE (los nombres de OpenStreetMap confunden y Carto pide clave)
+      S.manzanas = L.layerGroup().addTo(S.mapa);
+      S.calles = L.layerGroup().addTo(S.mapa);
       S.nombres = L.layerGroup().addTo(S.mapa);
       S.mapa.on('moveend zoomend', rotularCalles);
       S.pin = L.marker(centro.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);

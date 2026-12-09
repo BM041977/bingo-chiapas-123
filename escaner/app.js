@@ -485,18 +485,17 @@ function pintarCola() {
     d.appendChild(a); d.appendChild(b); el.appendChild(d);
   });
 }
-function avisarGuardado(r, res, t) {   // t: texto de tiempos (medición temporal)
-  t = t || '';
-  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').' + t, 'ok', t ? 40000 : 0);
-  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila + t, 'ok', t ? 40000 : 0);
-  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.') + t, r.seccion ? 'ok' : 'warn', t ? 40000 : 0);
+function avisarGuardado(r, res) {
+  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').', 'ok');
+  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila, 'ok');
+  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.'), r.seccion ? 'ok' : 'warn');
 }
 // Cuando el servidor está lleno (muchos capturistas a la vez) no se espera un minuto: se reintenta en pocos segundos,
 // con una pausa al azar y cada vez un poco mayor, para que los teléfonos no vuelvan todos en el mismo instante.
 let REINT = 0, REINT_T = null;
 function reintentarPronto() {
   if (REINT_T) return;
-  const ms = Math.min(15000, 2000 * Math.pow(1.5, REINT)) * (0.6 + Math.random() * 0.8);
+  const ms = Math.min(5000, 2000 * Math.pow(1.5, REINT)) * (0.6 + Math.random() * 0.8);
   REINT++;
   REINT_T = setTimeout(() => { REINT_T = null; enviarCola(); }, ms);
 }
@@ -518,15 +517,13 @@ async function enviarCola() {
       const r = it.r;
       if (r.sinCredencial && !r.seccion && !r.secCalc) r.seccion = await seccionPorDomicilio(r.domicilio);
       try {
-        const t0 = Date.now();
         const res = await api('guardar', { registro: r }, 60000);
-        const tiempos = ' · ' + Math.round((Date.now() - it.t) / 1000) + ' s en total, ' + Math.round((Date.now() - t0) / 1000) + ' s de envío';   // medición temporal
         cambiarCola(clave, id);
         REINT = 0;
         if (res.duplicado) {
           const x = LS.get('conf_' + mun, []); x.push({ r, fila: res.fila }); LS.set('conf_' + mun, x);
           flash(r.nombre + ' ya está registrada (fila ' + res.fila + ').', 'warn');
-        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res, tiempos); }
+        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res); }
       } catch (e) {
         if (!e.servidor) { reintentarPronto(); break; }   // sin señal o servidor lleno: se reintenta en pocos segundos
         if (/c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) { rechazado(mun, e.message); break; }

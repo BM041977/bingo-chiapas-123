@@ -304,18 +304,27 @@ function rotularCalles() {
       S.calles.addLayer(L.polyline(v[1].map(aLatLng), { color: '#ffffff', weight: 6, opacity: 1, interactive: false }));
     });
   }
-  if (m.getZoom() < 16) return;   // los nombres más lejos no cabrían
-  c.D.via.forEach(v => {
-    if (v[0] === 'SIN NOMBRE') return;
-    for (let f = .12; f < 1; f += .25) {
+  if (m.getZoom() < 15) return;   // los nombres más lejos no cabrían
+  // Los nombres no se encima: se ponen primero las calles largas y cada nombre se omite si taparía a otro o al pin
+  const z = m.getZoom(), tam = z >= 17 ? 11 : z === 16 ? 10 : 9, ocupadas = [], largo = l => l.reduce((t, p, i) => i ? t + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+  const pin = S.pin ? m.latLngToContainerPoint(S.pin.getLatLng()) : null;
+  if (pin) ocupadas.push([pin.x - 16, pin.y - 36, pin.x + 16, pin.y + 6]);
+  const vias = c.D.via.filter(v => v[0] !== 'SIN NOMBRE').map(v => [v, largo(v[1])]).sort((x, y) => y[1] - x[1]);
+  const hechos = new Set();
+  vias.forEach(([v]) => {
+    if (hechos.has(v[0] + '|' + Math.round(v[1][0][0] / 300))) return;
+    for (const f of [.5, .3, .7, .15, .85]) {
       const p = c.L.en(v[1], f), q = c.L.en(v[1], Math.min(1, f + .02)), a = aLatLng(p);
       if (!b.contains(a)) continue;
       const pp = m.latLngToContainerPoint(a), qq = m.latLngToContainerPoint(aLatLng(q));
-      if (hechas.some(o => Math.hypot(o[0] - pp.x, o[1] - pp.y) < (o[2] === v[0] ? 170 : 40))) continue;
-      hechas.push([pp.x, pp.y, v[0]]);
       let g = Math.atan2(qq.y - pp.y, qq.x - pp.x) * 180 / Math.PI; if (g > 90) g -= 180; if (g < -90) g += 180;
+      const r = g * Math.PI / 180, w = v[0].length * tam * .62 + 6, h = tam + 4;
+      const bw = Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r)), bh = Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r));
+      const caja = [pp.x - bw / 2, pp.y - bh / 2, pp.x + bw / 2, pp.y + bh / 2];
+      if (ocupadas.some(o => caja[0] < o[2] + 3 && caja[2] > o[0] - 3 && caja[1] < o[3] + 3 && caja[3] > o[1] - 3)) continue;
+      ocupadas.push(caja); hechos.add(v[0] + '|' + Math.round(v[1][0][0] / 300));
       const d = document.createElement('div'); d.textContent = v[0];
-      d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 11px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
+      d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
       S.nombres.addLayer(L.marker(a, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d.outerHTML, iconSize: [0, 0] }) }));
       break;
     }

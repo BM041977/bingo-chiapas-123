@@ -145,7 +145,7 @@
 
 <script src="../escaner/config.js"></script>
 <script src="puntos.js?v=5"></script>
-<script src="mapa.js?v=6"></script>
+<script src="mapa.js?v=7"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
 <script>
@@ -217,7 +217,7 @@ function armarNav() {
 // ---------- Avance se actualiza solo: consulta cada 5 s mientras se está viendo
 let VIVO = null, LAGV = '';   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró
 function pararVivo() { clearTimeout(VIVO); VIVO = null; }
-function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 5000); }
+function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, ROL === 'admin' ? 2000 : 5000); }   // administración general más seguido; candidatos sin cargar de más el servidor
 async function revisarVivo() {
   const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && a.tagName === 'INPUT'; };
   if (!document.hidden && !escribiendo()) {

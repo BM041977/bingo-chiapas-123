@@ -478,10 +478,11 @@ function pintarCola() {
     d.appendChild(a); d.appendChild(b); el.appendChild(d);
   });
 }
-function avisarGuardado(r, res) {
-  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').', 'ok');
-  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila, 'ok');
-  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.'), r.seccion ? 'ok' : 'warn');
+function avisarGuardado(r, res, t) {   // t: texto de tiempos (medición temporal)
+  t = t || '';
+  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').' + t, 'ok');
+  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila + t, 'ok');
+  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.') + t, r.seccion ? 'ok' : 'warn');
 }
 async function enviarCola() {
   if (S.enviando || !S.cod || !enLinea()) return;
@@ -500,12 +501,14 @@ async function enviarCola() {
       const r = it.r;
       if (r.sinCredencial && !r.seccion) r.seccion = await seccionPorDomicilio(r.domicilio);
       try {
+        const t0 = Date.now();
         const res = await api('guardar', { registro: r }, 60000);
+        const tiempos = ' · ' + Math.round((Date.now() - it.t) / 1000) + ' s en total, ' + Math.round((Date.now() - t0) / 1000) + ' s de envío';   // medición temporal
         cambiarCola(clave, id);
         if (res.duplicado) {
           const x = LS.get('conf_' + mun, []); x.push({ r, fila: res.fila }); LS.set('conf_' + mun, x);
           flash(r.nombre + ' ya está registrada (fila ' + res.fila + ').', 'warn');
-        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res); }
+        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res, tiempos); }
       } catch (e) {
         if (!e.servidor) break;                       // sin señal: se reintenta después
         if (/c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) { rechazado(mun, e.message); break; }

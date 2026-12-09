@@ -3,6 +3,57 @@
 let MP = null;
 const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'];
 
+// ---------- El mapa se actualiza solo: cada 5 s mira si el municipio tiene algo nuevo (consulta ligera)
+let MPV = null;
+function pararMapa() { clearTimeout(MPV); MPV = null; }
+function seguirMapa() { pararMapa(); MPV = setTimeout(revisarMapaVivo, 5000); }
+const mpEscribiendo = () => { const a = document.activeElement; return !!a && $('p-mapa').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
+async function revisarMapaVivo() {
+  const turno = MPV, yo = MP;
+  if (yo && !document.hidden && !mpEscribiendo()) {
+    try {
+      const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);
+      const r = d.admin ? (d.municipios || {})[yo.mun.replace(/ /g, '_')] : d.municipio;
+      const marca = r ? r.actualizado + '|' + r.total : '';
+      if (turno !== MPV || MP !== yo) { /* cambió de pestaña o de municipio mientras cargaba */ }
+      else if (marca !== yo.marca) {
+        const x = await api('promovidos_panel', { clave: CLAVE, mun: yo.mun });
+        if (turno === MPV && MP === yo && !mpEscribiendo()) {
+          if (JSON.stringify(x.promovidos) !== JSON.stringify(yo.todos)) redibujarMapa(x.promovidos);
+          MP.marca = marca;
+        }
+      }
+    } catch (e) {
+      if (/clave|intentos/i.test(e.message)) { if (turno === MPV) pararMapa(); return; }
+    }   // sin señal: se queda lo que hay y se vuelve a intentar
+  }
+  if (turno === MPV && turno !== null) seguirMapa();
+}
+function agrupar(geo, gente) {
+  const porSec = {}, fuera = [];
+  gente.forEach(p => { const s = String(p.s); if (geo[s]) (porSec[s] = porSec[s] || []).push(p); else fuera.push(p); });
+  return { porSec, fuera };
+}
+function ponerPuntos(ine, mun, gente) {
+  const caja = document.createElement('div'); $('mp-cuerpo').insertBefore(caja, $('mp-cuerpo').children[1] || null); puntosINE(ine, mun.replace(/_/g, ' '), gente, caja);
+}
+// Vuelve a dibujar con los datos nuevos sin perder lo que la persona estaba viendo
+function redibujarMapa(gente) {
+  const y = window.scrollY, m = MP, p = PT, q = $('mp-q').value, conFicha = !!$('mp-ficha').innerHTML;
+  const info = $('pt-info') ? $('pt-info').innerHTML : '';
+  MP = Object.assign({}, m, agrupar(m.geo, gente), { todos: gente });
+  PT = null; reporteQuitar(); armarMapa();
+  if (m.modo !== 'n') { MP.modo = m.modo; $('mp-modo').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m.modo)); }
+  if (conFicha && MP.geo[m.sel]) ficha(m.sel); else pintarColores();
+  if (m.vb && $('mp-svg')) ponerVB(m.vb);
+  if (q) { $('mp-q').value = q; buscarMapa(); }
+  if (m.ine) {
+    ponerPuntos(m.ine, m.mun, gente);
+    if (p) { ptSeccion(p.sel); PT.vb = p.vb.slice(); ptPintar(); if (info) $('pt-info').innerHTML = info; }
+  }
+  window.scrollTo(0, y);
+}
+
 function mapaReset() { MP = null; PT = null; reporteQuitar(); const el = $('p-mapa'); el.innerHTML = ''; delete el.dataset.listo; }
 
 function vistaMapa() {
@@ -34,12 +85,10 @@ async function cargarMapa(mun) {
       fetch('ine/' + archivo).then(r => r.ok ? r.json() : null).catch(() => null)   // solo municipios con cartografía INE preparada
     ]);
     if (turno !== cargarMapa.turno || !CLAVE) return;
-    const porSec = {}, fuera = [];
-    d.promovidos.forEach(p => { const s = String(p.s); if (geo[s]) (porSec[s] = porSec[s] || []).push(p); else fuera.push(p); });
-    MP = { mun, geo, porSec, fuera, todos: d.promovidos, modo: 'n', sel: '', vb: null };
+    MP = Object.assign({ mun, geo, ine, todos: d.promovidos, modo: 'n', sel: '', vb: null }, agrupar(geo, d.promovidos));
     aviso($('mp-msg'), '');
     armarMapa();
-    if (ine) { const caja = document.createElement('div'); $('mp-cuerpo').insertBefore(caja, $('mp-cuerpo').children[1] || null); puntosINE(ine, mun.replace(/_/g, ' '), d.promovidos, caja); }
+    if (ine) ponerPuntos(ine, mun, d.promovidos);
   } catch (e) { if (turno === cargarMapa.turno) aviso($('mp-msg'), e.message, 'bad'); }
 }
 

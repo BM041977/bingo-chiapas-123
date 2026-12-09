@@ -145,7 +145,7 @@
 
 <script src="../escaner/config.js"></script>
 <script src="puntos.js?v=5"></script>
-<script src="mapa.js?v=3"></script>
+<script src="mapa.js?v=4"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
 <script>
@@ -201,7 +201,7 @@ $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(fals
 $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
-  pararDD(); pararVivo(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
+  pararDD(); pararVivo(); pararMapa(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
   ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
@@ -238,7 +238,7 @@ async function revisarVivo() {
   if (turno === VIVO) seguirVivo();
 }
 function irA(t) {
-  pararDD(); pararVivo(); if (t === 'avance') seguirVivo();
+  pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);

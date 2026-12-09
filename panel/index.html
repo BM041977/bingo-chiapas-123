@@ -145,7 +145,7 @@
 
 <script src="../escaner/config.js"></script>
 <script src="puntos.js?v=5"></script>
-<script src="mapa.js?v=7"></script>
+<script src="mapa.js?v=8"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
 <script>
@@ -215,19 +215,20 @@ function armarNav() {
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
 }
 // ---------- Avance se actualiza solo: consulta cada 5 s mientras se está viendo
-let VIVO = null, LAGV = '', VGEN = 0, VEN = 0;   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró; VGEN: cambia al salir de Avance; VEN: consultas en camino
+let VIVO = null, LAGV = '', VGEN = 0, VEN = 0, VSEQ = 0, VAPL = 0;   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró; VGEN: cambia al salir de Avance; VEN: consultas en camino; VSEQ/VAPL: orden de las consultas
 function pararVivo() { clearTimeout(VIVO); VIVO = null; VGEN++; }
-function seguirVivo() { clearTimeout(VIVO); VIVO = setTimeout(revisarVivo, ROL === 'admin' ? 2000 : 5000); }   // administración general más seguido; candidatos sin cargar de más el servidor
+function seguirVivo() { clearTimeout(VIVO); VIVO = setTimeout(revisarVivo, ROL === 'admin' ? 1000 : 3000); }   // la siguiente consulta sale sin esperar a que termine la anterior (Google tarda varios segundos en responder)
 async function revisarVivo() {
   const gen = VGEN, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && a.tagName === 'INPUT'; };
-  if (ROL === 'admin') seguirVivo();                             // administración: la siguiente consulta sale a los 2 s sin esperar a que esta termine (Google tarda varios segundos en responder)
-  if (!document.hidden && !escribiendo() && (ROL !== 'admin' || VEN < 2)) {
-    VEN++;
+  seguirVivo();
+  if (!document.hidden && !escribiendo() && VEN < (ROL === 'admin' ? 3 : 2)) {
+    const seq = ++VSEQ; VEN++;
     try {
       const t0 = Date.now();
       const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);
       const rt = Math.round((Date.now() - t0) / 1000);
-      if (gen !== VGEN || !DATA) return;                         // salió o cambió de pestaña mientras cargaba
+      if (gen !== VGEN || !DATA || seq < VAPL) return;           // salió o cambió de pestaña mientras cargaba, o ya se pintó algo más nuevo
+      VAPL = seq;
       if (d.admin) Object.keys(d.municipios || {}).forEach(k => {   // no regresar a un dato más viejo que el que ya se ve
         const ya = (DATA.municipios || {})[k];
         if (ya && String(ya.actualizado) > String(d.municipios[k].actualizado)) d.municipios[k] = ya;
@@ -243,7 +244,6 @@ async function revisarVivo() {
       if (/clave|intentos/i.test(e.message)) return;             // no insistir con una clave que ya no sirve
     } finally { VEN--; }                                         // sin señal: se queda lo último y se vuelve a intentar
   }
-  if (gen === VGEN && ROL !== 'admin') seguirVivo();
 }
 function irA(t) {
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();

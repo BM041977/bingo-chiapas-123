@@ -4,25 +4,27 @@ let MP = null;
 const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'];
 
 // ---------- El mapa se actualiza solo: cada 5 s mira si el municipio tiene algo nuevo (consulta ligera)
-let MPV = null;
-function pararMapa() { clearTimeout(MPV); MPV = null; }
-function seguirMapa() { pararMapa(); MPV = setTimeout(revisarMapaVivo, ROL === 'admin' ? 2000 : 3000); }
+let MPV = null, MGEN = 0, MEN = 0, MSEQ = 0, MAPL = 0;   // MGEN: cambia al salir; MEN: consultas en camino; MSEQ/MAPL: orden de las consultas
+function pararMapa() { clearTimeout(MPV); MPV = null; MGEN++; }
+function seguirMapa() { clearTimeout(MPV); MPV = setTimeout(revisarMapaVivo, ROL === 'admin' ? 1000 : 3000); }   // la siguiente consulta sale sin esperar a que termine la anterior
 // Solo se pausa mientras se escribe; un selector que ya quedó elegido no debe frenar la actualización
 const mpEscribiendo = () => { const a = document.activeElement; return !!a && $('p-mapa').contains(a) && a.tagName === 'INPUT'; };
 async function revisarMapaVivo() {
-  const turno = MPV, yo = MP;
-  if (yo && !document.hidden && !mpEscribiendo()) {
+  const gen = MGEN, yo = MP;
+  seguirMapa();
+  if (yo && !document.hidden && !mpEscribiendo() && MEN < (ROL === 'admin' ? 3 : 2)) {
+    const seq = ++MSEQ; MEN++;
     try {
       // Un solo viaje a Google: se pide la lista y se redibuja solo si cambió
       const x = await api('promovidos_panel', { clave: CLAVE, mun: yo.mun });
-      if (turno === MPV && MP === yo && !mpEscribiendo()) {
+      if (gen === MGEN && MP === yo && seq > MAPL && !mpEscribiendo()) {   // una respuesta vieja no pisa a una más nueva
+        MAPL = seq;
         if (JSON.stringify(x.promovidos) !== JSON.stringify(yo.todos)) redibujarMapa(x.promovidos);
       }
     } catch (e) {
-      if (/clave|intentos/i.test(e.message)) { if (turno === MPV) pararMapa(); return; }
-    }   // sin señal: se queda lo que hay y se vuelve a intentar
+      if (/clave|intentos/i.test(e.message)) { if (gen === MGEN) pararMapa(); }
+    } finally { MEN--; }   // sin señal: se queda lo que hay y se vuelve a intentar
   }
-  if (turno === MPV && turno !== null) seguirMapa();
 }
 function agrupar(geo, gente) {
   const porSec = {}, fuera = [];

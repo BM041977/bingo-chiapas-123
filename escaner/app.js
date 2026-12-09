@@ -286,6 +286,29 @@ function centroDe(c, dom) {
   const l = Object.values(c.D.lab), n = l.length;
   return { ll: aLatLng([l.reduce((t, p) => t + p[0], 0) / n, l.reduce((t, p) => t + p[1], 0) / n]), z: 13 };
 }
+/** Nombres de las calles tal como vienen en la cartografía del INE (4A SUR ORIENTE, CENTRAL…), solo las que se ven en pantalla. */
+function rotularCalles() {
+  const m = S.mapa, c = S.carta;
+  if (!m || !c || !S.nombres) return;
+  S.nombres.clearLayers();
+  if (m.getZoom() < 16) return;   // más lejos no cabrían
+  const b = m.getBounds().pad(.1), hechas = [];
+  c.D.via.forEach(v => {
+    if (v[0] === 'SIN NOMBRE') return;
+    for (let f = .12; f < 1; f += .25) {
+      const p = c.L.en(v[1], f), q = c.L.en(v[1], Math.min(1, f + .02)), a = aLatLng(p);
+      if (!b.contains(a)) continue;
+      const pp = m.latLngToContainerPoint(a), qq = m.latLngToContainerPoint(aLatLng(q));
+      if (hechas.some(o => Math.hypot(o[0] - pp.x, o[1] - pp.y) < (o[2] === v[0] ? 170 : 40))) continue;
+      hechas.push([pp.x, pp.y, v[0]]);
+      let g = Math.atan2(qq.y - pp.y, qq.x - pp.x) * 180 / Math.PI; if (g > 90) g -= 180; if (g < -90) g += 180;
+      const d = document.createElement('div'); d.textContent = v[0];
+      d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 11px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
+      S.nombres.addLayer(L.marker(a, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d.outerHTML, iconSize: [0, 0] }) }));
+      break;
+    }
+  });
+}
 async function abrirMapa() {
   const dom = S.domRevisado;
   $('b-mapa').disabled = true; msg('m-mapa', 'Abriendo el mapa…', 'warn');
@@ -298,12 +321,15 @@ async function abrirMapa() {
     $('c-mapa').classList.remove('hide'); $('b-punto').disabled = true;
     if (!S.mapa) {
       S.mapa = L.map('mapa');
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · Cartografía INE' }).addTo(S.mapa);
+      // Fondo sin nombres (los de OpenStreetMap confunden calle con avenida y poniente con oriente): los nombres son los del INE
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap · © CARTO · Cartografía INE' }).addTo(S.mapa);
+      S.nombres = L.layerGroup().addTo(S.mapa);
+      S.mapa.on('moveend zoomend', rotularCalles);
       S.pin = L.marker(centro.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
       S.pin.on('dragend', puntoPuesto);
       S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); puntoPuesto(); });
     }
-    S.mapa.invalidateSize(); S.mapa.setView(centro.ll, centro.z, { animate: false }); S.pin.setLatLng(centro.ll);
+    S.mapa.invalidateSize(); S.mapa.setView(centro.ll, centro.z, { animate: false }); S.pin.setLatLng(centro.ll); rotularCalles();
     msg('m-mapa', 'Toca la casa en el mapa.', 'warn');
   } catch (e) { msg('m-mapa', 'No se pudo abrir el mapa. Puedes guardar: la sección queda pendiente.', 'bad'); }
   finally { $('b-mapa').disabled = false; }

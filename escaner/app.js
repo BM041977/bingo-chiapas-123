@@ -28,7 +28,7 @@ const enLinea = () => navigator.onLine !== false;
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
 function show(v) { ['v-acceso', 'v-foto', 'v-form'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
-function flash(t, cls) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, 5000); }
+function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }
 window.addEventListener('online', () => { red(); enviarCola(); });
 window.addEventListener('offline', red);
@@ -257,7 +257,7 @@ function quitarPunto() {
   $('b-mapa').textContent = TXT_MARCAR; $('b-punto').disabled = true;
   $('c-mapa').classList.add('hide'); msg('m-mapa', '');
 }
-function reiniciarMapa() { quitarPunto(); S.domRevisado = ''; $('z-mapa').classList.add('hide'); $('w-mapa').textContent = ''; }
+function reiniciarMapa() { quitarPunto(); S.domRevisado = ''; S.secDom = null; $('z-mapa').classList.add('hide'); $('w-mapa').textContent = ''; }
 /** Sin credencial: con el domicilio escrito siempre se ofrece el mapa (es opcional; el punto manda la sección). */
 async function revisarMapa() {
   const dom = $('f-dom').value.trim().toUpperCase();
@@ -266,7 +266,10 @@ async function revisarMapa() {
   if (!dom) return;
   const c = window.localizadorINE ? await cartografia() : null;
   if (!c || !S.sin || S.domRevisado !== dom) return;
-  if (enLinea()) { $('z-mapa').classList.remove('hide'); abrirMapa(); return; }   // el mapa se abre solo al terminar de escribir el domicilio   // el botón sale al instante; la búsqueda de sección ya no se espera
+  if (enLinea()) {
+    seccionPorDomicilio(dom).then(sec => { if (S.domRevisado === dom) S.secDom = { dom, sec }; });   // se calcula mientras escribe: al guardar ya está lista
+    $('z-mapa').classList.remove('hide'); abrirMapa(); return;
+  }   // el mapa se abre solo al terminar de escribir el domicilio   // el botón sale al instante; la búsqueda de sección ya no se espera
   const porDom = await seccionPorDomicilio(dom);
   if (!S.sin || S.domRevisado !== dom) return;
   $('w-mapa').textContent = 'Sin señal: no se puede abrir el mapa.' + (porDom ? '' : ' Se guarda con la sección pendiente.');
@@ -429,6 +432,7 @@ function guardarAhora() {
   S.op = r.operador; LS.set('op', S.op); LS.set('prom_' + S.mun, r.promotor || '');
   const gps = S.gps;
   if (gps && gps.v) r.gps = gps.v;
+  if (S.sin && !r.seccion && S.secDom && S.secDom.dom === r.domicilio.toUpperCase()) { r.seccion = S.secDom.sec; r.secCalc = true; }   // ya calculada: el envío no espera
   const it = encolar(r);
   if (!it) return msg('m-form', 'El teléfono no pudo guardar la captura. Libera espacio y vuelve a tocar Guardar.', 'bad');
   if (gps && !gps.v) esperarGps(it.id, gps);
@@ -480,9 +484,9 @@ function pintarCola() {
 }
 function avisarGuardado(r, res, t) {   // t: texto de tiempos (medición temporal)
   t = t || '';
-  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').' + t, 'ok');
-  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila + t, 'ok');
-  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.') + t, r.seccion ? 'ok' : 'warn');
+  if (res.actualizado) flash('✔ Registro actualizado con su credencial (fila ' + res.fila + ').' + t, 'ok', t ? 40000 : 0);
+  else if (!r.sinCredencial) flash('✔ Guardado en la fila ' + res.fila + t, 'ok', t ? 40000 : 0);
+  else flash('✔ Guardado en la fila ' + res.fila + '. Sin credencial · poco confiable.' + (r.seccion ? '' : ' Sección pendiente. Ubícala en el mapa.') + t, r.seccion ? 'ok' : 'warn', t ? 40000 : 0);
 }
 async function enviarCola() {
   if (S.enviando || !S.cod || !enLinea()) return;
@@ -499,7 +503,7 @@ async function enviarCola() {
       it = LS.get(clave, []).find(x => x.id === id);
       if (!it) continue;
       const r = it.r;
-      if (r.sinCredencial && !r.seccion) r.seccion = await seccionPorDomicilio(r.domicilio);
+      if (r.sinCredencial && !r.seccion && !r.secCalc) r.seccion = await seccionPorDomicilio(r.domicilio);
       try {
         const t0 = Date.now();
         const res = await api('guardar', { registro: r }, 60000);

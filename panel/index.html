@@ -215,15 +215,19 @@ function armarNav() {
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
 }
 // ---------- Avance se actualiza solo: consulta cada 5 s mientras se está viendo
-let VIVO = null, LAGV = '';   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró
-function pararVivo() { clearTimeout(VIVO); VIVO = null; }
-function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, ROL === 'admin' ? 2000 : 5000); }   // administración general más seguido; candidatos sin cargar de más el servidor
+let VIVO = null, LAGV = '', VGEN = 0, VEN = 0;   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró; VGEN: cambia al salir de Avance; VEN: consultas en camino
+function pararVivo() { clearTimeout(VIVO); VIVO = null; VGEN++; }
+function seguirVivo() { clearTimeout(VIVO); VIVO = setTimeout(revisarVivo, ROL === 'admin' ? 2000 : 5000); }   // administración general más seguido; candidatos sin cargar de más el servidor
 async function revisarVivo() {
-  const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && a.tagName === 'INPUT'; };
-  if (!document.hidden && !escribiendo()) {
+  const gen = VGEN, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && a.tagName === 'INPUT'; };
+  if (ROL === 'admin') seguirVivo();                             // administración: la siguiente consulta sale a los 2 s sin esperar a que esta termine (Google tarda varios segundos en responder)
+  if (!document.hidden && !escribiendo() && (ROL !== 'admin' || VEN < 2)) {
+    VEN++;
     try {
+      const t0 = Date.now();
       const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);
-      if (turno !== VIVO || !DATA) return;                       // salió o cambió de pestaña mientras cargaba
+      const rt = Math.round((Date.now() - t0) / 1000);
+      if (gen !== VGEN || !DATA) return;                         // salió o cambió de pestaña mientras cargaba
       if (d.admin) Object.keys(d.municipios || {}).forEach(k => {   // no regresar a un dato más viejo que el que ya se ve
         const ya = (DATA.municipios || {})[k];
         if (ya && String(ya.actualizado) > String(d.municipios[k].actualizado)) d.municipios[k] = ya;
@@ -231,15 +235,15 @@ async function revisarVivo() {
       const cambio = JSON.stringify(d.admin ? d.municipios : d.municipio) !== JSON.stringify(DATA.admin ? DATA.municipios : DATA.municipio);
       if (cambio && !escribiendo()) {
         const nuevos = (d.admin ? Object.keys(d.municipios || {}).filter(k => JSON.stringify(d.municipios[k]) !== JSON.stringify((DATA.municipios || {})[k])).map(k => d.municipios[k]) : [d.municipio]).map(r => Date.parse(r && r.actualizado)).filter(t => t > 0);
-        if (nuevos.length) LAGV = ' Último cambio: se vio ' + Math.max(0, Math.round((Date.now() - Math.max(...nuevos)) / 1000)) + ' s después de guardarse en el servidor.';
+        if (nuevos.length) LAGV = ' Último cambio: se vio ' + Math.max(0, Math.round((Date.now() - Math.max(...nuevos)) / 1000)) + ' s después de guardarse en el servidor (cada consulta tarda ' + rt + ' s).';
         const y = window.scrollY; DATA = d; pintar(); window.scrollTo(0, y);
       }
     } catch (e) {
-      if (turno !== VIVO) return;
+      if (gen !== VGEN) return;
       if (/clave|intentos/i.test(e.message)) return;             // no insistir con una clave que ya no sirve
-    }                                                            // sin señal: se queda lo último y se vuelve a intentar
+    } finally { VEN--; }                                         // sin señal: se queda lo último y se vuelve a intentar
   }
-  if (turno === VIVO) seguirVivo();
+  if (gen === VGEN && ROL !== 'admin') seguirVivo();
 }
 function irA(t) {
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();

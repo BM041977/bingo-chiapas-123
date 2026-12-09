@@ -287,6 +287,9 @@ function puntoPuesto() {
 }
 function centroDe(c, dom) {
   for (const k of Object.keys(c.D.sec)) { const r = c.L.buscar(k, dom); if (r.pts && r.pts[0]) return { ll: aLatLng(r.pts[0]), z: 17 }; }
+  // Sin domicilio que ubicar: el centro de las manzanas (la mediana, para que las secciones lejanas no lo jalen fuera del pueblo)
+  const xs = c.D.mz.map(r => (r[0][0] + r[Math.floor(r.length / 2)][0]) / 2).sort((a, b) => a - b), ys = c.D.mz.map(r => (r[0][1] + r[Math.floor(r.length / 2)][1]) / 2).sort((a, b) => a - b);
+  if (xs.length) return { ll: aLatLng([xs[xs.length >> 1], ys[ys.length >> 1]]), z: 15 };
   const l = Object.values(c.D.lab), n = l.length;
   return { ll: aLatLng([l.reduce((t, p) => t + p[0], 0) / n, l.reduce((t, p) => t + p[1], 0) / n]), z: 13 };
 }

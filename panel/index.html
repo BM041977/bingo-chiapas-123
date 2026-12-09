@@ -145,7 +145,7 @@
 
 <script src="../escaner/config.js"></script>
 <script src="puntos.js?v=5"></script>
-<script src="mapa.js?v=4"></script>
+<script src="mapa.js?v=5"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
 <script>
@@ -219,7 +219,7 @@ let VIVO = null;
 function pararVivo() { clearTimeout(VIVO); VIVO = null; }
 function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 5000); }
 async function revisarVivo() {
-  const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
+  const turno = VIVO, escribiendo = () => { const a = document.activeElement; return !!a && $('v-tab').contains(a) && a.tagName === 'INPUT'; };
   if (!document.hidden && !escribiendo()) {
     try {
       const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);

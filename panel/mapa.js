@@ -7,7 +7,8 @@ const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'
 let MPV = null;
 function pararMapa() { clearTimeout(MPV); MPV = null; }
 function seguirMapa() { pararMapa(); MPV = setTimeout(revisarMapaVivo, 5000); }
-const mpEscribiendo = () => { const a = document.activeElement; return !!a && $('p-mapa').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName); };
+// Solo se pausa mientras se escribe; un selector que ya quedó elegido no debe frenar la actualización
+const mpEscribiendo = () => { const a = document.activeElement; return !!a && $('p-mapa').contains(a) && a.tagName === 'INPUT'; };
 async function revisarMapaVivo() {
   const turno = MPV, yo = MP;
   if (yo && !document.hidden && !mpEscribiendo()) {

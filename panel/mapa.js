@@ -6,23 +6,17 @@ const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'
 // ---------- El mapa se actualiza solo: cada 5 s mira si el municipio tiene algo nuevo (consulta ligera)
 let MPV = null;
 function pararMapa() { clearTimeout(MPV); MPV = null; }
-function seguirMapa() { pararMapa(); MPV = setTimeout(revisarMapaVivo, 5000); }
+function seguirMapa() { pararMapa(); MPV = setTimeout(revisarMapaVivo, 3000); }
 // Solo se pausa mientras se escribe; un selector que ya quedó elegido no debe frenar la actualización
 const mpEscribiendo = () => { const a = document.activeElement; return !!a && $('p-mapa').contains(a) && a.tagName === 'INPUT'; };
 async function revisarMapaVivo() {
   const turno = MPV, yo = MP;
   if (yo && !document.hidden && !mpEscribiendo()) {
     try {
-      const d = await cargar(CLAVE, ROL === 'admin' ? '' : MUN);
-      const r = d.admin ? (d.municipios || {})[yo.mun.replace(/ /g, '_')] : d.municipio;
-      const marca = r ? r.actualizado + '|' + r.total : '';
-      if (turno !== MPV || MP !== yo) { /* cambió de pestaña o de municipio mientras cargaba */ }
-      else if (marca !== yo.marca) {
-        const x = await api('promovidos_panel', { clave: CLAVE, mun: yo.mun });
-        if (turno === MPV && MP === yo && !mpEscribiendo()) {
-          if (JSON.stringify(x.promovidos) !== JSON.stringify(yo.todos)) redibujarMapa(x.promovidos);
-          MP.marca = marca;
-        }
+      // Un solo viaje a Google: se pide la lista y se redibuja solo si cambió
+      const x = await api('promovidos_panel', { clave: CLAVE, mun: yo.mun });
+      if (turno === MPV && MP === yo && !mpEscribiendo()) {
+        if (JSON.stringify(x.promovidos) !== JSON.stringify(yo.todos)) redibujarMapa(x.promovidos);
       }
     } catch (e) {
       if (/clave|intentos/i.test(e.message)) { if (turno === MPV) pararMapa(); return; }

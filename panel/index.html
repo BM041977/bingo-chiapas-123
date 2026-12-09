@@ -215,7 +215,7 @@ function armarNav() {
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
 }
 // ---------- Avance se actualiza solo: consulta cada 5 s mientras se está viendo
-let VIVO = null;
+let VIVO = null, LAGV = '';   // LAGV: segundos entre que el servidor guardó un cambio y que esta pantalla lo mostró
 function pararVivo() { clearTimeout(VIVO); VIVO = null; }
 function seguirVivo() { pararVivo(); VIVO = setTimeout(revisarVivo, 5000); }
 async function revisarVivo() {
@@ -229,7 +229,11 @@ async function revisarVivo() {
         if (ya && String(ya.actualizado) > String(d.municipios[k].actualizado)) d.municipios[k] = ya;
       });
       const cambio = JSON.stringify(d.admin ? d.municipios : d.municipio) !== JSON.stringify(DATA.admin ? DATA.municipios : DATA.municipio);
-      if (cambio && !escribiendo()) { const y = window.scrollY; DATA = d; pintar(); window.scrollTo(0, y); }
+      if (cambio && !escribiendo()) {
+        const nuevos = (d.admin ? Object.keys(d.municipios || {}).filter(k => JSON.stringify(d.municipios[k]) !== JSON.stringify((DATA.municipios || {})[k])).map(k => d.municipios[k]) : [d.municipio]).map(r => Date.parse(r && r.actualizado)).filter(t => t > 0);
+        if (nuevos.length) LAGV = ' Último cambio: se vio ' + Math.max(0, Math.round((Date.now() - Math.max(...nuevos)) / 1000)) + ' s después de guardarse en el servidor.';
+        const y = window.scrollY; DATA = d; pintar(); window.scrollTo(0, y);
+      }
     } catch (e) {
       if (turno !== VIVO) return;
       if (/clave|intentos/i.test(e.message)) return;             // no insistir con una clave que ya no sirve
@@ -364,7 +368,7 @@ function vistaAdmin(d) {
     const a = m.meta ? Math.min(100, m.total * 100 / m.meta) : 0;
     h += '<tr class="click" data-n="' + esc(sinAcento(m.nombre)) + '" data-m="' + esc(m.nombre.replace(/ /g, '_')) + '"' + (sinAcento(m.nombre).includes(q) ? '' : ' style="display:none"') + '><td>' + esc(m.nombre) + '</td><td class="num">' + NF.format(m.total) + '</td><td class="num">' + NF.format(m.meta) + '</td><td><div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + a.toFixed(1) + '%</div></td><td class="num">' + NF.format(suma(m.porDia, restaDias(hoy, 6))) + '</td></tr>';
   });
-  return h + '</table><p class="nota">Toca un municipio para ver su detalle. Los totales se actualizan solos mientras ves esta pantalla.</p></div>';
+  return h + '</table><p class="nota">Toca un municipio para ver su detalle. Los totales se actualizan solos mientras ves esta pantalla.' + LAGV + '</p></div>';
 }
 function dibujarPromotor(p, diaD, per) {
   const hoy = hoyISO(), pd = p.porDia || {}, ks = Object.keys(pd).sort();

@@ -287,32 +287,39 @@ function centroDe(c, dom) {
   const l = Object.values(c.D.lab), n = l.length;
   return { ll: aLatLng([l.reduce((t, p) => t + p[0], 0) / n, l.reduce((t, p) => t + p[1], 0) / n]), z: 13 };
 }
-/** Nombres de las calles tal como vienen en la cartografía del INE (4A SUR ORIENTE, CENTRAL…), solo las que se ven en pantalla. */
-function rotularCalles() {
+/** Manzanas, calles y nombres del INE que se ven en pantalla. Lo calculado se guarda: al mover el mapa solo se agrega o quita lo que cambia. */
+function rotularCalles() { clearTimeout(S.rt); S.rt = setTimeout(rotularYa, 60); }
+function rotularYa() {
   const m = S.mapa, c = S.carta;
   if (!m || !c || !S.nombres) return;
-  S.nombres.clearLayers(); S.calles.clearLayers(); S.manzanas.clearLayers();
-  const b = m.getBounds().pad(.1), hechas = [];
-  if (m.getZoom() >= 13) {   // manzanas y calles del INE
-    const sw = aXY(b.getSouth(), b.getWest()), ne = aXY(b.getNorth(), b.getEast());
-    c.D.mz.forEach(r => {
-      if (!r.some(p => p[0] >= sw[0] && p[0] <= ne[0] && p[1] >= sw[1] && p[1] <= ne[1])) return;
-      S.manzanas.addLayer(L.polygon(r.map(aLatLng), { color: '#b9b2a2', weight: 1, fillColor: '#dcd6c7', fillOpacity: 1, interactive: false }));
-    });
-    c.D.via.forEach(v => {
-      if (!v[1].some(p => p[0] >= sw[0] && p[0] <= ne[0] && p[1] >= sw[1] && p[1] <= ne[1])) return;
-      S.calles.addLayer(L.polyline(v[1].map(aLatLng), { color: '#ffffff', weight: 6, opacity: 1, interactive: false }));
-    });
+  const caja = r => r.reduce((q, p) => [Math.min(q[0], p[0]), Math.min(q[1], p[1]), Math.max(q[2], p[0]), Math.max(q[3], p[1])], [1e12, 1e12, -1e12, -1e12]);
+  if (S.memo && S.memo.D !== c.D) S.memo = null;
+  if (!S.memo) {
+    const largo = l => l.reduce((t, p, i) => i ? t + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+    S.manzanas.clearLayers(); S.calles.clearLayers();
+    S.memo = { D: c.D, mz: c.D.mz.map(r => ({ r, c: caja(r), l: null, on: false })), via: c.D.via.map(v => ({ v, c: caja(v[1]), l: null, on: false, n: largo(v[1]) })) };
+    S.memo.nom = S.memo.via.filter(x => x.v[0] !== 'SIN NOMBRE').sort((x, y) => y.n - x.n);
   }
-  if (m.getZoom() < 15) return;   // los nombres más lejos no cabrían
-  // Los nombres no se encima: se ponen primero las calles largas y cada nombre se omite si taparía a otro o al pin
-  const z = m.getZoom(), tam = z >= 17 ? 11 : z === 16 ? 10 : 9, ocupadas = [], largo = l => l.reduce((t, p, i) => i ? t + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+  const z = m.getZoom(), b = m.getBounds().pad(.1);
+  const sw = aXY(b.getSouth(), b.getWest()), ne = aXY(b.getNorth(), b.getEast());
+  const ve = x => x.c[2] >= sw[0] && x.c[0] <= ne[0] && x.c[3] >= sw[1] && x.c[1] <= ne[1];
+  const dibujar = (lista, grupo, hacer) => lista.forEach(x => {
+    const ver = z >= 13 && ve(x);
+    if (ver && !x.on) { if (!x.l) x.l = hacer(x); grupo.addLayer(x.l); x.on = true; }
+    else if (!ver && x.on) { grupo.removeLayer(x.l); x.on = false; }
+  });
+  dibujar(S.memo.mz, S.manzanas, x => L.polygon(x.r.map(aLatLng), { color: '#b9b2a2', weight: 1, fillColor: '#dcd6c7', fillOpacity: 1, interactive: false }));
+  dibujar(S.memo.via, S.calles, x => L.polyline(x.v[1].map(aLatLng), { color: '#ffffff', weight: 6, opacity: 1, interactive: false }));
+  S.nombres.clearLayers();
+  if (z < 15) return;   // los nombres más lejos no cabrían
+  // Los nombres no se encima: primero las calles largas; un nombre se omite si taparía a otro o al pin
+  const tam = z >= 17 ? 11 : z === 16 ? 10 : 9, ocupadas = [], hechos = new Set();
   const pin = S.pin ? m.latLngToContainerPoint(S.pin.getLatLng()) : null;
   if (pin) ocupadas.push([pin.x - 16, pin.y - 36, pin.x + 16, pin.y + 6]);
-  const vias = c.D.via.filter(v => v[0] !== 'SIN NOMBRE').map(v => [v, largo(v[1])]).sort((x, y) => y[1] - x[1]);
-  const hechos = new Set();
-  vias.forEach(([v]) => {
-    if (hechos.has(v[0] + '|' + Math.round(v[1][0][0] / 300))) return;
+  S.memo.nom.forEach(x => {
+    if (!ve(x)) return;
+    const v = x.v, clave = v[0] + '|' + Math.round(v[1][0][0] / 300);
+    if (hechos.has(clave)) return;
     for (const f of [.5, .3, .7, .15, .85]) {
       const p = c.L.en(v[1], f), q = c.L.en(v[1], Math.min(1, f + .02)), a = aLatLng(p);
       if (!b.contains(a)) continue;
@@ -320,9 +327,9 @@ function rotularCalles() {
       let g = Math.atan2(qq.y - pp.y, qq.x - pp.x) * 180 / Math.PI; if (g > 90) g -= 180; if (g < -90) g += 180;
       const r = g * Math.PI / 180, w = v[0].length * tam * .62 + 6, h = tam + 4;
       const bw = Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r)), bh = Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r));
-      const caja = [pp.x - bw / 2, pp.y - bh / 2, pp.x + bw / 2, pp.y + bh / 2];
-      if (ocupadas.some(o => caja[0] < o[2] + 3 && caja[2] > o[0] - 3 && caja[1] < o[3] + 3 && caja[3] > o[1] - 3)) continue;
-      ocupadas.push(caja); hechos.add(v[0] + '|' + Math.round(v[1][0][0] / 300));
+      const cj = [pp.x - bw / 2, pp.y - bh / 2, pp.x + bw / 2, pp.y + bh / 2];
+      if (ocupadas.some(o => cj[0] < o[2] + 3 && cj[2] > o[0] - 3 && cj[1] < o[3] + 3 && cj[3] > o[1] - 3)) continue;
+      ocupadas.push(cj); hechos.add(clave);
       const d = document.createElement('div'); d.textContent = v[0];
       d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
       S.nombres.addLayer(L.marker(a, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d.outerHTML, iconSize: [0, 0] }) }));
@@ -341,7 +348,7 @@ async function abrirMapa() {
     const centro = centroDe(S.carta, dom);
     $('c-mapa').classList.remove('hide'); $('b-punto').disabled = true;
     if (!S.mapa) {
-      S.mapa = L.map('mapa', { maxZoom: 19, minZoom: 12, attributionControl: false });
+      S.mapa = L.map('mapa', { maxZoom: 19, minZoom: 12, attributionControl: false, preferCanvas: true });
       $('mapa').style.background = '#f3efe6';
       // Sin fondo de internet: el mapa se dibuja con las manzanas y calles del INE (los nombres de OpenStreetMap confunden y Carto pide clave)
       S.manzanas = L.layerGroup().addTo(S.mapa);

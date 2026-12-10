@@ -58,9 +58,9 @@ function vistaMapa() {
   if (el.dataset.listo) return;
   el.dataset.listo = '1';
   el.innerHTML = '<div class="card"><h2>Mapa de promovidos</h2>' +
-    (ROL === 'admin' ? '<label for="mp-mun">Municipio</label><select id="mp-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
+    (ROL === 'admin' ? '<select id="mp-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
                      : '<p class="sub">' + esc(MUN) + '</p>') +
-    '<div class="fila" style="margin-top:10px"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
+    '<div class="fila" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
   const cargarSel = () => cargarMapa(ROL === 'admin' ? $('mp-mun').value : MUN);
   if (ROL === 'admin') $('mp-mun').onchange = cargarSel;
   $('mp-act').onclick = cargarSel;
@@ -100,8 +100,7 @@ function armarMapa() {
   const secs = Object.keys(MP.geo).sort((a, b) => a - b);
   const dib = secs.filter(s => MP.geo[s].g.length), sin = secs.filter(s => !MP.geo[s].g.length);
   const ln = secs.reduce((t, s) => t + MP.geo[s].ln, 0), total = MP.todos.length;
-  let h = '<div class="kpis">' + kpi(NF.format(total), 'Promovidos capturados') + kpi(mpTxtPct(ln ? total * 100 / ln : 0), 'De la lista nominal') +
-    kpi(NF.format(secs.filter(mpN).length) + ' de ' + NF.format(secs.length), 'Secciones con promovidos') + '</div>';
+  let h = '<p class="nota" style="margin:0 0 12px"><b>' + NF.format(total) + '</b> promovidos capturados · <b>' + mpTxtPct(ln ? total * 100 / ln : 0) + '</b> de la lista nominal · <b>' + NF.format(secs.filter(mpN).length) + ' de ' + NF.format(secs.length) + '</b> secciones con promovidos</p>';
   h += '<div class="card"><label for="mp-q" style="margin-top:0">Buscar persona (nombre o domicilio) o sección</label><input class="txt" id="mp-q" type="search" autocomplete="off" spellcheck="false"><div id="mp-res"></div></div>';
   h += '<div class="card"><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
   if (dib.length) h += '<div class="fila" style="margin-bottom:8px"><button class="btn sm sec" id="mp-mas">＋</button><button class="btn sm sec" id="mp-menos">－</button><button class="btn sm sec" id="mp-todo">Ver todo</button></div><div id="mp-svg"></div><div id="mp-ley" class="nota"></div>';

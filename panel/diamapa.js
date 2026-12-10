@@ -36,12 +36,15 @@ async function ddMapa(mun, r, cls) {
     t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#13294b" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '">' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="1.15em">V ' + pc + '</tspan>' : '') + '</text>';
   });
   const punto = (k, tx) => '<span style="display:inline-block;margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + DDM_COL[k] + ';vertical-align:-2px"></i> ' + tx + '</span>';
-  caja.innerHTML = '<div class="card"><h2>Mapa por sección</h2><label for="dd-sec" style="margin-top:0">Acercar a una sección</label><select id="dd-sec"><option value="">Todo el municipio</option>' + dib.slice().sort((a, b) => a - b).map(s => '<option>' + s + '</option>').join('') + '</select>' +
+  caja.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa por sección</h2><button class="btn sm sec" id="dd-ver">Ocultar mapa ▴</button></div><div id="dd-mapa-in"><label for="dd-sec" style="margin-top:0">Acercar a una sección</label><select id="dd-sec"><option value="">Todo el municipio</option>' + dib.slice().sort((a, b) => a - b).map(s => '<option>' + s + '</option>').join('') + '</select>' +
     '<div class="fila" style="margin:8px 0"><button class="btn sm sec" id="dd-mas">＋</button><button class="btn sm sec" id="dd-menos">－</button><button class="btn sm sec" id="dd-todo">Ver todo</button></div>' +
     '<svg id="dd-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Participación por sección">' + p + t + '</svg>' +
-    '<div class="nota">' + punto('ok', '67% o más') + punto('med', '34% a 66%') + punto('bajo', 'menos de 34%') + punto('sin', 'sin padrón') + '<br>V = porcentaje del voto duro esperado que ya votó en la sección.</div></div>';
+    '<div class="nota">' + punto('ok', '67% o más') + punto('med', '34% a 66%') + punto('bajo', 'menos de 34%') + punto('sin', 'sin padrón') + '<br>V = porcentaje del voto duro esperado que ya votó en la sección.</div></div></div>';
   const svg = $('dd-svg');
   ddVB(DDM.vb || DDM.vb0);
+  const ver = () => { $('dd-mapa-in').style.display = window.DD_OCULTO ? 'none' : ''; $('dd-ver').textContent = window.DD_OCULTO ? 'Mostrar mapa ▾' : 'Ocultar mapa ▴'; };
+  $('dd-ver').onclick = () => { window.DD_OCULTO = !window.DD_OCULTO; ver(); };
+  ver();
   const zoomDD = f => { const [x, y, w, h] = DDM.vb; ddVB([x + w * (1 - f) / 2, y + h * (1 - f) / 2, w * f, h * f]); };
   $('dd-mas').onclick = () => zoomDD(.6); $('dd-menos').onclick = () => zoomDD(1 / .6); $('dd-todo').onclick = () => { $('dd-sec').value = ''; ddVB(DDM.vb0); };
   $('dd-sec').onchange = () => { const c = DDM.caja[$('dd-sec').value]; if (!c) return ddVB(DDM.vb0); const w = Math.max((c[2] - c[0]) * 1.8, 8), h = Math.max((c[3] - c[1]) * 1.8, 8); ddVB([(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]); };

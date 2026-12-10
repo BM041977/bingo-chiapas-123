@@ -3,7 +3,7 @@
    Sin señal: lee con el OCR del teléfono y deja las capturas en cola; se envían solas al volver la señal. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { mun: '', cod: '', op: '', secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
+const S = { mun: '', cod: '', op: '', yo: '', misSecs: [], secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -42,37 +42,48 @@ $('sel-mun').value = MUNICIPIOS.includes(S.mun) ? S.mun : '';
 $('sel-mun').onchange = () => { S.mun = $('sel-mun').value; $('cod').value = LS.get('cod_' + S.mun, ''); msg('m-acceso', ''); };
 $('cod').value = LS.get('cod_' + S.mun, '');
 $('op').value = LS.get('op', '');
+if (LS.get('pedir_nombre_' + S.mun, false)) $('z-op').classList.remove('hide');   // solo quien entra con el código del municipio escribe su nombre
 
 async function entrar(auto) {
   S.mun = $('sel-mun').value;
   if (!S.mun) return msg('m-acceso', 'Elige tu municipio.', 'bad');
   LS.set('mun', S.mun);
-  const cod = $('cod').value.trim(), op = $('op').value.trim();
-  if (!cod || !op) return auto ? null : msg('m-acceso', 'Escribe el código y tu nombre.', 'bad');
-  S.cod = cod; S.op = op;
+  const cod = $('cod').value.trim().toUpperCase(), op = $('op').value.trim();
+  if (!cod) return auto ? null : msg('m-acceso', 'Escribe tu clave.', 'bad');
+  S.cod = cod; S.op = op; S.yo = ''; S.misSecs = [];
   const mun = S.mun, guardado = LS.get('cod_' + mun, '') === cod ? LS.get('ini_' + mun, null) : null;
-  if (guardado) abrirMunicipio(guardado);   // ya entró antes: se abre de inmediato y se confirma por detrás
+  const sinNombre = !op && !(guardado && guardado.yo);   // con la clave del municipio hace falta el nombre; con la propia, no
+  if (guardado && !sinNombre) { S.yo = guardado.yo || ''; S.misSecs = guardado.misSecciones || []; abrirMunicipio(guardado); }   // ya entró antes: se abre de inmediato y se confirma por detrás
   else { $('b-entrar').disabled = true; msg('m-acceso', 'Entrando…', 'warn'); }
   const vigente = () => S.mun === mun && S.cod === cod;   // no pisar si mientras tanto salió o cambió de municipio
   try {
     const r = await api('iniciar');
-    LS.set('cod_' + mun, cod); LS.set('op', op);
-    LS.set('ini_' + mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [] });
-    if (vigente()) { if (guardado) { ponerDatos(r); enviarCola(); } else { abrirMunicipio(r); enviarCola(); } }
+    if (!vigente()) return;
+    if (!r.yo && !op) {   // clave del municipio: pide el nombre del capturista
+      LS.set('pedir_nombre_' + mun, true); $('z-op').classList.remove('hide'); S.cod = ''; show('v-acceso');
+      msg('m-acceso', 'Esa es la clave del municipio. Escribe tu nombre de capturista y vuelve a entrar.', 'warn'); $('op').focus(); return;
+    }
+    S.yo = r.yo || ''; S.misSecs = r.misSecciones || [];
+    if (S.yo) { S.op = S.yo; $('z-op').classList.add('hide'); LS.set('pedir_nombre_' + mun, false); }
+    LS.set('cod_' + mun, cod); if (!S.yo) LS.set('op', op);
+    LS.set('ini_' + mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [], yo: S.yo, misSecciones: S.misSecs });
+    if (guardado && !sinNombre) { ponerDatos(r); enviarCola(); } else { abrirMunicipio(r); enviarCola(); }
   } catch (e) {
     if (!vigente()) return;
     if (!guardado) msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
-    else if (e.servidor && /c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) rechazado(mun, e.message);
+    else if (e.servidor && /c[óo]digo|clave|dado de baja|demasiados intentos|municipio no/i.test(e.message)) rechazado(mun, e.message);
     else if (!e.servidor) flash('Sin señal: trabajando sin conexión.', 'warn');
   } finally { $('b-entrar').disabled = false; }
 }
 function rechazado(mun, texto) {
-  if (/c[óo]digo/i.test(texto)) { LS.set('cod_' + mun, ''); $('cod').value = ''; }
+  if (/c[óo]digo|clave|dado de baja/i.test(texto)) { LS.set('cod_' + mun, ''); LS.set('ini_' + mun, null); $('cod').value = ''; }
   S.cod = ''; show('v-acceso'); msg('m-acceso', texto, 'bad');
 }
 function ponerDatos(r) {
   S.secs = r.secciones || [];
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
+  const yo = $('m-yo'); yo.classList.toggle('hide', !S.yo);
+  yo.textContent = S.yo ? 'Hola, ' + S.yo + ' · ' + (S.misSecs.length ? (S.misSecs.length === 1 ? 'Sección ' : 'Secciones ') + S.misSecs.join(', ') : 'Aún no tienes secciones asignadas') : '';
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
   $('proms').innerHTML = (r.promotores || []).map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">').join('');
 }
@@ -81,7 +92,7 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
 // ---------- 2. Foto + lectura
 $('b-cam').onclick = () => $('foto').click();
@@ -388,7 +399,8 @@ function llenar(r, raw, sin) {
   $('f-sec').disabled = S.sin; $('f-sec').placeholder = S.sin ? 'Asignado automáticamente por el sistema' : '';
   document.querySelector('label[for=f-dom]').textContent = S.sin ? 'Calle y número, colonia o barrio' : 'Domicilio / referencia';
   $('f-sec').value = r.seccion || ''; $('f-nom').value = r.nombre || ''; $('f-dom').value = r.domicilio || '';
-  $('f-tel').value = ''; $('f-op').value = S.op; $('f-prom').value = LS.get('prom_' + S.mun, ''); $('raw').textContent = raw || '(sin foto)';
+  $('f-tel').value = ''; $('f-op').value = S.op; $('f-prom').value = S.yo || LS.get('prom_' + S.mun, '');
+  $('f-op').readOnly = $('f-prom').readOnly = !!S.yo;   // con clave propia, el promotor y el capturista son quien entró $('raw').textContent = raw || '(sin foto)';
   mayusculas();
   revisar(); msg('m-form', ''); show('v-form');
   setTimeout(() => $(S.sin ? 'f-nom' : r.seccion ? 'f-tel' : 'f-sec').focus(), 200);
@@ -539,4 +551,4 @@ setInterval(enviarCola, 60000);
 // ---------- Arranque
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (S.mun && $('cod').value && $('op').value) entrar(true);
+{ const ini = LS.get('ini_' + S.mun, null); if (S.mun && $('cod').value && ($('op').value || (ini && ini.yo))) entrar(true); }   // reabre solo si ya entró antes

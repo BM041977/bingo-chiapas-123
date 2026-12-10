@@ -13,12 +13,12 @@
   html, body { margin:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:12px; }
   header img { height:34px; width:auto; display:block; }
-  header b { color:var(--gold); font-size:15px; letter-spacing:.3px; }
+  header b { color:var(--gold); font-size:28px; line-height:1.1; letter-spacing:.3px; min-width:0; }
   header .sp { margin-left:auto; display:flex; gap:8px; }
   header button { white-space:nowrap; transition:background .18s, transform .1s; } header button:hover { background:rgba(255,255,255,.28); } header button:active { transform:scale(.96); } header button:disabled { opacity:.6; cursor:progress; }
   header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer; }
-  @media (max-width:560px) { header { gap:8px; padding-left:10px; padding-right:10px; } header img { height:24px; } header b { font-size:11px; } header .sp { gap:6px; } header button { padding:6px 9px; font-size:12px; } }
-  @media (max-width:380px) { header b { display:none; } }
+  @media (max-width:560px) { header { gap:8px; padding-left:10px; padding-right:10px; } header b { font-size:19px; } header .sp { gap:6px; } header button { padding:6px 9px; font-size:12px; } }
+  @media (max-width:380px) { header b { font-size:16px; } }
   main { max-width:980px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
   h1 { font-size:22px; margin:2px 0 2px; color:var(--navy); }
@@ -116,14 +116,13 @@
 </head>
 <body>
 <header>
-  <img src="../escaner/icons/logo.png" alt="">
   <b>Panel · Bingo Electoral</b>
   <span class="sp"><button id="b-rep" class="hide">Imprimir reporte</button><button id="b-salir" class="hide">Salir</button></span>
 </header>
 <main>
   <section id="v-login" class="card">
     <h2>Entrar al panel</h2>
-    <p class="sub">Elige tu municipio y escribe tu clave de 6 números. Con la clave de candidato solo puedes ver el avance; no se puede modificar nada.</p>
+    <p class="sub">Elige tu municipio y escribe tu clave de 6 números. Con la clave de candidato puedes ver el avance y manejar tu estructura de promotores.</p>
     <label for="mun">Municipio</label>
     <select id="mun"><option value="">Cargando…</option></select>
     <label for="clave">Clave</label>
@@ -137,6 +136,7 @@
     <div id="p-avance"><section id="v-tab"></section></div>
     <div id="p-dia" class="hide"></div>
     <div id="p-mapa" class="hide"></div>
+    <div id="p-equipo" class="hide"></div>
     <div id="p-admin" class="hide"></div>
     <div id="p-accesos" class="hide"></div>
     <div id="p-ajustes" class="hide"></div>
@@ -148,6 +148,7 @@
 <script src="mapa.js?v=8"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
+<script src="equipo.js?v=1"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -202,14 +203,14 @@ $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
   pararDD(); pararVivo(); pararMapa(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
-  ['p-dia', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
+  ['p-dia', 'p-equipo', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', mapa: 'Mapa', dia: 'Día D', admin: 'Administración', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura', dia: 'Día D', admin: 'Administración', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
-  const ks = ROL === 'admin' ? ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'] : ['avance', 'mapa', 'dia'];
+  const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'dia', 'admin', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'dia'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
@@ -248,10 +249,11 @@ async function revisarVivo() {
 function irA(t) {
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['avance', 'mapa', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
+  ['avance', 'mapa', 'equipo', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);
   if (t === 'avance') { pintar(); if (ROL === 'admin' && !VISTA.mun) cargar(CLAVE, '').then(d => { if (DATA && !VISTA.mun) { DATA = d; pintar(); } }).catch(() => {}); }
   else if (t === 'mapa') vistaMapa();
+  else if (t === 'equipo') vistaEquipo();
   else if (t === 'dia') vistaDia();
   else if (t === 'admin') vistaAdministracion();
   else if (t === 'accesos') vistaAccesos();
@@ -420,6 +422,14 @@ function pintar() {
 // ================= ADMINISTRACIÓN =================
 let ADM = { mun: '', info: null, editando: '' };
 
+window.OCU = window.OCU || {};
+function cab(t, id) { return '<div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">' + t + '</h2><button class="btn sm sec" id="' + id + '-v"></button></div>'; }
+function ligarVer(id, ocultoInicial) {
+  const b = $(id + '-v'), c = $(id + '-b'); if (!b || !c) return;
+  if (OCU[id] === undefined) OCU[id] = !!ocultoInicial;
+  const ver = () => { c.style.display = OCU[id] ? 'none' : ''; b.textContent = OCU[id] ? 'Mostrar ▾' : 'Ocultar ▴'; };
+  b.onclick = () => { OCU[id] = !OCU[id]; ver(); }; ver();
+}
 function vistaAdministracion() {
   const el = $('p-admin');
   if (el.dataset.listo) return;
@@ -439,9 +449,9 @@ function pintarAdm() {
   const i = ADM.info, ed = i.promotores.find(p => p.nombre === ADM.editando) || null;
   let h = '<div class="kpis">' + kpi(NF.format(i.casillas), 'Casillas') + kpi(NF.format(i.metaSupuesta), 'Meta supuesta (casillas × ' + esc(DATA.metaXCasilla) + ')') +
           kpi(NF.format(i.metaUsada), 'Meta que usa el tablero') + kpi(NF.format(i.promotores.length), 'Promotores') + '</div>';
-  h += '<div class="card"><h2>Voto duro real</h2><p class="sub">Si lo escribes, reemplaza la meta supuesta de ' + esc(i.municipio) + '. Déjalo vacío para volver a la supuesta.</p>' +
-       '<div class="fila"><input id="a-vd" class="txt" inputmode="numeric" placeholder="Ej. 3500" value="' + esc(i.votoDuro) + '"><button class="btn" id="a-vd-g">Guardar</button></div><div id="vd-msg"></div></div>';
-  h += '<div class="card"><h2>Promotores de ' + esc(i.municipio) + '</h2>';
+  h += '<div class="card">' + cab('Voto duro real', 'vd') + '<div id="vd-b"><p class="sub">Si lo escribes, reemplaza la meta supuesta de ' + esc(i.municipio) + '. Déjalo vacío para volver a la supuesta.</p>' +
+       '<div class="fila"><input id="a-vd" class="txt" inputmode="numeric" placeholder="Ej. 3500" value="' + esc(i.votoDuro) + '"><button class="btn" id="a-vd-g">Guardar</button></div><div id="vd-msg"></div></div></div>';
+  h += '<div class="card">' + cab('Promotores de ' + esc(i.municipio), 'pr') + '<div id="pr-b">';
   if (i.promotores.length) {
     h += '<div class="tabla"><table><tr><th>Promotor</th><th class="num">Capturados</th><th class="num">Meta</th><th></th></tr>';
     i.promotores.forEach((p, k) => {
@@ -450,25 +460,27 @@ function pintarAdm() {
     });
     h += '</table></div>';
   } else h += '<p class="sub">Todavía no hay promotores cargados en este municipio.</p>';
-  h += '</div>';
-  h += '<div class="card"><h2>' + (ed ? 'Editar: ' + esc(ed.nombre) : 'Agregar promotor') + '</h2><div class="campos">' +
+  h += '</div></div>';
+  if (ed) OCU.ag = false;
+  h += '<div class="card">' + cab(ed ? 'Editar: ' + esc(ed.nombre) : 'Agregar promotor', 'ag') + '<div id="ag-b"><div class="campos">' +
        '<div class="full"><label for="f-nom">Nombre (apellidos y nombre)</label><input id="f-nom" class="txt" autocomplete="off" value="' + esc(ed ? ed.nombre : '') + '"></div>' +
        '<div><label for="f-tel">Teléfono (10 dígitos)</label><input id="f-tel" class="txt" inputmode="numeric" maxlength="14" autocomplete="off" value="' + esc(ed ? ed.telefono : '') + '"></div>' +
        '<div><label for="f-meta">Meta de promovidos</label><input id="f-meta" class="txt" inputmode="numeric" autocomplete="off" value="' + esc(ed && ed.meta ? ed.meta : '') + '"></div>' +
        '<div class="full"><label for="f-sec">Sección(es) que le tocan</label><input id="f-sec" class="txt" autocomplete="off" placeholder="' + esc(i.secciones.slice(0, 3).join(', ')) + '" value="' + esc(ed ? ed.secciones : '') + '"></div>' +
        '<div class="full"><label for="f-not">Notas</label><input id="f-not" class="txt" autocomplete="off" value="' + esc(ed ? ed.notas : '') + '"></div></div>' +
        '<div class="fila" style="margin-top:14px"><button class="btn" id="f-g" style="margin-top:0">' + (ed ? 'Guardar cambios' : 'Agregar promotor') + '</button>' + (ed ? '<button class="btn sec" id="f-c" style="margin-top:0">Cancelar</button>' : '') + '</div><div id="f-msg"></div>' +
-       '<p class="nota">Secciones de este municipio: ' + esc(i.secciones.join(', ')) + '. Si cambias el nombre de un promotor, las capturas que ya hizo con el nombre anterior no se mueven.</p></div>';
-  h += '<div class="card"><h2>Datos de prueba</h2><p class="sub">Borra de ' + esc(i.municipio) + ' las capturas y promotores cuyo promotor empieza con la palabra PRUEBA. Los datos reales no se tocan.</p>' +
-       '<button class="btn mal" id="a-limpiar">Borrar datos de prueba</button><div id="lp-msg"></div></div>';
+       '<p class="nota">Secciones de este municipio: ' + esc(i.secciones.join(', ')) + '. Si cambias el nombre de un promotor, las capturas que ya hizo con el nombre anterior no se mueven.</p></div></div>';
+  h += '<div class="card">' + cab('Datos de prueba', 'dp') + '<div id="dp-b"><p class="sub">Borra de ' + esc(i.municipio) + ' las capturas y promotores cuyo promotor empieza con la palabra PRUEBA. Los datos reales no se tocan.</p>' +
+       '<button class="btn mal" id="a-limpiar">Borrar datos de prueba</button><div id="lp-msg"></div></div></div>';
   $('a-cuerpo').innerHTML = h;
+  ligarVer('vd'); ligarVer('pr'); ligarVer('ag'); ligarVer('dp');
 
   $('a-vd-g').onclick = async () => {
     aviso($('a-msg'), ''); aviso($('vd-msg'), 'Guardando…', 'warn'); $('a-vd-g').disabled = true;
     try { ADM.info = await api('admin_voto_duro', { clave: CLAVE, mun: ADM.mun, valor: $('a-vd').value }); pintarAdm(); aviso($('a-msg'), 'Voto duro guardado.', 'ok'); }
     catch (e) { aviso($('vd-msg'), e.message, 'bad'); $('a-vd-g').disabled = false; }
   };
-  $('a-cuerpo').querySelectorAll('button[data-e]').forEach(b => b.onclick = () => { ADM.editando = i.promotores[+b.dataset.e].nombre; aviso($('a-msg'), ''); pintarAdm(); $('f-nom').scrollIntoView({ block: 'center' }); });
+  $('a-cuerpo').querySelectorAll('button[data-e]').forEach(b => b.onclick = () => { ADM.editando = i.promotores[+b.dataset.e].nombre; OCU.ag = false; aviso($('a-msg'), ''); pintarAdm(); $('f-nom').scrollIntoView({ block: 'center' }); });
   $('a-cuerpo').querySelectorAll('button[data-b]').forEach(b => b.onclick = async () => {
     const p = i.promotores[+b.dataset.b];
     if (!confirm('¿Quitar a ' + p.nombre + ' de la lista?\n\nSus capturas ya hechas se quedan en el Padrón.')) return;

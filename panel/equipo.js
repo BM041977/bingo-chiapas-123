@@ -54,13 +54,13 @@ function eqPintar() {
     kpi(pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
     kpi(pp ? eqNum(nec) : '—', 'Promotores necesarios') +
     kpi(eqNum(act.length), 'Personas activas') +
-    kpi(d.maximo ? eqNum(d.maximo) : (pp ? eqNum(nec) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: meta ÷ promovidos por promotor' : ''))) +
+    kpi(d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: suma de lo que piden las secciones' : ''))) +
     kpi(eqNum(d.limiteRepartido || 0), 'Límite repartido en secciones') + '</div>' +
     '<div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
     '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor</label><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' +
     '<div id="eq-ajuste-msg"></div>' +
-    (ROL === 'admin' ? '<div style="margin-top:10px;max-width:420px"><label for="eq-max">Total de promotores del municipio <span class="sub">(solo tú; vacío = lo que sale de la meta, ' + (pp ? eqNum(nec) : '—') + ')</span></label><div class="fila"><input class="txt" id="eq-max" inputmode="numeric" value="' + eqCaja(d.maximo) + '"><button class="btn sec sm" id="eq-max-g">Guardar</button><button class="btn sec sm" id="eq-max-c" style="display:none">Cancelar</button></div></div><div id="eq-prev"></div>' : '');
+    (ROL === 'admin' ? '<div style="margin-top:10px;max-width:420px"><label for="eq-max">Total de promotores del municipio <span class="sub">(solo tú; vacío = suma de lo que piden las secciones, ' + (pp ? eqNum(eqSumaPiden(d)) : '—') + ')</span></label><div class="fila"><input class="txt" id="eq-max" inputmode="numeric" value="' + eqCaja(d.maximo) + '"><button class="btn sec sm" id="eq-max-g">Guardar</button><button class="btn sec sm" id="eq-max-c" style="display:none">Cancelar</button></div></div><div id="eq-prev"></div>' : '');
   const rep = d.sumaMetasSecciones, falta = Math.max(0, d.metaMunicipio - rep);
   h += '<p class="nota">Metas repartidas entre las secciones: <b>' + eqNum(rep) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir ' + eqNum(falta) : '') + '. ' +
     (pp ? 'Faltan <b>' + eqNum(Math.max(0, nec - act.length)) + '</b> promotores para llegar a los ' + eqNum(nec) + ' que hacen falta.' : '') + '</p></div>';
@@ -103,6 +103,8 @@ function eqTablaPend(L) {
   return h + '</table></div>';
 }
 
+/** Suma de lo que pide cada sección (su meta ÷ promovidos por promotor, redondeado hacia arriba). */
+const eqSumaPiden = (d) => { const pp = d.porPromotor || 0; return pp ? d.secciones.reduce((t, s) => t + (s.meta ? Math.ceil(s.meta / pp) : 0), 0) : 0; };
 /** Vista previa del máximo del contrato: no guarda nada; reparte proporcional a lo que pide la meta de cada sección. */
 function eqVistaMax(d, N) {
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios || 0;
@@ -115,6 +117,7 @@ function eqVistaMax(d, N) {
   base.slice().sort((a, b) => b.r - a.r).forEach(b => { if (resto > 0 && b.x.nec) { b.v++; resto--; } });
   const cubre = nec ? Math.round(N * 100 / nec) : 0;
   let h = '<div class="card" style="margin-top:10px;border-color:var(--gold)"><b>Vista previa (todavía no guardado)</b><div class="sub" style="margin:6px 0">' +
+    'Suma de lo que piden las secciones: <b>' + eqNum(tot) + '</b>' + (N !== tot ? ' <button class="lnk" id="eq-usar-suma" data-n="' + tot + '">Usar este total</button>' : ' · es justo el total que pondrías') + '<br>' +
     'Necesarios por la meta: <b>' + eqNum(nec) + '</b> · Total que pondrías: <b>' + eqNum(N) + '</b> · cubre el <b>' + cubre + ' %</b> · ' +
     (N < nec ? 'faltarían <b>' + eqNum(nec - N) + '</b> promotores' : N > nec ? 'sobrarían <b>' + eqNum(N - nec) + '</b> sobre lo que pide la meta' : 'justo lo que pide la meta') + '<br>' +
     'Límite repartido hoy: ' + eqNum(d.limiteRepartido || 0) + (N < (d.limiteRepartido || 0) ? ' <span style="color:var(--bad)">· ya hay repartido más que este máximo</span>' : '') + '</div>';
@@ -209,7 +212,7 @@ function eqEnlazar() {
   $('eq-pp-g').onclick = () => eqHacer('equipo_por_promotor', { valor: $('eq-pp').value }, 'Promovidos por promotor guardado.', 'eq-ajuste-msg');
   if ($('eq-max')) {
     const orig = $('eq-max').value;
-    $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; if ($('eq-max-ap')) $('eq-max-ap').onclick = () => eqAplicarReparto(+String($('eq-max').value).replace(/\D/g, '')); });
+    $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; if ($('eq-usar-suma')) $('eq-usar-suma').onclick = () => { $('eq-max').value = $('eq-usar-suma').dataset.n; $('eq-max').dispatchEvent(new Event('input')); }; if ($('eq-max-ap')) $('eq-max-ap').onclick = () => eqAplicarReparto(+String($('eq-max').value).replace(/\D/g, '')); });
     $('eq-max-c').onclick = () => { $('eq-max').value = orig; $('eq-max-c').style.display = 'none'; $('eq-prev').innerHTML = ''; };
   }
   if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Total de promotores guardado.', 'eq-ajuste-msg');

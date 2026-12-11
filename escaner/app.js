@@ -19,7 +19,7 @@ async function api(accion, datos, limite) {
   });
   let j;
   try { j = await r.json(); }
-  catch (_) { const e = new Error('El servidor no respondió bien. Avisa al coordinador.'); e.caido = true; throw e; }
+  catch (_) { const e = new Error('El servidor no respondió bien. Avisa a tu coordinador seccional.'); e.caido = true; throw e; }
   if (!j.ok) { const e = new Error(j.error || 'Error'); e.servidor = true; throw e; }
   return j.data;
 }
@@ -100,7 +100,7 @@ $('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = 
 // ---------- Entrada por clave de sección: «Soy» + últimos 4 dígitos
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
 const lindo = (t) => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-const rolTxt = (x) => x === 'COORDINADOR' ? 'Coordinador' : 'Promotor';
+const rolTxt = (x) => x === 'COORDINADOR' ? 'Coordinador Seccional' : 'Promotor';
 async function entrarSeccion(clave) {
   const mun = S.mun;
   $('b-entrar').disabled = true; msg('m-acceso', 'Buscando tu sección…', 'warn');
@@ -121,7 +121,7 @@ function pintarSoy(r) {
   $('soy-t').textContent = (r.municipio || S.mun.replace(/_/g, ' ')) + ' · Sección ' + r.seccion;
   $('soy-s').textContent = S.soy.length ? 'Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.' : 'Todavía no hay nadie aprobado en esta sección. Regístrate y espera a que te aprueben.';
   const ult = LS.get('soy_' + S.mun + '_' + S.claveSec, '');
-  $('soy-lista').innerHTML = S.soy.map(p => '<option value="' + lindo(p.id) + '"' + (p.id === ult ? ' selected' : '') + '>' + lindo(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coordinador)' : '') + '</option>').join('');
+  $('soy-lista').innerHTML = S.soy.map(p => '<option value="' + lindo(p.id) + '"' + (p.id === ult ? ' selected' : '') + '>' + lindo(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coordinador seccional)' : '') + '</option>').join('');
   ['soy-lista', 'soy-4', 'soy-ok'].forEach(x => $(x).classList.toggle('hide', !S.soy.length)); document.querySelector('label[for="soy-lista"]').classList.toggle('hide', !S.soy.length); document.querySelector('label[for="soy-4"]').classList.toggle('hide', !S.soy.length);
   $('soy-4').value = ''; msg('m-soy', ''); show('v-soy');
 }
@@ -207,7 +207,7 @@ $('r-ok').onclick = async () => {
   const nombre = $('r-nom').value.trim().toUpperCase().replace(/\s+/g, ' '), tel = $('r-tel').value.replace(/\D/g, ''), rol = alta ? 'PROMOTOR' : $('r-rol').value;
   if (nombre.length < 5 || !/\s/.test(nombre)) return msg('m-reg', 'Escribe el nombre completo.', 'bad');
   if (tel.length !== 10) return msg('m-reg', 'Escribe el teléfono de 10 dígitos.', 'bad');
-  if (!rol) return msg('m-reg', 'Elige si eres promotor o coordinador.', 'bad');
+  if (!rol) return msg('m-reg', 'Elige si eres promotor o coordinador seccional.', 'bad');
   const registro = { nombre, direccion: $('r-dir').value.trim().toUpperCase(), seccionCred: $('r-sec').value.trim(), telefono: tel, rol };
   $('r-ok').disabled = true; msg('m-reg', 'Enviando…', 'warn');
   try {
@@ -234,7 +234,7 @@ function pintarEstructura(r) {
   const tel = (t) => t ? ' · ' + lindo(t) : '';
   $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
     '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +
-    (p.rol === 'COORDINADOR' ? '<div class="sub">Al coordinador lo aprueba el candidato.</div>' :
+    (p.rol === 'COORDINADOR' ? '<div class="sub">Al coordinador seccional lo aprueba el candidato.</div>' :
       '<div class="acc"><button class="btn gold" data-a="mi_aprobar" data-id="' + lindo(p.id) + '">Aprobar</button><button class="btn ghost" data-a="mi_rechazar" data-id="' + lindo(p.id) + '">Rechazar</button></div>') + '</div>').join('') : '';
   const fila = (p) => {
     const d = hoyMenos(p.ultima), cls = d === null ? 'mal' : d <= 2 ? 'ok' : d <= 6 ? 'med' : 'mal';

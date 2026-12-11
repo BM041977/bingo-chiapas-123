@@ -54,13 +54,13 @@ function eqPintar() {
     kpi(pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
     kpi(pp ? eqNum(nec) : '—', 'Promotores necesarios') +
     kpi(eqNum(act.length), 'Personas activas') +
-    kpi(d.maximo ? eqNum(d.maximo) : '—', 'Máximo de promotores (contrato)') +
+    kpi(d.maximo ? eqNum(d.maximo) : (pp ? eqNum(nec) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: meta ÷ promovidos por promotor' : ''))) +
     kpi(eqNum(d.limiteRepartido || 0), 'Límite repartido en secciones') + '</div>' +
     '<div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
     '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor</label><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' +
     '<div id="eq-ajuste-msg"></div>' +
-    (ROL === 'admin' ? '<div style="margin-top:10px;max-width:260px"><label for="eq-max">Máximo de promotores del contrato <span class="sub">(solo tú)</span></label><div class="fila"><input class="txt" id="eq-max" inputmode="numeric" value="' + eqCaja(d.maximo) + '"><button class="btn sec sm" id="eq-max-g">Guardar</button></div></div>' : '');
+    (ROL === 'admin' ? '<div style="margin-top:10px;max-width:420px"><label for="eq-max">Total de promotores del municipio <span class="sub">(solo tú; vacío = lo que sale de la meta, ' + (pp ? eqNum(nec) : '—') + ')</span></label><div class="fila"><input class="txt" id="eq-max" inputmode="numeric" value="' + eqCaja(d.maximo) + '"><button class="btn sec sm" id="eq-max-g">Guardar</button><button class="btn sec sm" id="eq-max-c" style="display:none">Cancelar</button></div></div><div id="eq-prev"></div>' : '');
   const rep = d.sumaMetasSecciones, falta = Math.max(0, d.metaMunicipio - rep);
   h += '<p class="nota">Metas repartidas entre las secciones: <b>' + eqNum(rep) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir ' + eqNum(falta) : '') + '. ' +
     (pp ? 'Faltan <b>' + eqNum(Math.max(0, nec - act.length)) + '</b> promotores para llegar a los ' + eqNum(nec) + ' que hacen falta.' : '') + '</p></div>';
@@ -78,7 +78,7 @@ function eqPintar() {
   if (EQ.vista === 'bit') eqBitacora();
 }
 
-const eqRolTxt = (r) => r === 'COORDINADOR' ? 'Coordinador' : r === 'PROMOTOR' ? 'Promotor' : 'Clave propia';
+const eqRolTxt = (r) => r === 'COORDINADOR' ? 'Coordinador Seccional' : r === 'PROMOTOR' ? 'Promotor' : 'Clave propia';
 function eqTablaProm(L, bajas) {
   if (!L.length) return '<div class="card"><p class="sub">' + (bajas ? 'Nadie ha sido dado de baja.' : 'Todavía no hay personas. Usa «+ Agregar».') + '</p></div>';
   let h = '<div class="card tabla"><table><tr><th>Persona</th><th>Sección</th><th class="num">Capturados</th><th>Última captura</th><th></th></tr>';
@@ -95,7 +95,7 @@ function eqTablaProm(L, bajas) {
 
 function eqTablaPend(L) {
   if (!L.length) return '<div class="card"><p class="sub">No hay registros por aprobar.</p></div>';
-  let h = '<div class="card tabla"><p class="sub" style="margin:0 0 8px">Se registraron solos con la clave de su sección. Mientras no los apruebes no pueden entrar. El coordinador aprueba a sus promotores; tú, a los coordinadores.</p><div id="eq-pen-msg"></div><table><tr><th>Persona</th><th>Sección</th><th>Registrado</th><th></th></tr>';
+  let h = '<div class="card tabla"><p class="sub" style="margin:0 0 8px">Se registraron solos con la clave de su sección. Mientras no los apruebes no pueden entrar. El coordinador seccional aprueba a sus promotores; tú, a los coordinadores.</p><div id="eq-pen-msg"></div><table><tr><th>Persona</th><th>Sección</th><th>Registrado</th><th></th></tr>';
   L.forEach(p => {
     h += '<tr><td><b>' + esc(p.nombre) + '</b><div class="sub">' + esc(eqRolTxt(p.rol)) + ' · ' + esc(p.telefono || 'sin teléfono') + (p.seccionCred ? ' · credencial de la sección ' + esc(p.seccionCred) : '') + '</div></td><td>' + esc(p.secciones.join(', ')) +
       '</td><td class="sub">' + esc(p.alta) + '</td><td style="white-space:nowrap"><button class="btn sm" style="margin:0 6px 0 0" data-ap="' + esc(p.id) + '">Aprobar</button><button class="lnk mal" data-rz="' + esc(p.id) + '">Rechazar</button></td></tr>';
@@ -103,15 +103,35 @@ function eqTablaPend(L) {
   return h + '</table></div>';
 }
 
+/** Vista previa del máximo del contrato: no guarda nada; reparte proporcional a lo que pide la meta de cada sección. */
+function eqVistaMax(d, N) {
+  const pp = d.porPromotor || 0, nec = d.promotoresNecesarios || 0;
+  if (!N) return '<div class="nota" style="margin-top:8px">Vista previa: sin máximo = sin tope. Pulsa Guardar para quitarlo.</div>';
+  if (!pp) return '<div class="nota" style="margin-top:8px">Primero escribe cuántos promovidos por promotor para poder calcular la vista previa.</div>';
+  const pide = d.secciones.map(s => ({ s: s.seccion, meta: s.meta || 0, nec: s.meta ? Math.ceil(s.meta / pp) : 0 })), tot = pide.reduce((t, x) => t + x.nec, 0);
+  // reparto proporcional (mayor residuo) para que la suma sea exactamente N
+  const base = pide.map(x => { const q = tot ? x.nec * N / tot : 0; return { x, v: Math.floor(q), r: q - Math.floor(q) }; });
+  let resto = tot ? N - base.reduce((t, b) => t + b.v, 0) : 0;
+  base.slice().sort((a, b) => b.r - a.r).forEach(b => { if (resto > 0 && b.x.nec) { b.v++; resto--; } });
+  const cubre = nec ? Math.round(N * 100 / nec) : 0;
+  let h = '<div class="card" style="margin-top:10px;border-color:var(--gold)"><b>Vista previa (todavía no guardado)</b><div class="sub" style="margin:6px 0">' +
+    'Necesarios por la meta: <b>' + eqNum(nec) + '</b> · Total que pondrías: <b>' + eqNum(N) + '</b> · cubre el <b>' + cubre + ' %</b> · ' +
+    (N < nec ? 'faltarían <b>' + eqNum(nec - N) + '</b> promotores' : N > nec ? 'sobrarían <b>' + eqNum(N - nec) + '</b> sobre lo que pide la meta' : 'justo lo que pide la meta') + '<br>' +
+    'Límite repartido hoy: ' + eqNum(d.limiteRepartido || 0) + (N < (d.limiteRepartido || 0) ? ' <span style="color:var(--bad)">· ya hay repartido más que este máximo</span>' : '') + '</div>';
+  if (tot) h += '<div style="max-height:240px;overflow:auto"><table><tr><th>Sección</th><th class="num">Meta</th><th class="num">Piden</th><th class="num">Reparto propuesto</th></tr>' +
+    base.map(b => '<tr><td>' + esc(b.x.s) + '</td><td class="num">' + eqNum(b.x.meta) + '</td><td class="num">' + b.x.nec + '</td><td class="num"><b>' + b.v + '</b></td></tr>').join('') + '</table></div>';
+  return h + '<div class="sub" style="margin-top:6px">Guardar solo guarda el máximo. El reparto por sección lo ajusta el candidato en la pestaña Secciones.</div></div>';
+}
+
 function eqTablaSec(d, pp) {
   let h = '';
-  if (EQ.claveSec) h += '<div class="card" style="border-color:var(--gold)"><h2>Clave de la sección ' + esc(EQ.claveSec.seccion) + '</h2><p class="sub">Dásela al coordinador de la sección (en persona o por WhatsApp). Él se la da a sus promotores. Si la cambias, todos los de esa sección deben usar la nueva.</p>' +
+  if (EQ.claveSec) h += '<div class="card" style="border-color:var(--gold)"><h2>Clave de la sección ' + esc(EQ.claveSec.seccion) + '</h2><p class="sub">Dásela al coordinador seccional de la sección (en persona o por WhatsApp). Él se la da a sus promotores. Si la cambias, todos los de esa sección deben usar la nueva.</p>' +
     '<p style="font-size:30px;margin:8px 0"><code class="cl" style="font-size:30px;letter-spacing:4px">' + esc(EQ.claveSec.clave) + '</code></p>' +
     '<div class="fila"><button class="btn sm" id="k-copiar">Copiar mensaje para WhatsApp</button><button class="btn sec sm" id="k-cambiar">Cambiar clave</button><button class="btn sec sm" id="k-ocultar">Ocultar</button></div><div id="k-msg"></div></div>';
   h += '<div class="card tabla"><p class="sub" style="margin:0 0 8px">La meta de cada sección la comparten todos sus promotores. El límite es cuántos promotores puede tener la sección (0 o vacío = sin límite); el coordinador no cuenta. Escribe el número y pulsa Guardar.</p><div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th class="num">Capturados</th><th class="num">Meta</th><th class="num">Necesarios</th><th class="num">Límite</th><th>Clave</th></tr>';
   d.secciones.forEach(s => {
     const nec = pp && s.meta ? Math.ceil(s.meta / pp) : 0, n = s.promotores.length;
-    h += '<tr><td><b>' + esc(s.seccion) + '</b></td><td>' + (s.coordinador ? esc(s.coordinador.nombre) : '<span class="sub" style="color:var(--bad)">Sin coordinador</span>') + (s.pendientes ? '<div class="sub">' + s.pendientes + ' por aprobar</div>' : '') +
+    h += '<tr><td><b>' + esc(s.seccion) + '</b></td><td>' + (s.coordinador ? esc(s.coordinador.nombre) : '<span class="sub" style="color:var(--bad)">Sin coordinador seccional</span>') + (s.pendientes ? '<div class="sub">' + s.pendientes + ' por aprobar</div>' : '') +
       '</td><td>' + (n ? esc(s.promotores.map(x => x.nombre).join(', ')) : '<span class="sub">—</span>') + '<div class="sub">' + eqNum(s.equipo) + ' promotores' + (s.limite ? ' de ' + eqNum(s.limite) : '') + '</div>' +
       '</td><td class="num">' + eqNum(s.capturados) + '</td><td class="num" style="min-width:110px"><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></td>' +
       '<td class="num">' + (nec ? nec + (s.equipo < nec ? ' <span class="sub">(hay ' + s.equipo + ')</span>' : '') : '—') + '</td>' +
@@ -144,7 +164,7 @@ function eqFormNuevo() {
     '<div class="full"><label>Dirección (de su credencial)</label><input class="txt" id="f-dir" autocomplete="off"></div>' +
     '<div><label>Sección de su credencial</label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
     '<div><label>Teléfono (10 dígitos)</label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
-    '<div><label>Función</label><select id="f-rol"><option value="PROMOTOR">Promotor</option><option value="COORDINADOR">Coordinador seccional</option></select></div>' +
+    '<div><label>Función</label><select id="f-rol"><option value="PROMOTOR">Promotor</option><option value="COORDINADOR">Coordinador Seccional</option></select></div>' +
     '<div><label>Sección donde trabaja</label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre.split(' ')[0]) : '') + '</option>').join('') + '</select></div></div>' +
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Dar de alta</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }
@@ -164,7 +184,12 @@ function eqEnlazar() {
   $('eq-nuevo').onclick = () => { EQ.nuevo = true; EQ.editando = ''; eqPintar(); $('eq-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('eq-meta-g').onclick = () => eqHacer('equipo_meta', { seccion: '', meta: $('eq-meta').value }, 'Meta del municipio guardada.', 'eq-ajuste-msg');
   $('eq-pp-g').onclick = () => eqHacer('equipo_por_promotor', { valor: $('eq-pp').value }, 'Promovidos por promotor guardado.', 'eq-ajuste-msg');
-  if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Máximo del contrato guardado.', 'eq-ajuste-msg');
+  if ($('eq-max')) {
+    const orig = $('eq-max').value;
+    $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; });
+    $('eq-max-c').onclick = () => { $('eq-max').value = orig; $('eq-max-c').style.display = 'none'; $('eq-prev').innerHTML = ''; };
+  }
+  if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Total de promotores guardado.', 'eq-ajuste-msg');
   $$('#eq-vistas button').forEach(b => b.onclick = () => { EQ.vista = b.dataset.v; EQ.editando = ''; eqPintar(); });
   $$('button[data-ed]').forEach(b => b.onclick = () => { EQ.editando = EQ.editando === b.dataset.ed ? '' : b.dataset.ed; EQ.nuevo = false; eqPintar(); });
   $$('button[data-re]').forEach(b => b.onclick = async () => { const p = EQ.d.promotores.find(x => x.id === b.dataset.re); if (!confirm('¿Reactivar a ' + p.nombre + '? ' + (p.rol ? 'Vuelve a entrar con la clave de su sección.' : 'Se le da una clave nueva.'))) return;
@@ -176,7 +201,7 @@ function eqEnlazar() {
     aviso($('eq-pen-msg'), 'Guardando…', 'warn');
     try { await eqApi('equipo_aprobar', { id: p.id }); await eqCargar(p.nombre + ' quedó aprobado.'); }
     catch (e) {
-      if (/ya tiene coordinador/.test(e.message) && confirm(e.message + '\n\n¿Poner a ' + p.nombre + ' como coordinador? El coordinador actual pasa a promotor de la sección.')) await eqHacer('equipo_aprobar', { id: p.id, cambiar: true }, p.nombre + ' quedó como coordinador.', 'eq-pen-msg');
+      if (/ya tiene coordinador/.test(e.message) && confirm(e.message + '\n\n¿Poner a ' + p.nombre + ' como coordinador seccional? El coordinador seccional actual pasa a promotor de la sección.')) await eqHacer('equipo_aprobar', { id: p.id, cambiar: true }, p.nombre + ' quedó como coordinador.', 'eq-pen-msg');
       else aviso($('eq-pen-msg'), e.message, 'bad');
     } });
   $$('button[data-rz]').forEach(b => b.onclick = async () => { const p = EQ.d.promotores.find(x => x.id === b.dataset.rz);

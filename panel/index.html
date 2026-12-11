@@ -37,6 +37,8 @@
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
   .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
   .kpi .n { font-size:28px; font-weight:700; color:var(--navy); line-height:1.1; }
+  .kpi.sim { border-color:var(--gold); background:#fffaf0; }
+  .kpi .ant { font-size:12px; color:var(--warn); margin-top:4px; font-weight:600; }
   .kpi .t { font-size:12px; color:var(--mut); margin-top:4px; }
   .prog { height:14px; background:var(--soft); border-radius:8px; overflow:hidden; margin:8px 0 4px; }
   .prog > i { display:block; height:100%; background:var(--gold); border-radius:8px; }
@@ -148,7 +150,7 @@
 <script src="mapa.js?v=8"></script>
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
-<script src="equipo.js?v=5"></script>
+<script src="equipo.js?v=7"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);

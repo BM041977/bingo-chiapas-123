@@ -47,14 +47,14 @@ function eqPintar() {
   const d = EQ.d; if (!d) return;
   const act = d.promotores.filter(p => p.estado === 'ACTIVO'), pend = d.promotores.filter(p => p.estado === 'PENDIENTE'), baja = d.promotores.filter(p => p.estado === 'BAJA' || p.estado === 'RECHAZADO');
   if (EQ.claveSec) { const s = d.secciones.find(x => x.seccion === EQ.claveSec.seccion); EQ.claveSec = s ? { seccion: s.seccion, clave: s.clave } : null; }
-  const pp = d.porPromotor || 0, nec = d.promotoresNecesarios;
+  const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
     '<div class="kpis" style="margin:12px 0 8px">' +
-    kpi(eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
-    kpi(pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
-    kpi(pp ? eqNum(nec) : '—', 'Promotores necesarios') +
+    kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
+    kpiV('k-pp', pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
+    kpiV('k-nec', pp ? eqNum(nec) : '—', 'Promotores necesarios') +
     kpi(eqNum(act.length), 'Personas activas') +
-    kpi(d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: suma de lo que piden las secciones' : ''))) +
+    kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: suma de lo que piden las secciones' : ''))) +
     kpi(eqNum(d.limiteRepartido || 0), 'Límite repartido en secciones') + '</div>' +
     '<div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
@@ -149,6 +149,26 @@ async function eqAplicarReparto(N) {
   } catch (e) { aviso($(msg), e.message + ' (Se detuvo; lo ya guardado se queda.)', 'bad'); await eqCargar(); aviso($(msg), e.message + ' (Se detuvo; lo ya guardado se queda.)', 'bad'); }
 }
 
+/** Simulador: mientras escribes, las tarjetas de arriba muestran cómo quedarían (y el valor de antes). No guarda nada. */
+const eqNumIn = (id) => { const e = document.getElementById(id); return e ? +String(e.value).replace(/\D/g, '') : 0; };
+function eqSimularKpis() {
+  const d = EQ.d, pp0 = d.porPromotor || 0, M = eqNumIn('eq-meta') || d.metaMunicipio || 0, P = eqNumIn('eq-pp') || pp0, N = eqNumIn('eq-max');
+  const suma = (pp) => pp ? d.secciones.reduce((t, s) => t + (s.meta ? Math.ceil(s.meta / pp) : 0), 0) : 0;
+  const nuevo = {
+    'k-meta': M, 'k-pp': P || 0, 'k-nec': P ? Math.ceil(M / P) : 0,
+    'k-tot': N || (d.maximo ? d.maximo : suma(P))
+  };
+  Object.keys(nuevo).forEach(id => {
+    const k = document.getElementById(id); if (!k) return;
+    const antes = +k.dataset.v, cambia = nuevo[id] !== antes;
+    k.querySelector('.n').textContent = eqNum(nuevo[id]);
+    k.classList.toggle('sim', cambia);
+    let z = k.querySelector('.ant'); if (!z) { z = document.createElement('div'); z.className = 'ant'; k.appendChild(z); }
+    const x = nuevo[id] - antes;
+    z.textContent = cambia ? 'Antes: ' + eqNum(antes) + ' (' + (x > 0 ? '+' : '−') + eqNum(Math.abs(x)) + ')' : '';
+  });
+}
+
 function eqTablaSec(d, pp) {
   let h = '';
   if (EQ.claveSec) h += '<div class="card" style="border-color:var(--gold)"><h2>Clave de la sección ' + esc(EQ.claveSec.seccion) + '</h2><p class="sub">Dásela al coordinador seccional de la sección (en persona o por WhatsApp). Él se la da a sus promotores. Si la cambias, todos los de esa sección deben usar la nueva.</p>' +
@@ -210,10 +230,11 @@ function eqEnlazar() {
   $('eq-nuevo').onclick = () => { EQ.nuevo = true; EQ.editando = ''; eqPintar(); $('eq-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('eq-meta-g').onclick = () => eqHacer('equipo_meta', { seccion: '', meta: $('eq-meta').value }, 'Meta del municipio guardada.', 'eq-ajuste-msg');
   $('eq-pp-g').onclick = () => eqHacer('equipo_por_promotor', { valor: $('eq-pp').value }, 'Promovidos por promotor guardado.', 'eq-ajuste-msg');
+  ['eq-meta', 'eq-pp', 'eq-max'].forEach(id => { if ($(id)) $(id).addEventListener('input', eqSimularKpis); });
   if ($('eq-max')) {
     const orig = $('eq-max').value;
     $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; if ($('eq-usar-suma')) $('eq-usar-suma').onclick = () => { $('eq-max').value = $('eq-usar-suma').dataset.n; $('eq-max').dispatchEvent(new Event('input')); }; if ($('eq-max-ap')) $('eq-max-ap').onclick = () => eqAplicarReparto(+String($('eq-max').value).replace(/\D/g, '')); });
-    $('eq-max-c').onclick = () => { $('eq-max').value = orig; $('eq-max-c').style.display = 'none'; $('eq-prev').innerHTML = ''; };
+    $('eq-max-c').onclick = () => { $('eq-max').value = orig; $('eq-max-c').style.display = 'none'; $('eq-prev').innerHTML = ''; eqSimularKpis(); };
   }
   if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Total de promotores guardado.', 'eq-ajuste-msg');
   $$('#eq-vistas button').forEach(b => b.onclick = () => { EQ.vista = b.dataset.v; EQ.editando = ''; eqPintar(); });

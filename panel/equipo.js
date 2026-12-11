@@ -55,6 +55,7 @@ function eqPintar() {
     kpiV('k-nec', pp ? eqNum(nec) : '—', 'Promotores necesarios') +
     kpi(eqNum(act.length), 'Personas activas') +
     kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: suma de lo que piden las secciones' : ''))) +
+    kpiV('k-lib', pp ? eqNum(Math.max(0, (d.maximo || eqSumaPiden(d)) - act.filter(p => p.rol !== 'COORDINADOR').length)) : '—', 'Registros libres del municipio' + (pp ? ' · ' + act.filter(p => p.rol !== 'COORDINADOR').length + ' de ' + eqNum(d.maximo || eqSumaPiden(d)) + ' ocupados' : '')) +
     kpiV('k-rep', eqNum(d.limiteRepartido || 0), 'Registros asignados a las secciones') + '</div>' +
     '<div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
@@ -157,7 +158,8 @@ function eqSimularKpis() {
   const nuevo = {
     'k-meta': M, 'k-pp': P || 0, 'k-nec': P ? Math.ceil(M / P) : 0,
     'k-tot': N || (d.maximo ? d.maximo : suma(P)),
-    'k-rep': N && suma(P) ? N : (d.limiteRepartido || 0)
+    'k-rep': N && suma(P) ? N : (d.limiteRepartido || 0),
+    'k-lib': Math.max(0, (N || (d.maximo ? d.maximo : suma(P))) - d.promotores.filter(p => p.estado === 'ACTIVO' && p.rol !== 'COORDINADOR').length)
   };
   Object.keys(nuevo).forEach(id => {
     const k = document.getElementById(id); if (!k) return;

@@ -120,7 +120,30 @@ function eqVistaMax(d, N) {
     'Límite repartido hoy: ' + eqNum(d.limiteRepartido || 0) + (N < (d.limiteRepartido || 0) ? ' <span style="color:var(--bad)">· ya hay repartido más que este máximo</span>' : '') + '</div>';
   if (tot) h += '<div style="max-height:240px;overflow:auto"><table><tr><th>Sección</th><th class="num">Meta</th><th class="num">Piden</th><th class="num">Reparto propuesto</th></tr>' +
     base.map(b => '<tr><td>' + esc(b.x.s) + '</td><td class="num">' + eqNum(b.x.meta) + '</td><td class="num">' + b.x.nec + '</td><td class="num"><b>' + b.v + '</b></td></tr>').join('') + '</table></div>';
-  return h + '<div class="sub" style="margin-top:6px">Guardar solo guarda el máximo. El reparto por sección lo ajusta el candidato en la pestaña Secciones.</div></div>';
+  return h + '<div class="fila" style="margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="eq-max-ap">Guardar total y aplicar este reparto</button></div><div class="sub" style="margin-top:6px">«Guardar» (arriba) guarda solo el total. Con el botón de aquí también se pone en cada sección el límite de «Reparto propuesto» (las que quedan en 0 se dejan sin límite). El candidato puede ajustarlos después en la pestaña Secciones.</div></div>';
+}
+
+/** Guarda el total y luego el límite de cada sección según la vista previa; se detiene en el primer error. */
+async function eqAplicarReparto(N) {
+  const d = EQ.d, pp = d.porPromotor || 0, msg = 'eq-ajuste-msg';
+  const pide = d.secciones.map(s => ({ s: s.seccion, nec: s.meta && pp ? Math.ceil(s.meta / pp) : 0 })), tot = pide.reduce((t, x) => t + x.nec, 0);
+  if (!N || !tot) return aviso($(msg), 'Escribe un total mayor que 0 y asegúrate de que haya metas por sección.', 'bad');
+  const base = pide.map(x => { const q = x.nec * N / tot; return { x, v: Math.floor(q), r: q - Math.floor(q) }; });
+  let resto = N - base.reduce((t, b) => t + b.v, 0);
+  base.slice().sort((a, b) => b.r - a.r).forEach(b => { if (resto > 0 && b.x.nec) { b.v++; resto--; } });
+  const lista = base.filter(b => b.v > 0);
+  if (!confirm('Se guardará el total ' + N + ' y el límite de ' + lista.length + ' secciones. ¿Continuar?')) return;
+  try {
+    aviso($(msg), 'Guardando el total…', 'warn');
+    await eqApi('equipo_maximo', { valor: String(N) });
+    // primero las que bajan y luego las que suben, para no pasar del total en ningún momento
+    const orden = lista.slice().sort((a, b) => (a.v - (d.secciones.find(z => z.seccion === a.x.s).limite || 0)) - (b.v - (d.secciones.find(z => z.seccion === b.x.s).limite || 0)));
+    for (let i = 0; i < orden.length; i++) {
+      aviso($(msg), 'Guardando límites… ' + (i + 1) + ' de ' + orden.length, 'warn');
+      await eqApi('equipo_limite', { seccion: orden[i].x.s, valor: String(orden[i].v) });
+    }
+    await eqCargar('Total ' + N + ' guardado y límites aplicados en ' + orden.length + ' secciones.');
+  } catch (e) { aviso($(msg), e.message + ' (Se detuvo; lo ya guardado se queda.)', 'bad'); await eqCargar(); aviso($(msg), e.message + ' (Se detuvo; lo ya guardado se queda.)', 'bad'); }
 }
 
 function eqTablaSec(d, pp) {
@@ -186,7 +209,7 @@ function eqEnlazar() {
   $('eq-pp-g').onclick = () => eqHacer('equipo_por_promotor', { valor: $('eq-pp').value }, 'Promovidos por promotor guardado.', 'eq-ajuste-msg');
   if ($('eq-max')) {
     const orig = $('eq-max').value;
-    $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; });
+    $('eq-max').addEventListener('input', () => { const cambio = $('eq-max').value !== orig; $('eq-max-c').style.display = cambio ? '' : 'none'; $('eq-prev').innerHTML = cambio ? eqVistaMax(EQ.d, +String($('eq-max').value).replace(/\D/g, '')) : ''; if ($('eq-max-ap')) $('eq-max-ap').onclick = () => eqAplicarReparto(+String($('eq-max').value).replace(/\D/g, '')); });
     $('eq-max-c').onclick = () => { $('eq-max').value = orig; $('eq-max-c').style.display = 'none'; $('eq-prev').innerHTML = ''; };
   }
   if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Total de promotores guardado.', 'eq-ajuste-msg');

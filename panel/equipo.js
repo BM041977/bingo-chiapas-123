@@ -75,8 +75,32 @@ function eqPintar() {
   else if (EQ.vista === 'sec') h += eqTablaSec(d, pp);
   else h += '<div class="card" id="eq-bit"><p class="sub">Cargando…</p></div>';
   $('eq-cuerpo').innerHTML = h;
-  eqEnlazar();
+  eqEnlazar(); eqPlegables();
   if (EQ.vista === 'bit') eqBitacora();
+}
+
+/** Ocultar / mostrar la Estructura y la tabla de Secciones; se recuerda cómo se dejó. */
+function eqPlegables() {
+  const guardado = (k) => { try { return localStorage.getItem(k) === '1'; } catch (_) { return false; } };
+  const poner = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (_) {} };
+  const armar = (card, cabecera, clave, titulo) => {
+    if (!card || card.dataset.plega) return; card.dataset.plega = '1';
+    const resto = Array.from(card.children).filter(x => x !== cabecera);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec sm'; b.style.marginLeft = '8px';
+    const aplicar = (oculto) => { resto.forEach(x => { x.style.display = oculto ? 'none' : ''; }); b.textContent = oculto ? '▼ Mostrar' : '▲ Ocultar'; b.title = (oculto ? 'Mostrar ' : 'Ocultar ') + titulo; };
+    b.onclick = () => { const nuevo = resto[0] && resto[0].style.display !== 'none'; poner(clave, nuevo); aplicar(nuevo); };
+    cabecera.appendChild(b); aplicar(guardado(clave));
+  };
+  const h2 = Array.from(document.querySelectorAll('#eq-cuerpo h2')).find(x => /^Estructura ·/.test(x.textContent));
+  if (h2) armar(h2.closest('.card'), h2.parentElement, 'eq_oculta_estructura', 'la estructura');
+  const sec = document.getElementById('eq-sec-msg');
+  if (sec) {
+    const card = sec.closest('.card'), cab = document.createElement('div');
+    if (card && !card.dataset.plega) {
+      cab.className = 'fila'; cab.style.cssText = 'justify-content:space-between;margin-bottom:8px'; cab.innerHTML = '<h2 style="margin:0">Secciones</h2>';
+      card.insertBefore(cab, card.firstChild); armar(card, cab, 'eq_oculta_secciones', 'las secciones');
+    }
+  }
 }
 
 const eqRolTxt = (r) => r === 'COORDINADOR' ? 'Coordinador Seccional' : r === 'PROMOTOR' ? 'Promotor' : 'Clave propia';

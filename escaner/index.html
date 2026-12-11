@@ -49,6 +49,12 @@
   details { margin-top:10px; font-size:13px; color:var(--mut); } pre { white-space:pre-wrap; font-size:12px; background:#f7f8fb; padding:8px; border-radius:6px; }
   .link { background:none; border:0; color:var(--mut); text-decoration:underline; font-size:12px; padding:0; cursor:pointer; }
   #f-nom, #f-dom, #f-prom, #f-op { text-transform:uppercase; }
+  #cod.sesion { -webkit-text-security:disc; }
+  #r-nom, #r-dir { text-transform:uppercase; }
+  .pers { border-top:1px solid var(--line); padding:10px 0; font-size:14px; } .pers:first-of-type { border-top:0; }
+  .pers b { color:var(--navy); } .pers .sub { font-size:12px; color:var(--mut); margin-top:2px; }
+  .pers .acc { display:flex; gap:8px; margin-top:8px; } .pers .acc .btn { margin-top:0; padding:9px; font-size:14px; }
+  .ult { font-size:12px; margin-top:2px; } .ult.ok { color:var(--ok); } .ult.med { color:var(--warn); } .ult.mal { color:var(--bad); }
 </style>
 </head>
 <body>
@@ -63,7 +69,7 @@
     <h2>Acceso</h2>
     <label for="sel-mun">Municipio</label>
     <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
-    <label for="cod">Tu clave</label>
+    <label for="cod">Clave de tu sección</label>
     <input id="cod" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px">
     <div id="z-op" class="hide"><label for="op">Tu nombre (capturista)</label>
     <input id="op" autocomplete="name"></div>
@@ -75,6 +81,7 @@
   <section id="v-foto" class="card hide">
     <div class="meta"><span id="m-mun"></span><span>Capturados: <b id="m-cap">0</b></span></div>
     <div id="m-yo" class="aviso hide" style="margin:-4px 0 10px"></div>
+    <button class="btn ghost hide" id="b-est" style="margin:0 0 12px">Mi estructura</button>
     <div id="pend" class="pend hide"></div>
     <div id="m-flash"></div>
     <h2>1. Foto de la credencial</h2>
@@ -91,6 +98,64 @@
       <div id="m-ocr" class="aviso" style="margin-top:6px"></div>
     </div>
     <button class="btn ghost" id="b-salir" style="margin-top:22px">Cerrar sesión (cambiar municipio o capturista)</button>
+  </section>
+
+  <!-- 1b. ¿Quién eres? (clave de sección) -->
+  <section id="v-soy" class="card hide">
+    <h2 id="soy-t">¿Quién eres?</h2>
+    <p class="aviso" id="soy-s"></p>
+    <label for="soy-lista">Soy</label>
+    <select id="soy-lista"></select>
+    <label for="soy-4">Últimos 4 dígitos de tu teléfono</label>
+    <input id="soy-4" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button class="btn" id="soy-ok">Entrar</button>
+    <button class="btn ghost" id="soy-reg">No estoy en la lista: registrarme</button>
+    <button class="btn ghost small" id="soy-atras">Cambiar de sección o municipio</button>
+    <div id="m-soy"></div>
+  </section>
+
+  <!-- 1c. Registrarme / dar de alta -->
+  <section id="v-reg" class="card hide">
+    <h2 id="reg-t">Registrarme</h2>
+    <p class="aviso" id="reg-s">Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.</p>
+    <input id="reg-f1" type="file" accept="image/*" capture="environment" class="hide">
+    <input id="reg-f2" type="file" accept="image/*" class="hide">
+    <button class="btn gold" id="reg-cam">Tomar foto de la credencial</button>
+    <button class="btn ghost" id="reg-gal">Elegir imagen o escaneo</button>
+    <div id="reg-lect" class="hide"><div class="bar"><i id="reg-pg"></i></div><div id="reg-ocr" class="aviso" style="margin-top:6px"></div></div>
+    <label for="r-nom">Nombre completo (primero apellidos, luego nombre)</label>
+    <input id="r-nom" autocomplete="off">
+    <label for="r-dir">Dirección</label>
+    <textarea id="r-dir"></textarea>
+    <label for="r-sec">Sección de la credencial</label>
+    <input id="r-sec" inputmode="numeric" maxlength="4">
+    <div class="flag" id="r-aviso"></div>
+    <label for="r-tel">Teléfono (10 dígitos)</label>
+    <input id="r-tel" type="tel" inputmode="numeric" maxlength="10">
+    <div id="z-rol"><label for="r-rol">Soy</label>
+    <select id="r-rol"><option value="">Elige…</option><option value="PROMOTOR">Promotor</option><option value="COORDINADOR">Coordinador de la sección</option></select></div>
+    <button class="btn" id="r-ok">Enviar mi registro</button>
+    <button class="btn ghost" id="r-atras">Volver</button>
+    <div id="m-reg"></div>
+  </section>
+
+  <!-- 1d. Registro pendiente -->
+  <section id="v-pen" class="card hide">
+    <h2>Registro enviado</h2>
+    <p id="pen-t">Tu registro quedó pendiente. Cuando te aprueben, vuelve a entrar y elige tu nombre.</p>
+    <button class="btn" id="pen-ok">Ya me aprobaron: entrar</button>
+    <button class="btn ghost" id="pen-atras">Volver al inicio</button>
+    <div id="m-pen"></div>
+  </section>
+
+  <!-- 1e. Mi estructura (coordinador) -->
+  <section id="v-est" class="card hide">
+    <div class="meta"><b id="e-t">Mi estructura</b><span id="e-n"></span></div>
+    <div id="m-est"></div>
+    <div id="e-pend"></div>
+    <div id="e-pers"></div>
+    <button class="btn gold" id="e-alta">+ Dar de alta a un promotor</button>
+    <button class="btn ghost" id="e-atras">Volver</button>
   </section>
 
   <!-- 3. Revisión -->
@@ -135,6 +200,6 @@
 <script src="config.js?v=5"></script>
 <script src="municipios.js?v=5"></script>
 <script src="../panel/puntos.js?v=5"></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>

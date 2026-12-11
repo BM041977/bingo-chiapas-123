@@ -3,7 +3,7 @@
    Sin señal: lee con el OCR del teléfono y deja las capturas en cola; se envían solas al volver la señal. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { mun: '', cod: '', op: '', yo: '', misSecs: [], secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
+const S = { rol: '', claveSec: '', secClave: '', soy: [], reg: null, mun: '', cod: '', op: '', yo: '', misSecs: [], secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -27,7 +27,7 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
 function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }
 window.addEventListener('online', () => { red(); enviarCola(); });
@@ -50,6 +50,7 @@ async function entrar(auto) {
   LS.set('mun', S.mun);
   const cod = $('cod').value.trim().toUpperCase(), op = $('op').value.trim();
   if (!cod) return auto ? null : msg('m-acceso', 'Escribe tu clave.', 'bad');
+  if (!auto && /^[A-Z0-9]{6}$/.test(cod) && !LS.get('viejo_' + S.mun + '_' + cod, false)) return entrarSeccion(cod);
   S.cod = cod; S.op = op; S.yo = ''; S.misSecs = [];
   const mun = S.mun, guardado = LS.get('cod_' + mun, '') === cod ? LS.get('ini_' + mun, null) : null;
   const sinNombre = !op && !(guardado && guardado.yo);   // con la clave del municipio hace falta el nombre; con la propia, no
@@ -76,12 +77,14 @@ async function entrar(auto) {
   } finally { $('b-entrar').disabled = false; }
 }
 function rechazado(mun, texto) {
-  if (/c[óo]digo|clave|dado de baja/i.test(texto)) { LS.set('cod_' + mun, ''); LS.set('ini_' + mun, null); $('cod').value = ''; }
+  if (/c[óo]digo|clave|dado de baja|acceso|d[íi]gitos/i.test(texto)) { LS.set('cod_' + mun, ''); LS.set('ini_' + mun, null); LS.set('ses_' + mun, ''); $('cod').value = ''; }
   S.cod = ''; show('v-acceso'); msg('m-acceso', texto, 'bad');
 }
 function ponerDatos(r) {
   S.secs = r.secciones || [];
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
+  S.rol = r.rol || S.rol || ''; if (r.miSeccion) S.misSecs = [String(r.miSeccion)];
+  $('b-est').classList.toggle('hide', S.rol !== 'COORDINADOR');
   const yo = $('m-yo'); yo.classList.toggle('hide', !S.yo);
   yo.textContent = S.yo ? 'Hola, ' + S.yo + ' · ' + (S.misSecs.length ? (S.misSecs.length === 1 ? 'Sección ' : 'Secciones ') + S.misSecs.join(', ') : 'Aún no tienes secciones asignadas') : '';
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
@@ -92,7 +95,169 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+
+// ---------- Entrada por clave de sección: «Soy» + últimos 4 dígitos
+const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
+const lindo = (t) => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+const rolTxt = (x) => x === 'COORDINADOR' ? 'Coordinador' : 'Promotor';
+async function entrarSeccion(clave) {
+  const mun = S.mun;
+  $('b-entrar').disabled = true; msg('m-acceso', 'Buscando tu sección…', 'warn');
+  try {
+    const r = await api('seccion_lista', { claveSeccion: clave });
+    if (S.mun !== mun) return;
+    S.claveSec = clave; S.secClave = r.seccion; S.soy = r.personas || [];
+    LS.set('cod_' + mun, clave);
+    pintarSoy(r);
+  } catch (e) {
+    if (/Clave de secci[óo]n incorrecta/i.test(e.message)) {   // no es de sección: puede ser una clave personal de versiones anteriores
+      LS.set('viejo_' + mun + '_' + clave, true); $('b-entrar').disabled = false; return entrar(false);
+    }
+    msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
+  } finally { $('b-entrar').disabled = false; }
+}
+function pintarSoy(r) {
+  $('soy-t').textContent = (r.municipio || S.mun.replace(/_/g, ' ')) + ' · Sección ' + r.seccion;
+  $('soy-s').textContent = S.soy.length ? 'Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.' : 'Todavía no hay nadie aprobado en esta sección. Regístrate y espera a que te aprueben.';
+  const ult = LS.get('soy_' + S.mun + '_' + S.claveSec, '');
+  $('soy-lista').innerHTML = S.soy.map(p => '<option value="' + lindo(p.id) + '"' + (p.id === ult ? ' selected' : '') + '>' + lindo(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coordinador)' : '') + '</option>').join('');
+  ['soy-lista', 'soy-4', 'soy-ok'].forEach(x => $(x).classList.toggle('hide', !S.soy.length)); document.querySelector('label[for="soy-lista"]').classList.toggle('hide', !S.soy.length); document.querySelector('label[for="soy-4"]').classList.toggle('hide', !S.soy.length);
+  $('soy-4').value = ''; msg('m-soy', ''); show('v-soy');
+}
+$('soy-atras').onclick = () => { S.cod = ''; show('v-acceso'); msg('m-acceso', ''); };
+$('soy-ok').onclick = async () => {
+  const id = $('soy-lista').value, ult4 = $('soy-4').value.replace(/\D/g, '');
+  if (!id) return;
+  if (ult4.length !== 4) return msg('m-soy', 'Escribe los 4 últimos dígitos de tu teléfono.', 'bad');
+  $('soy-ok').disabled = true; msg('m-soy', 'Entrando…', 'warn');
+  try {
+    const r = await api('seccion_entrar', { claveSeccion: S.claveSec, id, ult4 });
+    if (r.estado === 'PENDIENTE') { $('pen-t').textContent = 'Tu registro sigue pendiente. Cuando te aprueben, vuelve a entrar.'; msg('m-pen', ''); show('v-pen'); return; }
+    LS.set('soy_' + S.mun + '_' + S.claveSec, id);
+    S.cod = r.sesion; S.yo = r.yo; S.op = r.yo; S.rol = r.rol; S.misSecs = [r.seccion];
+    LS.set('ses_' + S.mun, r.sesion); LS.set('pedir_nombre_' + S.mun, false);
+    msg('m-soy', 'Cargando…', 'warn');
+    const ini = await api('iniciar');
+    LS.set('ini_' + S.mun, { municipio: ini.municipio, secciones: ini.secciones, capturados: ini.capturados, promotores: ini.promotores || [], yo: S.yo, misSecciones: S.misSecs, rol: S.rol, miSeccion: r.seccion });
+    ini.rol = ini.rol || S.rol; ini.miSeccion = ini.miSeccion || r.seccion;
+    abrirMunicipio(ini); enviarCola();
+  } catch (e) { msg('m-soy', e.message, 'bad'); }
+  finally { $('soy-ok').disabled = false; }
+};
+/** Ya había entrado antes: abre de inmediato con lo guardado y confirma por detrás. */
+async function reabrirSeccion(ses, ini) {
+  const mun = S.mun;
+  S.cod = ses; S.yo = ini.yo; S.op = ini.yo; S.misSecs = ini.misSecciones || []; S.rol = ini.rol || '';
+  abrirMunicipio(Object.assign({}, ini, { rol: ini.rol, miSeccion: ini.miSeccion }));
+  try {
+    const r = await api('iniciar');
+    if (S.mun !== mun) return;
+    S.rol = r.rol || S.rol; ponerDatos(Object.assign({}, r, { rol: S.rol, miSeccion: r.miSeccion || ini.miSeccion }));
+    LS.set('ini_' + mun, Object.assign({}, ini, { capturados: r.capturados, secciones: r.secciones, promotores: r.promotores || [], rol: S.rol }));
+    enviarCola();
+  } catch (e) {
+    if (S.mun !== mun) return;
+    if (e.servidor && /clave|acceso|baja|d[íi]gitos|c[óo]digo|pendiente|demasiados/i.test(e.message)) rechazado(mun, e.message);
+    else if (!e.servidor) flash('Sin señal: trabajando sin conexión.', 'warn');
+  }
+}
+
+// ---------- Registrarme (y dar de alta a un promotor desde Mi estructura)
+function abrirRegistro(modo) {
+  S.reg = { modo, img: null };
+  ['r-nom', 'r-dir', 'r-sec', 'r-tel', 'r-rol'].forEach(x => $(x).value = ''); $('r-aviso').textContent = ''; msg('m-reg', ''); $('reg-lect').classList.add('hide');
+  const alta = modo === 'alta';
+  $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme';
+  $('reg-s').textContent = alta ? 'Toma foto de su credencial: de ahí salen nombre, dirección y sección. La foto no se guarda.' : 'Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.';
+  $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Dar de alta' : 'Enviar mi registro';
+  show('v-reg');
+}
+const secClaveActual = () => String(S.reg && S.reg.modo === 'alta' ? (S.misSecs[0] || '') : S.secClave);
+function avisoSec() {
+  const v = $('r-sec').value.trim(), mia = secClaveActual();
+  $('r-aviso').textContent = v && mia && String(+v) !== String(+mia) ? 'La credencial es de la sección ' + (+v) + ' y esta clave es de la sección ' + (+mia) + '. Se registra igual: tu candidato lo verá.' : '';
+}
+$('r-sec').addEventListener('input', avisoSec);
+$('soy-reg').onclick = () => abrirRegistro('self');
+$('r-atras').onclick = () => { if (S.reg && S.reg.modo === 'alta') abrirEstructura(); else show('v-soy'); };
+$('reg-cam').onclick = () => $('reg-f1').click();
+$('reg-gal').onclick = () => $('reg-f2').click();
+$('reg-f1').onchange = $('reg-f2').onchange = (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const img = new Image();
+  img.onload = () => { leerRegistro(img); };
+  img.src = URL.createObjectURL(f);
+};
+async function leerRegistro(img) {
+  $('reg-lect').classList.remove('hide'); $('reg-pg').style.width = '20%'; $('reg-ocr').textContent = 'Leyendo la credencial…';
+  const c = lienzo(img, 0, 2000); let texto = '';
+  if (S.reg.modo === 'alta' && enLinea()) {   // con sesión se usa el lector de Google; sin sesión, solo el del teléfono
+    try { texto = (await api('leer', { b64: c.toDataURL('image/jpeg', .9).split(',')[1] })).texto || ''; } catch (e) { texto = ''; }
+  }
+  if (texto.replace(/\s/g, '').length < 30) { $('reg-ocr').textContent = 'Leyendo con el lector del teléfono…'; texto = await ocrTelefono(c); }
+  $('reg-pg').style.width = '100%';
+  if (!texto) { $('reg-ocr').textContent = 'No se pudo leer. Toma otra foto o escribe los datos a mano.'; return; }
+  const a = analizar(texto);
+  if (a.nombre) $('r-nom').value = a.nombre; if (a.domicilio) $('r-dir').value = a.domicilio; if (a.seccion) $('r-sec').value = a.seccion;
+  avisoSec(); $('reg-ocr').textContent = 'Revisa los datos y corrige lo que no se haya leído bien.';
+}
+$('r-ok').onclick = async () => {
+  const alta = S.reg && S.reg.modo === 'alta';
+  const nombre = $('r-nom').value.trim().toUpperCase().replace(/\s+/g, ' '), tel = $('r-tel').value.replace(/\D/g, ''), rol = alta ? 'PROMOTOR' : $('r-rol').value;
+  if (nombre.length < 5 || !/\s/.test(nombre)) return msg('m-reg', 'Escribe el nombre completo.', 'bad');
+  if (tel.length !== 10) return msg('m-reg', 'Escribe el teléfono de 10 dígitos.', 'bad');
+  if (!rol) return msg('m-reg', 'Elige si eres promotor o coordinador.', 'bad');
+  const registro = { nombre, direccion: $('r-dir').value.trim().toUpperCase(), seccionCred: $('r-sec').value.trim(), telefono: tel, rol };
+  $('r-ok').disabled = true; msg('m-reg', 'Enviando…', 'warn');
+  try {
+    if (alta) { await api('mi_alta', { registro }); LS.set('est_aviso', 'Promotor dado de alta.'); await abrirEstructura(); return; }
+    const x = await api('seccion_registrar', { claveSeccion: S.claveSec, registro });
+    $('pen-t').textContent = (x.yaRegistrado ? 'Ya estás registrado, falta que te aprueben.' : 'Registro enviado. Cuando te aprueben, vuelve a entrar y elige tu nombre.') + (x.avisoSeccion ? ' ' + x.avisoSeccion : '');
+    msg('m-pen', ''); show('v-pen');
+  } catch (e) { msg('m-reg', e.message, 'bad'); }
+  finally { $('r-ok').disabled = false; }
+};
+$('pen-ok').onclick = () => { if (S.claveSec) entrarSeccion(S.claveSec).then(() => {}); else show('v-acceso'); };
+$('pen-atras').onclick = () => { show('v-acceso'); };
+
+// ---------- Mi estructura (solo coordinadores)
+async function abrirEstructura() {
+  show('v-est'); $('e-pers').innerHTML = ''; $('e-pend').innerHTML = '';
+  const av = LS.get('est_aviso', ''); LS.set('est_aviso', ''); msg('m-est', av || 'Cargando…', av ? 'ok' : 'warn');
+  try { pintarEstructura(await api('mi_estructura')); if (!av) msg('m-est', ''); }
+  catch (e) { msg('m-est', e.message, 'bad'); }
+}
+function pintarEstructura(r) {
+  $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
+  $('e-n').textContent = 'Promotores: ' + r.equipo + (r.limite ? ' de ' + r.limite : '');
+  const tel = (t) => t ? ' · ' + lindo(t) : '';
+  $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
+    '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +
+    (p.rol === 'COORDINADOR' ? '<div class="sub">Al coordinador lo aprueba el candidato.</div>' :
+      '<div class="acc"><button class="btn gold" data-a="mi_aprobar" data-id="' + lindo(p.id) + '">Aprobar</button><button class="btn ghost" data-a="mi_rechazar" data-id="' + lindo(p.id) + '">Rechazar</button></div>') + '</div>').join('') : '';
+  const fila = (p) => {
+    const d = hoyMenos(p.ultima), cls = d === null ? 'mal' : d <= 2 ? 'ok' : d <= 6 ? 'med' : 'mal';
+    const ult = p.estado === 'BAJA' ? '' : '<div class="ult ' + cls + '">' + (d === null ? 'Aún sin capturas' : d === 0 ? 'Última captura: hoy' : 'Última captura: hace ' + d + (d === 1 ? ' día' : ' días')) + '</div>';
+    return '<div class="pers"><b>' + lindo(p.nombre) + '</b>' + (p.estado === 'BAJA' ? ' <span class="sub">(de baja)</span>' : '') +
+      '<div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + ' · Capturas: ' + p.capturados + (p.fuera ? ' (' + p.fuera + ' fuera de su sección)' : '') + '</div>' + ult +
+      (p.estado === 'ACTIVO' && p.rol === 'PROMOTOR' ? '<div class="acc"><button class="btn ghost" data-a="mi_baja" data-id="' + lindo(p.id) + '" data-n="' + lindo(p.nombre) + '">Dar de baja</button></div>' : '') + '</div>';
+  };
+  const act = r.personas.filter(p => p.estado === 'ACTIVO'), baj = r.personas.filter(p => p.estado === 'BAJA');
+  $('e-pers').innerHTML = '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
+    (baj.length ? '<h2 style="margin-top:14px">De baja (' + baj.length + ')</h2>' + baj.map(fila).join('') : '');
+}
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest && ev.target.closest('#v-est button[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id; let motivo = '';
+  if (a === 'mi_baja') { motivo = (prompt('Motivo de la baja de ' + (b.dataset.n || '') + ':') || '').trim(); if (!motivo) return; }
+  b.disabled = true;
+  try { pintarEstructura(await api(a, { id, motivo })); msg('m-est', a === 'mi_aprobar' ? 'Aprobado.' : a === 'mi_rechazar' ? 'Rechazado.' : 'Dado de baja.', 'ok'); }
+  catch (e) { msg('m-est', e.message, 'bad'); b.disabled = false; }
+});
+$('b-est').onclick = () => abrirEstructura();
+$('e-alta').onclick = () => abrirRegistro('alta');
+$('e-atras').onclick = () => show('v-foto');
 
 // ---------- 2. Foto + lectura
 $('b-cam').onclick = () => $('foto').click();
@@ -551,4 +716,6 @@ setInterval(enviarCola, 60000);
 // ---------- Arranque
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-{ const ini = LS.get('ini_' + S.mun, null); if (S.mun && $('cod').value && ($('op').value || (ini && ini.yo))) entrar(true); }   // reabre solo si ya entró antes
+{ const ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
+  if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
+  else if (S.mun && $('cod').value && ($('op').value || (ini && ini.yo))) entrar(true); }   // reabre solo si ya entró antes

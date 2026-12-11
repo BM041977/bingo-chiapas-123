@@ -237,7 +237,7 @@ function eqFormNuevo() {
     '<div class="full"><label>Dirección (de su credencial)</label><input class="txt" id="f-dir" autocomplete="off"></div>' +
     '<div><label>Sección de su credencial</label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
     '<div><label>Teléfono (10 dígitos)</label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
-    '<div><label>Función</label><select id="f-rol"><option value="PROMOTOR">Promotor</option><option value="COORDINADOR">Coordinador Seccional</option></select></div>' +
+    '<div><label>Función</label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
     '<div><label>Sección donde trabaja</label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre.split(' ')[0]) : '') + '</option>').join('') + '</select></div></div>' +
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Dar de alta</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }

@@ -251,7 +251,7 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest && ev.target.closest('#v-est button[data-a]'); if (!b) return;
   const a = b.dataset.a, id = b.dataset.id; let motivo = '';
   if (a === 'mi_baja') { motivo = (prompt('Motivo de la baja de ' + (b.dataset.n || '') + ':') || '').trim(); if (!motivo) return; }
-  b.disabled = true;
+  b.disabled = true; msg('m-est', 'Procesando… puede tardar unos segundos.', 'warn');
   try { pintarEstructura(await api(a, { id, motivo })); msg('m-est', a === 'mi_aprobar' ? 'Aprobado.' : a === 'mi_rechazar' ? 'Rechazado.' : 'Dado de baja.', 'ok'); }
   catch (e) { msg('m-est', e.message, 'bad'); b.disabled = false; }
 });

@@ -177,7 +177,7 @@ function abrirRegistro(modo) {
 $('r-casa-b').onclick = () => {
   if (!window.Casa) return;
   Casa.abrir({ caja: $('r-casa-caja'), mun: S.mun, urlIne: '../panel/ine/', secs: S.secs && S.secs.length ? S.secs : null, dom: $('r-dir').value.trim().toUpperCase(), punto: S.casa,
-    alElegir: r => { S.casa = r; $('r-casa-b').textContent = '✔ Casa marcada · sección ' + r.sec + ' (tocar para cambiar)'; } });
+    alElegir: r => { S.casa = r; $('r-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (tocar para cambiar)'; } });
 };
 const secClaveActual = () => String(S.reg && S.reg.modo === 'alta' ? (S.misSecs[0] || '') : S.secClave);
 function avisoSec() {

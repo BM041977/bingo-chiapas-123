@@ -33,6 +33,8 @@
     return CARTAS[k];
   }
 
+  const enChiapas = ll => ll.lat >= 14.4 && ll.lat <= 18 && ll.lng >= -94.3 && ll.lng <= -90.3;
+
   /** Sección donde cae el punto; vacío si cae fuera del municipio (o fuera de las secciones permitidas). */
   function seccionDe(c, secs, ll) {
     const xy = aXY(ll.lat, ll.lng), ok = secs && secs.length ? new Set(secs.map(x => String(+x))) : null;
@@ -121,9 +123,10 @@
       M.mapa.setView(centro.ll, centro.z, { animate: false }); M.mapa.invalidateSize(); redibujar();
       if (soloVer) { dicho(op.titulo || 'Aquí vive esta persona.'); return { cerrar }; }
       const puesto = () => {
-        const ll = M.pin.getLatLng(), sec = seccionDe(M.c, op.secs, ll);
-        bU.disabled = !sec;
-        if (!sec) dicho('Este punto está fuera de ' + String(op.mun).replace(/_/g, ' ') + '. No se puede usar.', true);
+        const ll = M.pin.getLatLng(), sec = seccionDe(M.c, null, ll);   // la casa puede estar en cualquier sección, aun fuera del municipio: solo debe caer en Chiapas
+        bU.disabled = !enChiapas(ll);
+        if (!enChiapas(ll)) dicho('Este punto no está en Chiapas. Muévelo a donde vive.', true);
+        else if (!sec) dicho('Este punto está fuera de las secciones de ' + String(op.mun).replace(/_/g, ' ') + ' (el mapa no tiene calles aquí). Si ahí vive, pulsa «Usar este punto».');
         else dicho('Este punto está en la sección ' + sec + '. Si es la casa, pulsa «Usar este punto».');
       };
       M.pin.on('dragend', puesto);
@@ -131,7 +134,7 @@
       dicho('Toca la casa en el mapa (o arrastra el pin).');
       if (op.punto) puesto();
       bU.onclick = () => {
-        const ll = M.pin.getLatLng(), sec = seccionDe(M.c, op.secs, ll); if (!sec) return;
+        const ll = M.pin.getLatLng(), sec = seccionDe(M.c, null, ll); if (!enChiapas(ll)) return;
         const r = { lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6), sec };
         cerrar(); if (op.alElegir) op.alElegir(r);
       };

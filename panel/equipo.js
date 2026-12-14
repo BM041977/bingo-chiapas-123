@@ -434,8 +434,8 @@ function eqEnlazar() {
     $('f-dir').addEventListener('blur', eqRevisarDireccion);
     $('f-no').onclick = () => { EQ.nuevo = false; EQ.casa = null; eqPintar(); };
     $('f-casa-b').onclick = () => Casa.abrir({ caja: $('f-casa-caja'), mun: EQ.mun, urlIne: 'ine/', secs: EQ.d.secciones.map(z => z.seccion), dom: $('f-dir').value, punto: EQ.casa,
-      alElegir: r => { EQ.casa = r; $('f-casa-b').textContent = '✔ Casa marcada · sección ' + r.sec + ' (cambiar)'; } });
-    if (EQ.casa) $('f-casa-b').textContent = '✔ Casa marcada · sección ' + EQ.casa.sec + ' (cambiar)';
+      alElegir: r => { EQ.casa = r; $('f-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (cambiar)'; } });
+    if (EQ.casa) $('f-casa-b').textContent = '✔ Casa marcada' + (EQ.casa.sec ? ' · sección ' + EQ.casa.sec : '') + ' (cambiar)';
     $('f-ok').onclick = async () => {
       $('f-ok').disabled = true; aviso($('f-msg'), 'Guardando…', 'warn');
       try {

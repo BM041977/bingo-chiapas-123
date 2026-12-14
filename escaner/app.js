@@ -346,7 +346,8 @@ function analizar(txt) {
   const lineas = txt.split(/\n+/).map(l => l.replace(/[|_~«»"“”{}\[\]>]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const U = lineas.map(l => l.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
   const conector = /^(DE|LA|DEL|LAS|LOS|Y|MC|VDA|VON|SAN)$/;
-  const palabras = (l) => l.toUpperCase().replace(/[^A-ZÑÁÉÍÓÚÜ ]/g, ' ').split(/\s+/)
+  const encabezado = /ESTADOS UNIDOS MEXICANOS|INSTITUTO (FEDERAL|NACIONAL) ELECTORAL|REGISTRO FEDERAL DE ELECTORES|CREDENCIAL PARA VOTAR|\b(MEXICANOS|UNIDOS|ESTADOS|INSTITUTO|ELECTORAL|ELECTORES|CREDENCIAL|VOTAR|FEDERAL|REGISTRO|NACIONAL|DOMICILIO|EDAD|FOLIO)\b/g;
+  const palabras = (l) => l.toUpperCase().replace(encabezado, ' ').replace(/[^A-ZÑÁÉÍÓÚÜ ]/g, ' ').split(/\s+/)
     .filter(w => w && (w.length > 2 || conector.test(w)) && !/^SEXO/.test(w) && !/^NOMBRE/.test(w));
 
   // Nombre: primero el renglón de lectura mecánica del reverso (MAZA<LEON<<BALDEMAR<<<)

@@ -374,11 +374,13 @@ function analizar(txt) {
   }
   // Sección: el número que pertenezca al municipio
   const todo = U.join(' ');
-  let seccion = (todo.match(/SECCI[O0]N\s*[:.]?\s*(\d{4})/) || [])[1] || '';
-  if (!seccion || !S.secs.includes(String(+seccion))) {
+  const hayLista = S.secs && S.secs.length;   // en «Registrarme» aún no hay lista de secciones del municipio
+  let seccion = (todo.match(/SECC\w{0,3}N?\s*[:.]?\s*(\d{3,4})/) || [])[1] || '';
+  if (hayLista && (!seccion || !S.secs.includes(String(+seccion)))) {
     const cand = [...new Set((todo.match(/\b\d{3,4}\b/g) || []).map(n => String(+n)))].filter(n => S.secs.includes(n));
     seccion = cand.length === 1 ? cand[0] : (seccion ? String(+seccion) : '');
-  } else seccion = String(+seccion);
+  } else if (seccion) seccion = String(+seccion);
+  if (!seccion && S.secClave && new RegExp('\\b' + String(+S.secClave).padStart(4, '0') + '\\b').test(todo)) seccion = String(+S.secClave);   // el número de la sección de la clave aparece en la credencial
   return { nombre: nombre.toUpperCase(), domicilio: domicilio.toUpperCase(), seccion };
 }
 

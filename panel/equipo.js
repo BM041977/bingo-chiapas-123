@@ -233,7 +233,7 @@ function eqFormulario(p) {
 
 function eqFormNuevo() {
   const d = EQ.d;
-  return '<div class="card" id="eq-form"><h2>Agregar persona</h2><div class="msg warn" style="margin:8px 0"><b>Cómo se llena.</b> Si la persona tiene su credencial para votar, toma o sube su foto: se llenan nombre, dirección y sección. Revisa y corrige lo que no se haya leído bien; lo que no se lea, escríbelo a mano y no inventes datos.<br>Sin credencial es solo la excepción: escribe los datos a mano.<br>Al dar de alta <b>queda activa al momento</b>. Entra a la App con la clave de su sección: elige su nombre y pone los últimos 4 dígitos de su teléfono. No tiene clave personal.</div>' +
+  return '<div class="card" id="eq-form"><h2>Agregar persona</h2><div class="msg warn" style="margin:8px 0"><b>Cómo se llena.</b> Con credencial: toma o sube la foto y revisa lo que se leyó. Sin credencial: escribe los datos a mano. Queda activa al momento; entra a la App con la clave de su sección y los últimos 4 dígitos de su teléfono.</div>' +
     '<div style="margin:10px 0"><label class="btn sec sm" for="f-foto" style="display:inline-block;cursor:pointer">📷 Foto de la credencial</label><input type="file" id="f-foto" accept="image/*" style="display:none"><div id="f-foto-msg"></div></div>' +
     '<div class="campos"><div class="full"><label>Nombre completo <span class="sub">(primero apellidos, luego nombre)</span></label><input class="txt" id="f-nombre" autocomplete="off"></div>' +
     '<div class="full"><label>Dirección <span class="sub">(calle y número, colonia o barrio; la calle con letra como en la credencial: 5A SUR PONIENTE 70; si escribes 5 SUR, el sistema la corrige)</span></label><input class="txt" id="f-dir" autocomplete="off"><div id="f-dir-msg"></div></div>' +

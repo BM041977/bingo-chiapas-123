@@ -713,6 +713,36 @@ async function enviarCola() {
 }
 setInterval(enviarCola, 60000);
 
+// ---------- Escanear el QR de la sección desde la App (cámara dentro de la App)
+let qrFlujo = null;
+function qrCerrar() { if (qrFlujo) { qrFlujo.stop = true; try { qrFlujo.stream.getTracks().forEach(t => t.stop()); } catch (e) {} qrFlujo = null; } $('qr-vid').srcObject = null; $('qr-ov').classList.add('hide'); }
+$('qr-x').onclick = qrCerrar;
+$('b-qr').onclick = async () => {
+  if (!('BarcodeDetector' in window)) return msg('m-acceso', 'Este teléfono no puede leer el QR dentro de la app. Usa la cámara normal del teléfono y apunta al QR.', 'warn');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch (e) { return msg('m-acceso', 'No pude abrir la cámara. Permite el permiso de cámara de la app y vuelve a intentar.', 'bad'); }
+  msg('m-acceso', '');
+  const det = new BarcodeDetector({ formats: ['qr_code'] }), vid = $('qr-vid');
+  qrFlujo = { stream, stop: false }; const flujo = qrFlujo;
+  vid.srcObject = stream; $('qr-t').textContent = 'Apunta la cámara al QR de tu sección.'; $('qr-ov').classList.remove('hide');
+  vid.play().catch(() => {});
+  while (!flujo.stop) {
+    try {
+      const r = await det.detect(vid);
+      for (const x of r) {
+        let m = '', k = '';
+        try { const u = new URL(x.rawValue); m = (u.searchParams.get('m') || '').trim().replace(/ /g, '_'); k = (u.searchParams.get('k') || '').trim().toUpperCase(); } catch (e) {}
+        if (MUNICIPIOS.includes(m) && /^[A-Z0-9]{6}$/.test(k)) {
+          qrCerrar(); S.mun = m; LS.set('mun', m); $('sel-mun').value = m; $('cod').value = k; return entrarSeccion(k);
+        }
+        $('qr-t').textContent = 'Ese QR no es de una sección de Escáner Bingo. Prueba con el QR de tu hoja.';
+      }
+    } catch (e) {}
+    await new Promise(ok => setTimeout(ok, 250));
+  }
+};
+
 // ---------- Arranque
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

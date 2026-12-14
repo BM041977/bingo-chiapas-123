@@ -65,8 +65,17 @@
 <main>
 
   <!-- 1. Acceso -->
+  <div id="qr-ov" class="hide" style="position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column">
+    <video id="qr-vid" playsinline muted autoplay style="flex:1;width:100%;object-fit:cover;min-height:0"></video>
+    <div style="padding:14px;background:#fff">
+      <p id="qr-t" style="margin:0 0 8px;text-align:center;font-size:16px">Apunta la cámara al QR de tu sección.</p>
+      <button class="btn ghost" id="qr-x" style="margin-top:0">Cancelar</button>
+    </div>
+  </div>
   <section id="v-acceso" class="card">
     <h2>Acceso</h2>
+    <button class="btn gold" id="b-qr" style="margin-top:0">Escanear QR de mi sección</button>
+    <p style="margin:10px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
     <label for="sel-mun">Municipio</label>
     <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
     <label for="cod">Clave de tu sección</label>
@@ -200,6 +209,6 @@
 <script src="config.js?v=5"></script>
 <script src="municipios.js?v=5"></script>
 <script src="../panel/puntos.js?v=5"></script>
-<script src="app.js?v=40"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

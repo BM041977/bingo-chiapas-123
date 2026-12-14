@@ -35,6 +35,8 @@
   .hide { display:none !important; }
   #v-login { max-width:380px; margin:40px auto 0; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpis.eq5 { grid-template-columns:repeat(5,1fr); }
+  @media (max-width:760px) { .kpis.eq5 { grid-template-columns:repeat(2,1fr); } }
   .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
   .kpi .n { font-size:28px; font-weight:700; color:var(--navy); line-height:1.1; }
   .kpi.sim { border-color:var(--gold); background:#fffaf0; }
@@ -151,7 +153,7 @@
 <script src="reporte.js?v=3"></script>
 <script src="diamapa.js"></script>
 <script src="qr.min.js"></script>
-<script src="equipo.js?v=16"></script>
+<script src="equipo.js?v=17"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);

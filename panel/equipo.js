@@ -49,19 +49,18 @@ function eqPintar() {
   if (EQ.claveSec) { const s = d.secciones.find(x => x.seccion === EQ.claveSec.seccion); EQ.claveSec = s ? { seccion: s.seccion, clave: s.clave } : null; }
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
-    '<div class="kpis" style="margin:12px 0 8px">' +
+    '<div class="kpis eq5" style="margin:12px 0 8px">' +
     kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
     kpiV('k-pp', pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
     kpiV('k-nec', pp ? eqNum(nec) : '—', 'Promotores necesarios') +
     kpi(eqNum(act.length), 'Personas activas') +
-    kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado: suma de lo que piden las secciones' : ''))) +
-    kpiV('k-lib', pp ? eqNum(Math.max(0, (d.maximo || eqSumaPiden(d)) - act.filter(p => p.rol !== 'COORDINADOR').length)) : '—', 'Registros libres del municipio' + (pp ? ' · ' + act.filter(p => p.rol !== 'COORDINADOR').length + ' de ' + eqNum(d.maximo || eqSumaPiden(d)) + ' ocupados' : '')) +
-    kpiV('k-rep', eqNum(d.limiteRepartido || 0), 'Registros asignados a las secciones') + '</div>' +
+    kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado' : ''))) +
+    '</div>' +
     '<div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
     '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor (de 10 a 50)</label><div class="nota" style="font-size:12px;color:#5b6477;margin:0 0 4px">Solo para calcular cuántos promotores necesitas. No limita el registro de promovidos.</div><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' +
     '<div id="eq-ajuste-msg"></div>' +
-    (ROL === 'admin' ? '<div style="margin-top:10px;max-width:420px"><label for="eq-max">Total de promotores del municipio <span class="sub">(solo tú; vacío = suma de lo que piden las secciones, ' + (pp ? eqNum(eqSumaPiden(d)) : '—') + ')</span></label><div class="fila"><input class="txt" id="eq-max" inputmode="numeric" value="' + eqCaja(d.maximo) + '"><button class="btn sec sm" id="eq-max-g">Guardar</button><button class="btn sec sm" id="eq-max-c" style="display:none">Cancelar</button></div></div><div id="eq-prev"></div>' : '');
+    '';
   const rep = d.sumaMetasSecciones, falta = Math.max(0, d.metaMunicipio - rep);
   h += '<p class="nota">Metas repartidas entre las secciones: <b>' + eqNum(rep) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir ' + eqNum(falta) : '') + '. ' +
     (pp ? 'Faltan <b>' + eqNum(Math.max(0, nec - act.length)) + '</b> promotores para llegar a los ' + eqNum(nec) + ' que hacen falta.' : '') + '</p></div>';
@@ -181,9 +180,7 @@ function eqSimularKpis() {
   const suma = (pp) => pp ? d.secciones.reduce((t, s) => t + (s.meta ? Math.ceil(s.meta / pp) : 0), 0) : 0;
   const nuevo = {
     'k-meta': M, 'k-pp': P || 0, 'k-nec': P ? Math.ceil(M / P) : 0,
-    'k-tot': N || (d.maximo ? d.maximo : suma(P)),
-    'k-rep': N && suma(P) ? N : (d.limiteRepartido || 0),
-    'k-lib': Math.max(0, (N || (d.maximo ? d.maximo : suma(P))) - d.promotores.filter(p => p.estado === 'ACTIVO' && p.rol !== 'COORDINADOR').length)
+    'k-tot': N || (d.maximo ? d.maximo : suma(P))
   };
   Object.keys(nuevo).forEach(id => {
     const k = document.getElementById(id); if (!k) return;
@@ -192,7 +189,7 @@ function eqSimularKpis() {
     k.classList.toggle('sim', cambia);
     let z = k.querySelector('.ant'); if (!z) { z = document.createElement('div'); z.className = 'ant'; k.appendChild(z); }
     const x = nuevo[id] - antes;
-    z.textContent = !cambia ? '' : id === 'k-rep' ? 'Hoy: ' + eqNum(antes) + ' · se llena con «Guardar total y aplicar este reparto»' : 'Antes: ' + eqNum(antes) + ' (' + (x > 0 ? '+' : '−') + eqNum(Math.abs(x)) + ')';
+    z.textContent = !cambia ? '' : 'Antes: ' + eqNum(antes) + ' (' + (x > 0 ? '+' : '−') + eqNum(Math.abs(x)) + ')';
   });
 }
 

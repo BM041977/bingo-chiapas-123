@@ -35,7 +35,7 @@ window.addEventListener('offline', red);
 
 // ---------- 1. Acceso
 const q = new URLSearchParams(location.search);
-if (q.get('m')) LS.set('mun', q.get('m'));
+if (q.get('m')) LS.set('mun', q.get('m').trim().replace(/ /g, '_'));
 S.mun = LS.get('mun', '');
 $('sel-mun').innerHTML += MUNICIPIOS.map(m => '<option value="' + m + '">' + m.replace(/_/g, ' ') + '</option>').join('');
 $('sel-mun').value = MUNICIPIOS.includes(S.mun) ? S.mun : '';

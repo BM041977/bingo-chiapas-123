@@ -287,7 +287,7 @@ function eqEnlazar() {
     $('k-ocultar').onclick = () => { EQ.claveSec = null; eqPintar(); };
     $('k-qr').onclick = () => {
       const c = EQ.claveSec, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
-      const link = base + '?m=' + encodeURIComponent(EQ.mun) + '&k=' + encodeURIComponent(c.clave);
+      const link = base + '?m=' + encodeURIComponent(String(EQ.mun).replace(/ /g, '_')) + '&k=' + encodeURIComponent(c.clave);
       let svg; try { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); svg = qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true }); } catch (x) { return aviso($('k-msg'), 'No pude armar el QR.', 'bad'); }
       const w = window.open('', '_blank'); if (!w) return aviso($('k-msg'), 'El navegador bloqueó la ventana. Permítela y vuelve a pulsar.', 'bad');
       const mun = esc(EQ.d.municipio);

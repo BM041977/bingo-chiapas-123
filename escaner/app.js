@@ -237,7 +237,7 @@ async function abrirEstructura() {
 }
 function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
-  $('e-n').textContent = 'Promotores: ' + r.equipo + (r.limite ? ' de ' + r.limite + ' · registros libres: ' + Math.max(0, r.limite - r.equipo) : '');
+  $('e-n').textContent = 'Promotores: ' + r.equipo + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (r.equipo < r.necesarios ? ' · faltan ' + (r.necesarios - r.equipo) : '') : '');
   const tel = (t) => t ? ' · ' + lindo(t) : '';
   $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
     '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +

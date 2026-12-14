@@ -717,5 +717,9 @@ setInterval(enviarCola, 60000);
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 { const ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
-  if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
+  const kQR = (q.get('k') || '').trim().toUpperCase();   // viene del QR de la sección: entra directo a «Soy» de esa sección
+  if (kQR && /^[A-Z0-9]{6}$/.test(kQR) && MUNICIPIOS.includes(S.mun)) {
+    history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
+    $('cod').value = kQR; entrarSeccion(kQR); }
+  else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && $('cod').value && ($('op').value || (ini && ini.yo))) entrar(true); }   // reabre solo si ya entró antes

@@ -200,7 +200,7 @@ function eqTablaSec(d, pp) {
   let h = '';
   if (EQ.claveSec) h += '<div class="card" style="border-color:var(--gold)"><h2>Clave de la sección ' + esc(EQ.claveSec.seccion) + '</h2><p class="sub">Dásela al coordinador seccional de la sección (en persona o por WhatsApp). Él se la da a sus promotores. Si la cambias, todos los de esa sección deben usar la nueva.</p>' +
     '<p style="font-size:30px;margin:8px 0"><code class="cl" style="font-size:30px;letter-spacing:4px">' + esc(EQ.claveSec.clave) + '</code></p>' +
-    '<div class="fila"><button class="btn sm" id="k-copiar">Copiar mensaje para WhatsApp</button><button class="btn sec sm" id="k-cambiar">Cambiar clave</button><button class="btn sec sm" id="k-ocultar">Ocultar</button></div><div id="k-msg"></div></div>';
+    '<div class="fila"><button class="btn sm" id="k-copiar">Copiar mensaje para WhatsApp</button><button class="btn sec sm" id="k-qr">Imprimir QR</button><button class="btn sec sm" id="k-cambiar">Cambiar clave</button><button class="btn sec sm" id="k-ocultar">Ocultar</button></div><div id="k-msg"></div></div>';
   h += '<div class="card tabla"><p class="sub" style="margin:0 0 8px">La meta de cada sección la comparten todos sus promotores. Registros permitidos es cuántos promotores puede registrar la sección; «registros libres» es los que todavía le faltan (0 o vacío = sin tope); el coordinador no cuenta. Escribe el número y pulsa Guardar.</p><div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th class="num">Capturados</th><th class="num">Meta</th><th class="num">Necesarios</th><th class="num">Registros permitidos</th><th>Clave</th></tr>';
   d.secciones.forEach(s => {
     const nec = pp && s.meta ? Math.ceil(s.meta / pp) : 0, n = s.promotores.length;
@@ -285,6 +285,20 @@ function eqEnlazar() {
   $$('button[data-vk]').forEach(b => b.onclick = () => { const s = EQ.d.secciones.find(x => x.seccion === b.dataset.vk); EQ.claveSec = { seccion: s.seccion, clave: s.clave }; eqPintar(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   if ($('k-ocultar')) {
     $('k-ocultar').onclick = () => { EQ.claveSec = null; eqPintar(); };
+    $('k-qr').onclick = () => {
+      const c = EQ.claveSec, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
+      const link = base + '?m=' + encodeURIComponent(EQ.mun) + '&k=' + encodeURIComponent(c.clave);
+      let svg; try { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); svg = qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true }); } catch (x) { return aviso($('k-msg'), 'No pude armar el QR.', 'bad'); }
+      const w = window.open('', '_blank'); if (!w) return aviso($('k-msg'), 'El navegador bloqueó la ventana. Permítela y vuelve a pulsar.', 'bad');
+      const mun = esc(EQ.d.municipio);
+      w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>QR · ' + mun + ' · Sección ' + esc(c.seccion) + '</title><style>@page{margin:14mm}body{font-family:Arial,Helvetica,sans-serif;text-align:center;color:#111;margin:0}h1{font-size:34px;margin:18px 0 4px}h2{font-size:26px;margin:0 0 14px;font-weight:600}.qr{width:420px;max-width:80%;margin:10px auto}.qr svg{width:100%;height:auto}p{font-size:18px;margin:10px 30px}.s{font-size:14px;color:#444}.cl{font-size:26px;letter-spacing:4px;font-family:monospace;font-weight:700}.b{margin-top:22px;font-size:13px;color:#555}</style></head><body>' +
+        '<h1>Escáner Bingo</h1><h2>' + mun + ' · Sección ' + esc(c.seccion) + '</h2><div class="qr">' + svg + '</div>' +
+        '<p><b>Abre la cámara del teléfono y apunta a este código.</b><br>Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.</p>' +
+        '<p class="s">Si no puedes escanear, entra a Escáner Bingo, elige el municipio y escribe la clave de la sección:<br><span class="cl">' + esc(c.clave) + '</span></p>' +
+        '<p class="s"><b>Este código es solo para la estructura de la sección. No lo compartas fuera de ella.</b></p><div class="b">Baldemar Maza León · Consultoría &amp; Inteligencia Electoral</div>' +
+        '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+      w.document.close();
+    };
     $('k-cambiar').onclick = async () => { const s = EQ.claveSec.seccion; if (!confirm('¿Cambiar la clave de la sección ' + s + '?\n\nLa anterior deja de servir al momento y todos los de la sección deben usar la nueva.')) return;
       await eqHacer('equipo_clave_seccion', { seccion: s }, 'Clave de la sección ' + s + ' cambiada.', 'k-msg'); };
     $('k-copiar').onclick = async () => {

@@ -39,8 +39,8 @@ if (q.get('m')) LS.set('mun', q.get('m').trim().replace(/ /g, '_'));
 S.mun = LS.get('mun', '');
 $('sel-mun').innerHTML += MUNICIPIOS.map(m => '<option value="' + m + '">' + m.replace(/_/g, ' ') + '</option>').join('');
 $('sel-mun').value = MUNICIPIOS.includes(S.mun) ? S.mun : '';
-$('sel-mun').onchange = () => { S.mun = $('sel-mun').value; $('cod').value = LS.get('cod_' + S.mun, ''); msg('m-acceso', ''); };
-$('cod').value = LS.get('cod_' + S.mun, '');
+$('sel-mun').onchange = () => { S.mun = $('sel-mun').value; $('cod').value = ''; msg('m-acceso', ''); };
+$('cod').value = '';   // la clave guardada no se muestra en la pantalla de acceso
 $('op').value = LS.get('op', '');
 if (LS.get('pedir_nombre_' + S.mun, false)) $('z-op').classList.remove('hide');   // solo quien entra con el código del municipio escribe su nombre
 
@@ -752,4 +752,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
     $('cod').value = kQR; entrarSeccion(kQR); }
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
-  else if (S.mun && $('cod').value && ($('op').value || (ini && ini.yo))) entrar(true); }   // reabre solo si ya entró antes
+  else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
+  else { $('cod').value = ''; $('sel-mun').value = ''; } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes

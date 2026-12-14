@@ -114,8 +114,8 @@ function eqTablaProm(L, bajas) {
     h += '<tr><td><b>' + esc(p.nombre) + '</b><div class="sub">' + esc(eqRolTxt(p.rol)) + ' · ' + esc(p.telefono || 'sin teléfono') +
       (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + eqCasaLink(p) + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
       '</td><td class="num">' + eqNum(p.capturados) + (p.fuera ? '<div class="sub">' + eqNum(p.fuera) + ' fuera de su sección</div>' : '') + '</td><td class="sub">' + (p.ultima ? esc(p.ultima) : '—') + '</td><td style="white-space:nowrap">' +
-      (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk mal" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
-    if (EQ.editando === p.id && !bajas && !nuevo) h += '<tr><td colspan="5" style="background:#fafbfd">' + eqFormulario(p) + '</td></tr>';
+      (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button> <button class="lnk mal" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
+    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="5" style="background:#fafbfd">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
     h += eqCasaFila(p, 5);
   });
   return h + '</table></div>';
@@ -229,6 +229,17 @@ function eqFormulario(p) {
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">' + (nuevo ? 'Dar de alta' : 'Guardar cambios') + '</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div>';
   if (!nuevo) h += '<div class="fila" style="margin-top:10px;gap:14px"><button class="lnk" id="f-clave">Clave nueva</button><button class="lnk mal" id="f-baja">Dar de baja</button></div>';
   return h + '</div>';
+}
+
+/** Editar a una persona del modelo nuevo: dirección, sección de credencial, teléfono y casa. El nombre no se cambia aquí. */
+function eqFormEditar(p) {
+  const v = (x) => esc(x || '');
+  return '<div id="eq-form"><div class="campos"><div class="full"><label>Nombre completo</label><input class="txt" id="f-nombre" value="' + v(p.nombre) + '" disabled></div>' +
+    '<div class="full"><label>Dirección</label><input class="txt" id="f-dir" autocomplete="off" value="' + v(p.direccion) + '"></div>' +
+    '<div class="full"><button type="button" class="btn sec sm" id="f-casa-b" style="margin:0">📍 Marcar la casa en el mapa</button> <span class="sub">Solo lo ven el candidato y tú.</span><div id="f-casa-caja"></div></div>' +
+    '<div><label>Sección de su credencial</label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4" value="' + v(p.seccionCred) + '"></div>' +
+    '<div><label>Teléfono <span class="sub">(10 dígitos)</span></label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10" value="' + v(p.telefono) + '"></div></div>' +
+    '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Guardar cambios</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }
 
 function eqFormNuevo() {
@@ -360,7 +371,8 @@ function eqEnlazar() {
   $$('#eq-vistas button').forEach(b => b.onclick = () => { EQ.vista = b.dataset.v; EQ.editando = ''; eqPintar(); });
   $$('button[data-casa]').forEach(b => b.onclick = () => { EQ.verCasa = EQ.verCasa === b.dataset.casa ? '' : b.dataset.casa; eqPintar(); });
   if (EQ.verCasa && $('eq-casa-ver')) { const p = EQ.d.promotores.find(x => x.id === EQ.verCasa); if (p && p.lat) Casa.ver({ caja: $('eq-casa-ver'), mun: EQ.mun, urlIne: 'ine/', punto: { lat: +p.lat, lng: +p.lng }, titulo: 'Casa de ' + p.nombre + '.', alCerrar: () => { EQ.verCasa = ''; eqPintar(); } }); }
-  $$('button[data-ed]').forEach(b => b.onclick = () => { EQ.editando = EQ.editando === b.dataset.ed ? '' : b.dataset.ed; EQ.nuevo = false; eqPintar(); });
+  $$('button[data-ed]').forEach(b => b.onclick = () => { EQ.editando = EQ.editando === b.dataset.ed ? '' : b.dataset.ed; EQ.nuevo = false;
+    const pe = EQ.d.promotores.find(x => x.id === EQ.editando); EQ.casa = pe && pe.lat && pe.lng ? { lat: +pe.lat, lng: +pe.lng, sec: '' } : null; eqPintar(); });
   $$('button[data-re]').forEach(b => b.onclick = async () => { const p = EQ.d.promotores.find(x => x.id === b.dataset.re); if (!confirm('¿Reactivar a ' + p.nombre + '? ' + (p.rol ? 'Vuelve a entrar con la clave de su sección.' : 'Se le da una clave nueva.'))) return;
     const r = await eqHacer('equipo_reactivar', { id: p.id }, 'Reactivado.'); if (r && r.clave) { EQ.clave = { nombre: p.nombre, clave: r.clave }; EQ.vista = 'act'; eqPintar(); } });
   $$('button[data-bj]').forEach(b => b.onclick = async () => { const p = EQ.d.promotores.find(x => x.id === b.dataset.bj);
@@ -403,7 +415,21 @@ function eqEnlazar() {
     };
   }
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });
-  if ($('eq-form') && EQ.nuevo) {
+  const peN = EQ.editando && EQ.d.promotores.find(x => x.id === EQ.editando && x.rol);
+  if ($('eq-form') && peN) {
+    const marca = () => { $('f-casa-b').textContent = EQ.casa ? '✔ Casa marcada' + (EQ.casa.sec ? ' · sección ' + EQ.casa.sec : '') + ' (cambiar)' : '📍 Marcar la casa en el mapa'; };
+    marca();
+    $('f-no').onclick = () => { EQ.editando = ''; EQ.casa = null; eqPintar(); };
+    $('f-casa-b').onclick = () => Casa.abrir({ caja: $('f-casa-caja'), mun: EQ.mun, urlIne: 'ine/', secs: EQ.d.secciones.map(z => z.seccion), dom: $('f-dir').value, punto: EQ.casa,
+      alElegir: r => { EQ.casa = r; marca(); } });
+    $('f-ok').onclick = async () => {
+      $('f-ok').disabled = true; aviso($('f-msg'), 'Guardando…', 'warn');
+      try {
+        const r = await eqApi('equipo_editar', { id: peN.id, promotor: { direccion: $('f-dir').value, seccionCred: $('f-cred').value, telefono: $('f-tel').value, lat: EQ.casa ? EQ.casa.lat : '', lng: EQ.casa ? EQ.casa.lng : '' } });
+        EQ.editando = ''; EQ.casa = null; await eqCargar(r && r.sinCambios ? 'No había cambios.' : 'Cambios guardados.');
+      } catch (e) { aviso($('f-msg'), e.message, 'bad'); $('f-ok').disabled = false; }
+    };
+  } else if ($('eq-form') && EQ.nuevo) {
     $('f-foto').onchange = eqLeerFoto;
     $('f-dir').addEventListener('blur', eqRevisarDireccion);
     $('f-no').onclick = () => { EQ.nuevo = false; EQ.casa = null; eqPintar(); };

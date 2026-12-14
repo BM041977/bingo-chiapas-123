@@ -192,8 +192,9 @@ $('reg-f1').onchange = $('reg-f2').onchange = (ev) => {
 async function leerRegistro(img) {
   $('reg-lect').classList.remove('hide'); $('reg-pg').style.width = '20%'; $('reg-ocr').textContent = 'Leyendo la credencial…';
   const c = lienzo(img, 0, 2000); let texto = '';
-  if (S.reg.modo === 'alta' && enLinea()) {   // con sesión se usa el lector de Google; sin sesión, solo el del teléfono
-    try { texto = (await api('leer', { b64: c.toDataURL('image/jpeg', .9).split(',')[1] })).texto || ''; } catch (e) { texto = ''; }
+  if (enLinea() && (S.reg.modo === 'alta' || S.claveSec)) {   // lector de Google: con sesión («alta») o con la clave de la sección («Registrarme»); si falla, el del teléfono
+    const b64 = c.toDataURL('image/jpeg', .9).split(',')[1];
+    try { texto = (await (S.reg.modo === 'alta' ? api('leer', { b64 }) : api('seccion_leer', { claveSeccion: S.claveSec, b64 }))).texto || ''; } catch (e) { texto = ''; }
   }
   if (texto.replace(/\s/g, '').length < 30) { $('reg-ocr').textContent = 'Leyendo con el lector del teléfono…'; texto = await ocrTelefono(c); }
   $('reg-pg').style.width = '100%';

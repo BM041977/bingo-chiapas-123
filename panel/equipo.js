@@ -241,7 +241,7 @@ function eqFormNuevo() {
     '<div><label>Sección de su credencial <span class="sub">(4 dígitos, en el frente de la credencial; si la dejas vacía, el sistema la busca por la dirección cuando sale una sola)</span></label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
     '<div><label>Teléfono <span class="sub">(10 dígitos, sin espacios; con sus últimos 4 entra a la App)</span></label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
     '<div><label>Función <span class="sub">(Coordinador Seccional o Promotor)</span></label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
-    '<div><label>Sección donde trabaja <span class="sub">(la que va a atender; puede ser distinta a la de su credencial)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre.split(' ')[0]) : '') + '</option>').join('') + '</select></div></div>' +
+    '<div><label>Sección donde trabaja <span class="sub">(la que va a atender; puede ser distinta a la de su credencial)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre) : '') + '</option>').join('') + '</select></div></div>' +
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Dar de alta</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }
 

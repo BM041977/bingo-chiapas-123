@@ -347,8 +347,9 @@ function analizar(txt) {
   const U = lineas.map(l => l.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
   const conector = /^(DE|LA|DEL|LAS|LOS|Y|MC|VDA|VON|SAN)$/;
   const encabezado = /ESTADOS UNIDOS MEXICANOS|INSTITUTO (FEDERAL|NACIONAL) ELECTORAL|REGISTRO FEDERAL DE ELECTORES|CREDENCIAL PARA VOTAR|\b(MEXICANOS|UNIDOS|ESTADOS|INSTITUTO|ELECTORAL|ELECTORES|CREDENCIAL|VOTAR|FEDERAL|REGISTRO|NACIONAL|DOMICILIO|EDAD|FOLIO)\b/g;
+  const cabeza = ['MEXICANOS', 'UNIDOS', 'ESTADOS', 'INSTITUTO', 'ELECTORAL', 'ELECTORES', 'CREDENCIAL', 'FEDERAL', 'REGISTRO', 'NACIONAL', 'DOMICILIO'];
   const palabras = (l) => l.toUpperCase().replace(encabezado, ' ').replace(/[^A-ZÑÁÉÍÓÚÜ ]/g, ' ').split(/\s+/)
-    .filter(w => w && (w.length > 2 || conector.test(w)) && !/^SEXO/.test(w) && !/^NOMBRE/.test(w));
+    .filter(w => w && (w.length > 2 || conector.test(w)) && !/^SEXO/.test(w) && !/^NOMBRE/.test(w) && !(w.length >= 5 && cabeza.some(h => h.startsWith(w))));   // también el encabezado cortado («MEXIC»)
 
   // Nombre: primero el renglón de lectura mecánica del reverso (MAZA<LEON<<BALDEMAR<<<)
   let nombre = '';

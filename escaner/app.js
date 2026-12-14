@@ -765,3 +765,50 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
   else { $('cod').value = ''; $('sel-mun').value = ''; } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
+
+
+// ---------- Botón Atrás del teléfono y botón «Salir»
+// Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
+(function () {
+  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est'];
+  const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
+  const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
+  const ov = document.createElement('div');
+  ov.className = 'hide';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0"><h2 style="margin-top:0">¿Qué quieres hacer?</h2>' +
+    '<button class="btn" id="sa-cerrar">Cerrar sesión</button>' +
+    '<button class="btn ghost" id="sa-salir">Salir sin cerrar sesión</button>' +
+    '<button class="btn ghost" id="sa-quedar">Quedarme</button></div>';
+  document.body.appendChild(ov);
+  const abierto = () => !ov.classList.contains('hide');
+  const cerrarDialogo = () => ov.classList.add('hide');
+  const preguntar = () => ov.classList.remove('hide');
+  $('sa-quedar').onclick = cerrarDialogo;
+  $('sa-cerrar').onclick = () => { cerrarDialogo(); $('b-salir').onclick(); };
+  $('sa-salir').onclick = () => { cerrarDialogo(); history.go(-2); };   // sale de la App; la sesión queda guardada
+
+  // Botón «Salir» arriba, junto a «En línea», cuando ya se entró
+  const bs = document.createElement('button');
+  bs.id = 'b-salir-top'; bs.className = 'hide'; bs.textContent = 'Salir';
+  bs.style.cssText = 'font-size:13px;padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;white-space:nowrap';
+  $('red').style.marginLeft = 'auto'; $('red').after(bs);
+  bs.onclick = preguntar;
+  const verSalir = () => bs.classList.toggle('hide', actual() === 'v-acceso');
+  new MutationObserver(verSalir).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['class'] });
+  verSalir();
+
+  guardia();
+  window.addEventListener('popstate', () => {
+    const v = actual();
+    if (v === 'v-acceso' && !abierto()) { history.back(); return; }   // sin sesión: salir normal
+    guardia();
+    if (abierto()) { cerrarDialogo(); return; }
+    if (v === 'v-foto') preguntar();
+    else if (v === 'v-est') $('e-atras').click();
+    else if (v === 'v-form') $('b-cancelar').click();
+    else if (v === 'v-reg') $('r-atras').click();
+    else if (v === 'v-soy') $('soy-atras').click();
+    else if (v === 'v-pen') $('pen-atras').click();
+  });
+})();

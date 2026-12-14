@@ -1,6 +1,6 @@
 'use strict';
 /* Pestaña «Estructura»: promotores, coordinadores seccionales, claves de sección, límites, metas y bitácora. Habla con las acciones equipo_* del servidor (v30 a v33). */
-const EQ = { mun: '', d: null, vista: 'act', editando: '', nuevo: false, clave: null, claveSec: null, bita: null };
+const EQ = { casa: null, verCasa: '', mun: '', d: null, vista: 'act', editando: '', nuevo: false, clave: null, claveSec: null, bita: null };
 const eqNum = (v) => NF.format(+v || 0);
 const eqCaja = (v) => (+v ? NF.format(+v) : '');      // para escribir en una caja: 16,314 (vacío si es 0)
 // Separa los miles con coma mientras se escribe y conserva el cursor
@@ -102,6 +102,9 @@ function eqPlegables() {
   }
 }
 
+/** Casa de la persona (solo la ve el Panel): enlace en su renglón y el mapa debajo cuando se abre. */
+const eqCasaLink = (p) => p.lat && p.lng ? ' · <button class="lnk" data-casa="' + esc(p.id) + '">📍 ' + (EQ.verCasa === p.id ? 'Ocultar casa' : 'Ver casa') + '</button>' : '';
+const eqCasaFila = (p, n) => EQ.verCasa === p.id && p.lat && p.lng ? '<tr><td colspan="' + n + '" style="background:#fafbfd"><div id="eq-casa-ver"></div></td></tr>' : '';
 const eqRolTxt = (r) => r === 'COORDINADOR' ? 'Coordinador Seccional' : r === 'PROMOTOR' ? 'Promotor' : 'Clave propia';
 function eqTablaProm(L, bajas) {
   if (!L.length) return '<div class="card"><p class="sub">' + (bajas ? 'Nadie ha sido dado de baja.' : 'Todavía no hay personas. Usa «+ Agregar».') + '</p></div>';
@@ -109,10 +112,11 @@ function eqTablaProm(L, bajas) {
   L.forEach(p => {
     const nuevo = !!p.rol;
     h += '<tr><td><b>' + esc(p.nombre) + '</b><div class="sub">' + esc(eqRolTxt(p.rol)) + ' · ' + esc(p.telefono || 'sin teléfono') +
-      (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
+      (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + eqCasaLink(p) + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
       '</td><td class="num">' + eqNum(p.capturados) + (p.fuera ? '<div class="sub">' + eqNum(p.fuera) + ' fuera de su sección</div>' : '') + '</td><td class="sub">' + (p.ultima ? esc(p.ultima) : '—') + '</td><td style="white-space:nowrap">' +
       (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk mal" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
     if (EQ.editando === p.id && !bajas && !nuevo) h += '<tr><td colspan="5" style="background:#fafbfd">' + eqFormulario(p) + '</td></tr>';
+    h += eqCasaFila(p, 5);
   });
   return h + '</table></div>';
 }
@@ -121,8 +125,8 @@ function eqTablaPend(L) {
   if (!L.length) return '<div class="card"><p class="sub">No hay registros por aprobar.</p></div>';
   let h = '<div class="card tabla"><p class="sub" style="margin:0 0 8px">Se registraron solos con la clave de su sección. Mientras no los apruebes no pueden entrar. El coordinador seccional aprueba a sus promotores; tú, a los coordinadores.</p><div id="eq-pen-msg"></div><table><tr><th>Persona</th><th>Sección</th><th>Registrado</th><th></th></tr>';
   L.forEach(p => {
-    h += '<tr><td><b>' + esc(p.nombre) + '</b><div class="sub">' + esc(eqRolTxt(p.rol)) + ' · ' + esc(p.telefono || 'sin teléfono') + (p.seccionCred ? ' · credencial de la sección ' + esc(p.seccionCred) : '') + '</div></td><td>' + esc(p.secciones.join(', ')) +
-      '</td><td class="sub">' + esc(p.alta) + '</td><td style="white-space:nowrap"><button class="btn sm" style="margin:0 6px 0 0" data-ap="' + esc(p.id) + '">Aprobar</button><button class="lnk mal" data-rz="' + esc(p.id) + '">Rechazar</button></td></tr>';
+    h += '<tr><td><b>' + esc(p.nombre) + '</b><div class="sub">' + esc(eqRolTxt(p.rol)) + ' · ' + esc(p.telefono || 'sin teléfono') + (p.seccionCred ? ' · credencial de la sección ' + esc(p.seccionCred) : '') + eqCasaLink(p) + '</div></td><td>' + esc(p.secciones.join(', ')) +
+      '</td><td class="sub">' + esc(p.alta) + '</td><td style="white-space:nowrap"><button class="btn sm" style="margin:0 6px 0 0" data-ap="' + esc(p.id) + '">Aprobar</button><button class="lnk mal" data-rz="' + esc(p.id) + '">Rechazar</button></td></tr>' + eqCasaFila(p, 4);
   });
   return h + '</table></div>';
 }
@@ -229,14 +233,105 @@ function eqFormulario(p) {
 
 function eqFormNuevo() {
   const d = EQ.d;
-  return '<div class="card" id="eq-form"><h2>Agregar persona</h2><p class="sub">Queda activa al momento y entra con la clave de su sección (elige su nombre y pone los últimos 4 dígitos de su teléfono). No tiene clave personal.</p>' +
-    '<div class="campos"><div class="full"><label>Nombre completo</label><input class="txt" id="f-nombre" autocomplete="off"></div>' +
-    '<div class="full"><label>Dirección (de su credencial)</label><input class="txt" id="f-dir" autocomplete="off"></div>' +
-    '<div><label>Sección de su credencial</label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
-    '<div><label>Teléfono (10 dígitos)</label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
-    '<div><label>Función</label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
-    '<div><label>Sección donde trabaja</label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre.split(' ')[0]) : '') + '</option>').join('') + '</select></div></div>' +
+  return '<div class="card" id="eq-form"><h2>Agregar persona</h2><div class="msg warn" style="margin:8px 0"><b>Cómo se llena.</b> Si la persona tiene su credencial para votar, toma o sube su foto: se llenan nombre, dirección y sección. Revisa y corrige lo que no se haya leído bien; lo que no se lea, escríbelo a mano y no inventes datos.<br>Sin credencial es solo la excepción: escribe los datos a mano.<br>Al dar de alta <b>queda activa al momento</b>. Entra a la App con la clave de su sección: elige su nombre y pone los últimos 4 dígitos de su teléfono. No tiene clave personal.</div>' +
+    '<div style="margin:10px 0"><label class="btn sec sm" for="f-foto" style="display:inline-block;cursor:pointer">📷 Foto de la credencial</label><input type="file" id="f-foto" accept="image/*" style="display:none"><div id="f-foto-msg"></div></div>' +
+    '<div class="campos"><div class="full"><label>Nombre completo <span class="sub">(primero apellidos, luego nombre)</span></label><input class="txt" id="f-nombre" autocomplete="off"></div>' +
+    '<div class="full"><label>Dirección <span class="sub">(calle y número, colonia o barrio; la calle con letra como en la credencial: 5A SUR PONIENTE 70; si escribes 5 SUR, el sistema la corrige)</span></label><input class="txt" id="f-dir" autocomplete="off"><div id="f-dir-msg"></div></div>' +
+    '<div class="full"><button type="button" class="btn sec sm" id="f-casa-b" style="margin:0">📍 Marcar la casa en el mapa</button> <span class="sub">Opcional: dónde vive. Solo lo ven el candidato y tú.</span><div id="f-casa-caja"></div></div>' +
+    '<div><label>Sección de su credencial <span class="sub">(4 dígitos, en el frente de la credencial; si la dejas vacía, el sistema la busca por la dirección cuando sale una sola)</span></label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
+    '<div><label>Teléfono <span class="sub">(10 dígitos, sin espacios; con sus últimos 4 entra a la App)</span></label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
+    '<div><label>Función <span class="sub">(Coordinador Seccional o Promotor)</span></label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
+    '<div><label>Sección donde trabaja <span class="sub">(la que va a atender; puede ser distinta a la de su credencial)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre.split(' ')[0]) : '') + '</option>').join('') + '</select></div></div>' +
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Dar de alta</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
+}
+
+/** Foto de la credencial dentro de «+ Agregar»: el servidor la lee y se llenan nombre, dirección y sección (se revisan antes de dar de alta). */
+function eqAnalizar(txt, secs) {
+  const lineas = txt.split(/\n+/).map(l => l.replace(/[|_~«»"“”{}\[\]>]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const U = lineas.map(l => l.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
+  const conector = /^(DE|LA|DEL|LAS|LOS|Y|MC|VDA|VON|SAN)$/;
+  const palabras = (l) => l.toUpperCase().replace(/[^A-ZÑÁÉÍÓÚÜ ]/g, ' ').split(/\s+/)
+    .filter(w => w && (w.length > 2 || conector.test(w)) && !/^SEXO/.test(w) && !/^NOMBRE/.test(w));
+
+  // Nombre: primero el renglón de lectura mecánica del reverso (MAZA<LEON<<BALDEMAR<<<)
+  let nombre = '';
+  const mrz = U.map(l => l.replace(/\s/g, '')).find(l => /^[A-Z]+(<[A-Z]+)*<<[A-Z]+(<[A-Z]+)*<*$/.test(l));
+  if (mrz) {
+    const frente = new Set(U.filter(l => !l.includes('<')).join(' ').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length > 1));
+    const partir = (t) => (t.includes('K') && t.split('K').every(p => p.length > 1 && frente.has(p))) ? t.split('K') : [t];   // "<" leído como "K"
+    const [ap, nom] = mrz.split('<<');
+    // relleno "<<<" mal leído (p. ej. "LEL"): un nombre de pila extra solo se acepta si también aparece en el frente
+    const hayFrente = U.some(l => /\bNOMBRE\b/.test(l));
+    const pila = nom.split('<').filter(Boolean).flatMap(partir).filter((t, i) => i === 0 || !hayFrente || frente.has(t));
+    nombre = ap.split('<').filter(Boolean).flatMap(partir).concat(pila).join(' ');
+  }
+  const iNom = U.findIndex(l => /\bNOMBRE\b/.test(l));
+  const iDom = U.findIndex(l => /DOMICI|D0MICI/.test(l));
+  if (!nombre && iNom >= 0) {
+    const hasta = iDom > iNom ? iDom : Math.min(lineas.length, iNom + 4);
+    nombre = lineas.slice(iNom, hasta).map(l => palabras(l).join(' ')).filter(Boolean).join(' ');
+  }
+  // Domicilio: entre DOMICILIO y CLAVE DE ELECTOR
+  let domicilio = '';
+  if (iDom >= 0) {
+    const iFin = U.findIndex((l, i) => i > iDom && /CLAVE|ELECTOR|CURP|REGISTRO|NACIMIENTO|SECCI|VIGENCIA/.test(l));
+    const hasta = iFin > iDom ? iFin : Math.min(lineas.length, iDom + 4);
+    domicilio = lineas.slice(iDom, hasta)
+      .map(l => l.replace(/.*DOMICI\w*/i, '').replace(/[^0-9A-Za-zÑñÁÉÍÓÚáéíóúÜü#.,\- ]/g, ' ')
+        .split(/\s+/).filter(w => w.length > 1 || /\d/.test(w)).join(' '))
+      .filter(Boolean).join(' ')
+      .replace(/(CHIS|CHIAPAS)\.?.*/i, '$1.').trim();
+  }
+  // Sección: el número que pertenezca al municipio
+  const todo = U.join(' ');
+  const hayLista = secs && secs.length;
+  let seccion = (todo.match(/SECC\w{0,3}N?\s*[:.]?\s*(\d{3,4})/) || [])[1] || '';
+  if (hayLista && (!seccion || !secs.includes(String(+seccion)))) {
+    const cand = [...new Set((todo.match(/\b\d{3,4}\b/g) || []).map(n => String(+n)))].filter(n => secs.includes(n));
+    seccion = cand.length === 1 ? cand[0] : (seccion ? String(+seccion) : '');
+  } else if (seccion) seccion = String(+seccion);
+  return { nombre: nombre.toUpperCase(), domicilio: domicilio.toUpperCase(), seccion };
+}
+async function eqLeerFoto(ev) {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  const m = $('f-foto-msg'); aviso(m, 'Leyendo la credencial…', 'warn');
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('No se pudo abrir la foto.')); i.src = URL.createObjectURL(f); });
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    const r = await eqApi('equipo_leer', { b64: c.toDataURL('image/jpeg', .9).split(',')[1] });
+    const a = eqAnalizar(r.texto || '', EQ.d.secciones.map(z => String(+z.seccion)));
+    if (!a.nombre && !a.domicilio && !a.seccion) { aviso(m, 'No se pudo leer. Toma otra foto o escribe los datos a mano.', 'bad'); return; }
+    if (a.nombre) $('f-nombre').value = a.nombre; if (a.domicilio) $('f-dir').value = a.domicilio; if (a.seccion) $('f-cred').value = a.seccion;
+    eqRevisarDireccion();
+    aviso(m, 'Revisa los datos y corrige lo que no se haya leído bien.', 'ok');
+  } catch (e) { aviso(m, e.message, 'bad'); }
+  ev.target.value = '';
+}
+
+/** Igual que «Capturar sin foto»: la calle va con letra como en la credencial (5 SUR → 5A SUR) y, si el domicilio cae en una sola sección del municipio, el sistema la propone. */
+const eqLetraCalle = d => d.replace(/(^|\b(?:AV|AVE|AVENIDA|CALLE|C|PRIV|PRIVADA|PROL|PROLONGACION|PROLONGACIÓN|AND|ANDADOR)\.?\s+)([1-9]|[12]\d|30)\s?(?:ERA|RA|DA|TA|VA|NA|MA|A|ª)?\.?(?=\s+(?:NORTE|SUR|ORIENTE|PONIENTE|NTE|OTE|PTE|PNTE)\b)/i, '$1$2A');
+const EQ_INE = {};
+async function eqSeccionPorDomicilio(dom) {
+  try {
+    if (!dom || typeof localizadorINE !== 'function') return '';
+    const k = EQ.mun;
+    if (!EQ_INE[k]) EQ_INE[k] = fetch('ine/' + encodeURIComponent(k.replace(/ /g, '_')) + '.json').then(r => r.ok ? r.json() : null).then(D => D ? { D, L: localizadorINE(D, k) } : null).catch(() => null);
+    const c = await EQ_INE[k]; if (!c) return '';
+    const mias = EQ.d.secciones.map(z => String(+z.seccion));
+    const hay = Object.keys(c.D.sec).filter(x => mias.includes(String(+x)) && ['ok', 'var'].includes(c.L.buscar(x, dom).t));
+    return hay.length === 1 ? String(+hay[0]) : '';
+  } catch (e) { return ''; }
+}
+async function eqRevisarDireccion() {
+  const i = $('f-dir'); if (!i) return;
+  i.value = eqLetraCalle(i.value.trim().toUpperCase());
+  const m = $('f-dir-msg'); if (!m) return;
+  if (!i.value || $('f-cred').value.trim()) { aviso(m, '', ''); return; }
+  const sec = await eqSeccionPorDomicilio(i.value);
+  if (sec && !$('f-cred').value.trim()) { $('f-cred').value = sec; aviso(m, 'La sección ' + sec + ' la puso el sistema a partir de la dirección. Corrígela si no coincide con su credencial.', 'ok'); }
+  else aviso(m, '', '');
 }
 
 function eqCajaClave() {
@@ -251,7 +346,7 @@ function eqEnlazar() {
   ['eq-meta', 'eq-pp', 'eq-max'].forEach(id => { if ($(id)) eqMiles($(id)); });
   document.querySelectorAll('input[data-sl]').forEach(eqMiles);
   document.querySelectorAll('input[data-sm]').forEach(eqMiles);
-  $('eq-nuevo').onclick = () => { EQ.nuevo = true; EQ.editando = ''; eqPintar(); $('eq-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('eq-nuevo').onclick = () => { EQ.casa = null; EQ.nuevo = true; EQ.editando = ''; eqPintar(); $('eq-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('eq-meta-g').onclick = () => eqHacer('equipo_meta', { seccion: '', meta: $('eq-meta').value }, 'Meta del municipio guardada.', 'eq-ajuste-msg');
   $('eq-pp-g').onclick = () => eqHacer('equipo_por_promotor', { valor: $('eq-pp').value }, 'Promovidos por promotor guardado.', 'eq-ajuste-msg');
   ['eq-meta', 'eq-pp', 'eq-max'].forEach(id => { if ($(id)) $(id).addEventListener('input', eqSimularKpis); });
@@ -262,6 +357,8 @@ function eqEnlazar() {
   }
   if ($('eq-max-g')) $('eq-max-g').onclick = () => eqHacer('equipo_maximo', { valor: $('eq-max').value }, 'Total de promotores guardado.', 'eq-ajuste-msg');
   $$('#eq-vistas button').forEach(b => b.onclick = () => { EQ.vista = b.dataset.v; EQ.editando = ''; eqPintar(); });
+  $$('button[data-casa]').forEach(b => b.onclick = () => { EQ.verCasa = EQ.verCasa === b.dataset.casa ? '' : b.dataset.casa; eqPintar(); });
+  if (EQ.verCasa && $('eq-casa-ver')) { const p = EQ.d.promotores.find(x => x.id === EQ.verCasa); if (p && p.lat) Casa.ver({ caja: $('eq-casa-ver'), mun: EQ.mun, urlIne: 'ine/', punto: { lat: +p.lat, lng: +p.lng }, titulo: 'Casa de ' + p.nombre + '.', alCerrar: () => { EQ.verCasa = ''; eqPintar(); } }); }
   $$('button[data-ed]').forEach(b => b.onclick = () => { EQ.editando = EQ.editando === b.dataset.ed ? '' : b.dataset.ed; EQ.nuevo = false; eqPintar(); });
   $$('button[data-re]').forEach(b => b.onclick = async () => { const p = EQ.d.promotores.find(x => x.id === b.dataset.re); if (!confirm('¿Reactivar a ' + p.nombre + '? ' + (p.rol ? 'Vuelve a entrar con la clave de su sección.' : 'Se le da una clave nueva.'))) return;
     const r = await eqHacer('equipo_reactivar', { id: p.id }, 'Reactivado.'); if (r && r.clave) { EQ.clave = { nombre: p.nombre, clave: r.clave }; EQ.vista = 'act'; eqPintar(); } });
@@ -306,12 +403,17 @@ function eqEnlazar() {
   }
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });
   if ($('eq-form') && EQ.nuevo) {
-    $('f-no').onclick = () => { EQ.nuevo = false; eqPintar(); };
+    $('f-foto').onchange = eqLeerFoto;
+    $('f-dir').addEventListener('blur', eqRevisarDireccion);
+    $('f-no').onclick = () => { EQ.nuevo = false; EQ.casa = null; eqPintar(); };
+    $('f-casa-b').onclick = () => Casa.abrir({ caja: $('f-casa-caja'), mun: EQ.mun, urlIne: 'ine/', secs: EQ.d.secciones.map(z => z.seccion), dom: $('f-dir').value, punto: EQ.casa,
+      alElegir: r => { EQ.casa = r; $('f-casa-b').textContent = '✔ Casa marcada · sección ' + r.sec + ' (cambiar)'; } });
+    if (EQ.casa) $('f-casa-b').textContent = '✔ Casa marcada · sección ' + EQ.casa.sec + ' (cambiar)';
     $('f-ok').onclick = async () => {
       $('f-ok').disabled = true; aviso($('f-msg'), 'Guardando…', 'warn');
       try {
-        const r = await eqApi('equipo_alta', { promotor: { nombre: $('f-nombre').value, direccion: $('f-dir').value, seccionCred: $('f-cred').value, telefono: $('f-tel').value, rol: $('f-rol').value, seccion: $('f-sec').value } });
-        EQ.nuevo = false; EQ.vista = 'act'; await eqCargar(r.nombre + ' quedó activo. Entra con la clave de su sección.');
+        const r = await eqApi('equipo_alta', { promotor: { nombre: $('f-nombre').value, direccion: $('f-dir').value, seccionCred: $('f-cred').value, telefono: $('f-tel').value, rol: $('f-rol').value, seccion: $('f-sec').value, lat: EQ.casa ? EQ.casa.lat : '', lng: EQ.casa ? EQ.casa.lng : '' } });
+        EQ.nuevo = false; EQ.casa = null; EQ.vista = 'act'; await eqCargar(r.nombre + ' quedó activo. Entra con la clave de su sección.');
       } catch (e) { aviso($('f-msg'), e.message, 'bad'); $('f-ok').disabled = false; }
     };
   } else if ($('eq-form')) {

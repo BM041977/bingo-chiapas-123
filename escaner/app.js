@@ -166,6 +166,7 @@ async function reabrirSeccion(ses, ini) {
 // ---------- Registrarme (y dar de alta a un promotor desde Mi estructura)
 function abrirRegistro(modo) {
   S.reg = { modo, img: null };
+  S.casa = null; $('r-casa-caja').innerHTML = ''; $('r-casa-b').textContent = modo === 'alta' ? '📍 Marcar su casa en el mapa' : '📍 Marcar mi casa en el mapa';
   ['r-nom', 'r-dir', 'r-sec', 'r-tel', 'r-rol'].forEach(x => $(x).value = ''); $('r-aviso').textContent = ''; msg('m-reg', ''); $('reg-lect').classList.add('hide');
   const alta = modo === 'alta';
   $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme';
@@ -173,6 +174,11 @@ function abrirRegistro(modo) {
   $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Dar de alta' : 'Enviar mi registro';
   show('v-reg');
 }
+$('r-casa-b').onclick = () => {
+  if (!window.Casa) return;
+  Casa.abrir({ caja: $('r-casa-caja'), mun: S.mun, urlIne: '../panel/ine/', secs: S.secs && S.secs.length ? S.secs : null, dom: $('r-dir').value.trim().toUpperCase(), punto: S.casa,
+    alElegir: r => { S.casa = r; $('r-casa-b').textContent = '✔ Casa marcada · sección ' + r.sec + ' (tocar para cambiar)'; } });
+};
 const secClaveActual = () => String(S.reg && S.reg.modo === 'alta' ? (S.misSecs[0] || '') : S.secClave);
 function avisoSec() {
   const v = $('r-sec').value.trim(), mia = secClaveActual();
@@ -209,7 +215,7 @@ $('r-ok').onclick = async () => {
   if (nombre.length < 5 || !/\s/.test(nombre)) return msg('m-reg', 'Escribe el nombre completo.', 'bad');
   if (tel.length !== 10) return msg('m-reg', 'Escribe el teléfono de 10 dígitos.', 'bad');
   if (!rol) return msg('m-reg', 'Elige si eres promotor o coordinador seccional.', 'bad');
-  const registro = { nombre, direccion: $('r-dir').value.trim().toUpperCase(), seccionCred: $('r-sec').value.trim(), telefono: tel, rol };
+  const registro = { nombre, direccion: $('r-dir').value.trim().toUpperCase(), seccionCred: $('r-sec').value.trim(), telefono: tel, rol, lat: S.casa ? S.casa.lat : '', lng: S.casa ? S.casa.lng : '' };
   $('r-ok').disabled = true; msg('m-reg', 'Enviando…', 'warn');
   try {
     if (alta) { await api('mi_alta', { registro }); LS.set('est_aviso', 'Promotor dado de alta.'); await abrirEstructura(); return; }

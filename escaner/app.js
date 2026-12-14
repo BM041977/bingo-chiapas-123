@@ -67,7 +67,7 @@ async function entrar(auto) {
     S.yo = r.yo || ''; S.misSecs = r.misSecciones || [];
     if (S.yo) { S.op = S.yo; $('z-op').classList.add('hide'); LS.set('pedir_nombre_' + mun, false); }
     LS.set('cod_' + mun, cod); if (!S.yo) LS.set('op', op);
-    LS.set('ini_' + mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [], yo: S.yo, misSecciones: S.misSecs });
+    LS.set('ini_' + mun, { municipio: r.municipio, secciones: r.secciones, capturados: r.capturados, promotores: r.promotores || [], yo: S.yo, misSecciones: S.misSecs, mios: r.mios || 0, ref: r.ref || 0 });
     if (guardado && !sinNombre) { ponerDatos(r); enviarCola(); } else { abrirMunicipio(r); enviarCola(); }
   } catch (e) {
     if (!vigente()) return;
@@ -80,9 +80,18 @@ function rechazado(mun, texto) {
   if (/c[óo]digo|clave|dado de baja|acceso|d[íi]gitos/i.test(texto)) { LS.set('cod_' + mun, ''); LS.set('ini_' + mun, null); LS.set('ses_' + mun, ''); $('cod').value = ''; }
   S.cod = ''; show('v-acceso'); msg('m-acceso', texto, 'bad');
 }
+const tipIi = (t, r) => '<span class="ii' + (r ? ' r' : '') + '" tabindex="0" data-t="' + lindo(t) + '">i</span>';
+function pintarLlevas() {
+  const el = $('m-llevas'); if (!el) return;
+  if (!S.ref) { el.classList.add('hide'); return; }
+  const p = Math.min(100, (S.mios || 0) * 100 / S.ref);
+  el.innerHTML = 'Llevas <b>' + (S.mios || 0) + '</b> de ' + S.ref + ' promovidos' + tipIi('La meta de cada promotor es de referencia: cuántos se espera que registre. La meta real es la de la sección y la del municipio.') + '<div class="bar"><i style="width:' + p + '%"></i></div>';
+  el.classList.remove('hide');
+}
 function ponerDatos(r) {
   S.secs = r.secciones || [];
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
+  S.mios = r.mios || 0; S.ref = r.ref || 0; pintarLlevas();
   S.rol = r.rol || S.rol || ''; if (r.miSeccion) S.misSecs = [String(r.miSeccion)];
   $('b-est').classList.toggle('hide', S.rol !== 'COORDINADOR');
   const yo = $('m-yo'); yo.classList.toggle('hide', !S.yo);
@@ -139,7 +148,7 @@ $('soy-ok').onclick = async () => {
     LS.set('ses_' + S.mun, r.sesion); LS.set('pedir_nombre_' + S.mun, false);
     msg('m-soy', 'Cargando…', 'warn');
     const ini = await api('iniciar');
-    LS.set('ini_' + S.mun, { municipio: ini.municipio, secciones: ini.secciones, capturados: ini.capturados, promotores: ini.promotores || [], yo: S.yo, misSecciones: S.misSecs, rol: S.rol, miSeccion: r.seccion });
+    LS.set('ini_' + S.mun, { municipio: ini.municipio, secciones: ini.secciones, capturados: ini.capturados, promotores: ini.promotores || [], yo: S.yo, misSecciones: S.misSecs, rol: S.rol, miSeccion: r.seccion, mios: ini.mios || 0, ref: ini.ref || 0 });
     ini.rol = ini.rol || S.rol; ini.miSeccion = ini.miSeccion || r.seccion;
     abrirMunicipio(ini); enviarCola();
   } catch (e) { msg('m-soy', e.message, 'bad'); }
@@ -153,7 +162,7 @@ async function reabrirSeccion(ses, ini) {
   try {
     const r = await api('iniciar');
     if (S.mun !== mun) return;
-    S.rol = r.rol || S.rol; ponerDatos(Object.assign({}, r, { rol: S.rol, miSeccion: r.miSeccion || ini.miSeccion }));
+    S.rol = r.rol || S.rol; ponerDatos(Object.assign({}, r, { rol: S.rol, miSeccion: r.miSeccion || ini.miSeccion, mios: ini.mios, ref: ini.ref }));
     LS.set('ini_' + mun, Object.assign({}, ini, { capturados: r.capturados, secciones: r.secciones, promotores: r.promotores || [], rol: S.rol }));
     enviarCola();
   } catch (e) {
@@ -237,7 +246,9 @@ async function abrirEstructura() {
 }
 function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
-  $('e-n').textContent = 'Promotores: ' + r.equipo + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (r.equipo < r.necesarios ? ' · faltan ' + (r.necesarios - r.equipo) : '') : '');
+  // v39: el coordinador también promueve, así que cuenta como uno más de los necesarios
+  const tot = r.activos != null ? r.activos : r.equipo;
+  $('e-n').innerHTML = 'Equipo: ' + tot + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (tot < r.necesarios ? ' · faltan ' + (r.necesarios - tot) : '') : '') + (r.necesarios ? tipIi('Promotores necesarios = meta de la sección entre lo que se espera de cada promotor (' + (r.ref || 50) + '). Tú cuentas como uno más.', true) : '');
   const tel = (t) => t ? ' · ' + lindo(t) : '';
   $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
     '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +
@@ -246,12 +257,14 @@ function pintarEstructura(r) {
   const fila = (p) => {
     const d = hoyMenos(p.ultima), cls = d === null ? 'mal' : d <= 2 ? 'ok' : d <= 6 ? 'med' : 'mal';
     const ult = p.estado === 'BAJA' ? '' : '<div class="ult ' + cls + '">' + (d === null ? 'Aún sin capturas' : d === 0 ? 'Última captura: hoy' : 'Última captura: hace ' + d + (d === 1 ? ' día' : ' días')) + '</div>';
+    const refTxt = r.ref && p.estado === 'ACTIVO' ? ' de ' + r.ref : '', barra = r.ref && p.estado === 'ACTIVO' ? '<div class="bar"><i style="width:' + Math.min(100, p.capturados * 100 / r.ref) + '%"></i></div>' : '';
     return '<div class="pers"><b>' + lindo(p.nombre) + '</b>' + (p.estado === 'BAJA' ? ' <span class="sub">(de baja)</span>' : '') +
-      '<div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + ' · Capturas: ' + p.capturados + (p.fuera ? ' (' + p.fuera + ' fuera de su sección)' : '') + '</div>' + ult +
+      '<div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + ' · Capturas: ' + p.capturados + refTxt + (p.fuera ? ' (' + p.fuera + ' fuera de su sección)' : '') + '</div>' + barra + ult +
       (p.estado === 'ACTIVO' && p.rol === 'PROMOTOR' ? '<div class="acc"><button class="btn ghost" data-a="mi_baja" data-id="' + lindo(p.id) + '" data-n="' + lindo(p.nombre) + '">Dar de baja</button></div>' : '') + '</div>';
   };
-  const act = r.personas.filter(p => p.estado === 'ACTIVO'), baj = r.personas.filter(p => p.estado === 'BAJA');
-  $('e-pers').innerHTML = '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
+  const act = r.personas.filter(p => p.estado === 'ACTIVO').sort((x, y) => ((y.rol === 'COORDINADOR') - (x.rol === 'COORDINADOR')) || (y.capturados - x.capturados)), baj = r.personas.filter(p => p.estado === 'BAJA');
+  const secTxt = r.meta ? '<div class="sub" style="margin-top:10px">Sección ' + lindo(r.seccion) + ': ' + (r.capturadosSeccion || 0) + ' de ' + r.meta + ' · ' + Math.round((r.capturadosSeccion || 0) * 100 / r.meta) + '%' + tipIi('Los promovidos capturados en tu sección contra la meta de la sección.') + '</div>' : '';
+  $('e-pers').innerHTML = secTxt + '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
     (baj.length ? '<h2 style="margin-top:14px">De baja (' + baj.length + ')</h2>' + baj.map(fila).join('') : '');
 }
 document.addEventListener('click', async (ev) => {
@@ -711,7 +724,7 @@ async function enviarCola() {
         if (res.duplicado) {
           const x = LS.get('conf_' + mun, []); x.push({ r, fila: res.fila }); LS.set('conf_' + mun, x);
           flash(r.nombre + ' ya está registrada (fila ' + res.fila + ').', 'warn');
-        } else { $('m-cap').textContent = res.capturados; avisarGuardado(r, res); }
+        } else { $('m-cap').textContent = res.capturados; if (S.ref && !res.actualizado) { S.mios = (S.mios || 0) + 1; pintarLlevas(); } avisarGuardado(r, res); }
       } catch (e) {
         if (!e.servidor) { reintentarPronto(); break; }   // sin señal o servidor lleno: se reintenta en pocos segundos
         if (/c[óo]digo|demasiados intentos|municipio no/i.test(e.message)) { rechazado(mun, e.message); break; }

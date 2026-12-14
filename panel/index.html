@@ -42,6 +42,12 @@
   .kpi.sim { border-color:var(--gold); background:#fffaf0; }
   .kpi .ant { font-size:12px; color:var(--warn); margin-top:4px; font-weight:600; }
   .kpi .t { font-size:12px; color:var(--mut); margin-top:4px; }
+  .kpi { position:relative; }
+  .ii { display:inline-block; margin-left:5px; width:15px; height:15px; line-height:15px; text-align:center; border-radius:50%; background:var(--soft); color:var(--mut); font-size:10px; font-weight:700; cursor:help; position:relative; outline:0; vertical-align:1px; }
+  .ii:hover::after, .ii:focus::after { content:attr(data-t); position:absolute; left:-30px; top:20px; z-index:30; width:210px; background:var(--navy); color:#fff; font-weight:400; font-size:12px; line-height:1.35; padding:8px 10px; border-radius:8px; text-align:left; white-space:normal; box-shadow:0 4px 14px rgba(0,0,0,.2); }
+  .ordp { display:flex; gap:8px; margin:0 0 10px; flex-wrap:wrap; }
+  .ordp input, .ordp select { padding:9px 10px; border:1px solid #dde3ec; border-radius:10px; background:#fff; font-size:14px; }
+  .ordp input { flex:1; min-width:140px; letter-spacing:normal; text-align:left; }
   .prog { height:14px; background:var(--soft); border-radius:8px; overflow:hidden; margin:8px 0 4px; }
   .prog > i { display:block; height:100%; background:var(--gold); border-radius:8px; }
   .tabs { display:inline-flex; background:var(--soft); border-radius:20px; padding:3px; margin-bottom:10px; }
@@ -151,7 +157,7 @@
 <script src="puntos.js?v=5"></script>
 <script src="../escaner/casa.js?v=2"></script>
 <script src="mapa.js?v=8"></script>
-<script src="reporte.js?v=3"></script>
+<script src="reporte.js?v=4"></script>
 <script src="diamapa.js"></script>
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=27"></script>
@@ -328,31 +334,47 @@ function acumulado(porDia, meta, total, diaD) {
 
 // ---------- vistas
 function claseAv(p) { return p >= 80 ? 'ok' : p >= 40 ? 'med' : 'bajo'; }
-function kpi(n, t) { return '<div class="kpi"><div class="n">' + n + '</div><div class="t">' + t + '</div></div>'; }
+function kpi(n, t, tip) { return '<div class="kpi"><div class="n">' + n + '</div><div class="t">' + t + (tip ? '<span class="ii" tabindex="0" data-t="' + esc(tip) + '">i</span>' : '') + '</div></div>'; }
+// Una sola lista de personas: las del libro viejo de Promotores, las que tienen capturas y las del equipo nuevo (con su rol y sección)
+function armarPromotores(r) {
+  const ref = r.ref || 0, ms = r.metasSec || {}, idx = {}, out = [];
+  const add = (nombre, base) => { const k = sinAcento(nombre); let q = idx[k]; if (!q) { q = idx[k] = Object.assign({ nombre: nombre, secciones: '', meta: 0, capturados: 0, porDia: {}, rol: '', seccion: '', k: nombre }, base); out.push(q); } return q; };
+  (r.promotores || []).forEach(x => add(x.nombre, x));
+  Object.keys(r.porPromotor || {}).forEach(n => { const q = add(n, {}); q.capturados = r.porPromotor[n]; q.porDia = (r.porPromotorDia || {})[n] || {}; q.k = n; });
+  (r.gente || []).forEach(g => { const q = add(g.nombre, {}); q.rol = g.rol; q.seccion = g.seccion; });
+  out.forEach(q => { q.ref = ref || q.meta || 0; q.metaSec = ms[q.seccion] || 0; q.av = q.ref ? q.capturados * 100 / q.ref : 0; });
+  return out;
+}
+function ordenarPromotores(l, ord, q) {
+  const f = sinAcento(q || '');
+  return l.filter(x => !f || sinAcento(x.nombre).includes(f)).sort((a, b) => ((b.rol === 'COORDINADOR') - (a.rol === 'COORDINADOR')) ||
+    (ord === 'nom' ? a.nombre.localeCompare(b.nombre, 'es') : ord === 'av' ? (b.av - a.av) || (b.capturados - a.capturados) : (b.capturados - a.capturados) || a.nombre.localeCompare(b.nombre, 'es')));
+}
+function tablaPromotores(r, lista) {
+  const gps = r.porPromotorGps, sin = r.porPromotorSin;
+  const celdaSin = p => { const n = sin[p.k] || 0, x = p.capturados ? n * 100 / p.capturados : 0, t = NF.format(n) + ' de ' + NF.format(p.capturados) + ' (' + x.toFixed(1) + '%)'; return '<td class="num">' + (x > 5 ? '<b style="color:var(--bad)">' + t + '</b>' : t) + '</td>'; };
+  let h = '<table><tr><th>Promotor</th><th class="num">Capturados</th><th>Avance</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
+  lista.forEach(p => { const a = Math.min(100, p.av); h += '<tr><td>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' <span class="sub">(coord.)</span>' : '') + (p.seccion ? '<div class="sub">Secc. ' + esc(p.seccion) + '</div>' : (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '')) + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.ref ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + NF.format(p.capturados) + ' de ' + NF.format(p.ref) + ' · ' + p.av.toFixed(0) + '%</div>' : '<span class="sub">—</span>') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.k] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.k] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + (sin ? celdaSin(p) : '') + '</tr>'; });
+  if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td>' + (gps ? '<td></td>' : '') + (sin ? '<td></td>' : '') + '</tr>';
+  if (!lista.length) h += '<tr><td colspan="5" class="sub">Nadie coincide con la búsqueda.</td></tr>';
+  return h + '</table>';
+}
 
 function vistaMunicipio(r, d) {
   const hoy = hoyISO(), pct = r.meta ? Math.min(100, r.total * 100 / r.meta) : 0, falta = Math.max(0, r.meta - r.total);
   const dias = Math.max(0, Math.ceil((dUTC(d.diaD) - dUTC(hoy)) / 86400000)), ritmo = dias ? Math.ceil(falta / dias) : falta;
   const u7 = suma(r.porDia, restaDias(hoy, 6)), upd = r.actualizado ? new Date(r.actualizado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
   let h = '<h1>' + esc(r.nombre) + '</h1><div class="sub">Datos al ' + esc(upd) + ' · ' + NF.format(r.casillas) + ' casillas</div><div style="height:12px"></div>';
-  h += '<div class="kpis">' + kpi(NF.format(r.total), 'Promovidos capturados') + kpi(NF.format(r.meta), r.metaReal ? 'Meta (voto duro real)' : 'Meta (supuesto ' + d.metaXCasilla + ' por casilla)') +
+  h += '<div class="kpis">' + kpi(NF.format(r.total), 'Promovidos capturados') + kpi(NF.format(r.meta), r.metaReal ? 'Meta del municipio' : 'Meta sin definir (se supone ' + d.metaXCasilla + ' por casilla)') +
        kpi(pct.toFixed(1) + '%', 'Avance de la meta') + kpi(NF.format(u7), 'Capturados en los últimos 7 días') + kpi(NF.format(dias), 'Días para la elección') + kpi(NF.format(ritmo), 'Por día para llegar a la meta') + '</div>';
   h += '<div class="card"><h2>Avance contra la meta</h2><div class="prog"><i style="width:' + pct + '%"></i></div><div class="sub">' + NF.format(r.total) + ' de ' + NF.format(r.meta) + ' · faltan ' + NF.format(falta) + '</div></div>';
   h += '<div class="card"><h2>Promoción por periodo</h2><div class="tabs" id="tabs"><button data-p="dia">Diario</button><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-per"></div></div>';
   h += '<div class="card"><h2>Avance acumulado</h2><div id="ch-acu">' + acumulado(r.porDia, r.meta, r.total, d.diaD) + '</div></div>';
-  const pr = (r.promotores || []).slice().sort((a, b) => b.capturados - a.capturados);
-  const extra = Object.keys(r.porPromotor || {}).filter(n => !pr.some(p => p.nombre === n)).map(n => ({ nombre: n, secciones: '', meta: 0, capturados: r.porPromotor[n], porDia: (r.porPromotorDia || {})[n] || {} }));
-  const todos = pr.concat(extra).sort((a, b) => b.capturados - a.capturados);
-  if (todos.length) h += '<div class="card"><h2>Avance por promotor</h2><select id="sel-prom" class="txt" style="margin-bottom:10px;width:100%;padding:10px;border:1px solid #dde3ec;border-radius:10px;background:#fff">' + todos.map(p => '<option value="' + esc(p.nombre) + '"' + (p.nombre === VISTA.prom ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('') + '</select><div id="kp-prom" class="kpis"></div><div class="tabs" id="tabs-prom"><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-prom"></div><div class="nota" id="nt-prom"></div></div>';
+  const todos = ordenarPromotores(armarPromotores(r), 'cap', '');
+  if (todos.length) h += '<div class="card"><h2>Avance por promotor</h2><select id="sel-prom" class="txt" style="margin-bottom:10px;width:100%;padding:10px;border:1px solid #dde3ec;border-radius:10px;background:#fff">' + todos.map(p => '<option value="' + esc(p.nombre) + '"' + (p.nombre === VISTA.prom ? ' selected' : '') + '>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coord.)' : '') + '</option>').join('') + '</select><div id="kp-prom" class="kpis"></div><div class="tabs" id="tabs-prom"><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-prom"></div><div class="nota" id="nt-prom"></div></div>';
   h += '<div class="grid2"><div class="card"><h2>Por promotor</h2>';
   if (todos.length || r.sinPromotor) {
-    const gps = r.porPromotorGps;   // solo si el servidor ya manda las capturas con GPS
-    const sin = r.porPromotorSin;   // capturados sin credencial: en rojo quien pasa del 5 %
-    const celdaSin = p => { const n = sin[p.nombre] || 0, x = p.capturados ? n * 100 / p.capturados : 0, t = NF.format(n) + ' de ' + NF.format(p.capturados) + ' (' + x.toFixed(1) + '%)'; return '<td class="num">' + (x > 5 ? '<b style="color:var(--bad)">' + t + '</b>' : t) + '</td>'; };
-    h += '<table><tr><th>Promotor</th><th class="num">Capturados</th><th>Meta</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
-    todos.forEach(p => { const a = p.meta ? Math.min(100, p.capturados * 100 / p.meta) : 0; h += '<tr><td>' + esc(p.nombre) + (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '') + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.meta ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + a.toFixed(0) + '% de ' + NF.format(p.meta) + '</div>' : '<span class="sub">sin meta</span>') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.nombre] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.nombre] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + (sin ? celdaSin(p) : '') + '</tr>'; });
-    if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td>' + (gps ? '<td></td>' : '') + (sin ? '<td></td>' : '') + '</tr>';
-    h += '</table>';
+    h += '<div class="ordp"><input class="txt" id="q-prom" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar promotor" value="' + esc(VISTA.qP || '') + '"><select id="o-prom"><option value="cap">Más capturados</option><option value="av">Mayor avance</option><option value="nom">Nombre</option></select></div><div id="tb-prom">' + tablaPromotores(r, ordenarPromotores(armarPromotores(r), VISTA.ordP || 'cap', VISTA.qP || '')) + '</div>';
   } else h += '<p class="sub">Aún no hay promotores ni capturas.</p>';
   h += '</div><div class="card"><h2>Por sección</h2>';
   const secs = Object.keys(r.porSeccion || {}).sort((a, b) => r.porSeccion[b] - r.porSeccion[a]), mx = Math.max(1, ...secs.map(s => r.porSeccion[s]));
@@ -387,14 +409,17 @@ function dibujarPromotor(p, diaD, per) {
   const ini = ks.length && ks[0] < hoy ? ks[0] : hoy;
   const nSem = Math.max(1, Math.floor((lunes(diaD) - lunes(ini)) / (7 * 86400000)) + 1);
   const [y1, m1] = ini.split('-').map(Number), [y2, m2] = diaD.split('-').map(Number), nMes = Math.max(1, (y2 - y1) * 12 + (m2 - m1) + 1);
-  const mP = p.meta ? p.meta / (per === 'sem' ? nSem : nMes) : 0;
-  const pct = p.meta ? Math.min(100, p.capturados * 100 / p.meta) : 0;
+  const mP = p.ref ? p.ref / (per === 'sem' ? nSem : nMes) : 0;
   const v = periodos(pd, per), act = v.length ? v[v.length - 1].n : 0;
-  $('kp-prom').innerHTML = kpi(NF.format(p.capturados), 'Capturados') + kpi(p.meta ? NF.format(p.meta) : '—', 'Meta total') + kpi(p.meta ? pct.toFixed(1) + '%' : '—', 'Avance') +
-    kpi(p.meta ? NF.format(Math.round(mP * 10) / 10) : '—', per === 'sem' ? 'Meta por semana' : 'Meta por mes') + kpi(NF.format(act), per === 'sem' ? 'Esta semana' : 'Este mes');
+  // La meta de la persona es de referencia: sale de «Promovidos por promotor» (pestaña Estructura); la meta real es la de su sección y la del municipio
+  $('kp-prom').innerHTML = kpi(NF.format(p.capturados), 'Capturados', 'Promovidos que esta persona ya registró.') +
+    (p.ref ? kpi(NF.format(p.ref), 'Meta de referencia', 'Cuántos se espera que registre cada promotor. Sale de «Promovidos por promotor» en la pestaña Estructura; no se escribe persona por persona.') +
+      kpi(p.av.toFixed(0) + '%', 'Avance', 'Sus capturados entre la meta de referencia.') : '') +
+    (p.metaSec ? kpi((p.capturados * 100 / p.metaSec).toFixed(1) + '%', 'Aporte a su sección', 'Qué parte de la meta de su sección (' + NF.format(p.metaSec) + ') representan sus capturados.') : '') +
+    kpi(NF.format(act), per === 'sem' ? 'Esta semana' : 'Este mes', per === 'sem' ? 'Capturados en la semana que va (de lunes a hoy).' : 'Capturados en el mes que va.');
   $('tabs-prom').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.p === per));
   $('ch-prom').innerHTML = v.length ? barras(v, mP) : '<p class="sub">Este promotor aún no tiene capturas con fecha.</p>';
-  $('nt-prom').textContent = p.meta ? 'La línea dorada es la meta de cada ' + (per === 'sem' ? 'semana' : 'mes') + ': su meta total repartida entre los ' + (per === 'sem' ? nSem + ' semanas' : nMes + ' meses') + ' que van de hoy al día de la elección. Las barras en verde llegaron a la meta.' : 'Este promotor no tiene meta. Escríbela en la pestaña «Promotores» de la hoja del municipio (columna Meta) y aparecerá aquí.';
+  $('nt-prom').textContent = p.ref ? 'La línea dorada es la meta de referencia de cada ' + (per === 'sem' ? 'semana' : 'mes') + ': ' + NF.format(p.ref) + ' repartidos entre los ' + (per === 'sem' ? nSem + ' semanas' : nMes + ' meses') + ' que van de hoy al día de la elección. Las barras en verde llegaron a esa referencia.' : 'La meta es de la sección y del municipio; aquí se ve cuánto captura este promotor.';
 }
 function refrescarMunicipio(key) {   // con la clave general: recalcula ese municipio al momento
   const y = window.scrollY;
@@ -410,10 +435,12 @@ function pintar() {
   const sp = $('sel-prom');
   if (sp) {
     const m = DATA.admin ? (VISTA.mun && DATA.municipios[VISTA.mun]) : DATA.municipio;
-    const lista = (m.promotores || []).concat(Object.keys(m.porPromotor || {}).filter(n => !(m.promotores || []).some(p => p.nombre === n)).map(n => ({ nombre: n, meta: 0, capturados: m.porPromotor[n], porDia: (m.porPromotorDia || {})[n] || {} })));
+    const lista = armarPromotores(m);
     if (!VISTA.prom || !lista.some(p => p.nombre === VISTA.prom)) VISTA.prom = sp.value; else sp.value = VISTA.prom;
     const dibP = () => dibujarPromotor(lista.find(p => p.nombre === VISTA.prom), DATA.diaD, VISTA.perP || 'sem');
     sp.onchange = () => { VISTA.prom = sp.value; dibP(); };
+    const qp = $('q-prom'), op = $('o-prom');
+    if (qp && op) { op.value = VISTA.ordP || 'cap'; const tb = () => { $('tb-prom').innerHTML = tablaPromotores(m, ordenarPromotores(lista, VISTA.ordP || 'cap', VISTA.qP || '')); }; qp.oninput = () => { VISTA.qP = qp.value; tb(); }; op.onchange = () => { VISTA.ordP = op.value; tb(); }; }
     $('tabs-prom').querySelectorAll('button').forEach(x => x.onclick = () => { VISTA.perP = x.dataset.p; dibP(); });
     dibP();
   }

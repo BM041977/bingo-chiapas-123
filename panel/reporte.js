@@ -110,7 +110,7 @@ function reporteArmar(r, diaD, xCasilla, sel) {
   H.bloque('<h2>Resumen</h2><p>El municipio de <b>' + esc(r.nombre) + '</b> registra <b>' + NF.format(r.total) + '</b> promovidos capturados, equivalentes al <b>' + pct.toFixed(1) + '%</b> de una meta de <b>' + NF.format(r.meta) + '</b>' +
     (r.metaReal ? ', tomada del voto duro real.' : ', calculada de forma supuesta con ' + esc(xCasilla) + ' promovidos por cada una de sus ' + NF.format(r.casillas) + ' casillas.') +
     (falta ? ' Faltan <b>' + NF.format(falta) + '</b>; para alcanzar la meta al ' + diaD.split('-').reverse().join('/') + ' se requiere capturar en promedio <b>' + NF.format(ritmo) + '</b> por día.' : ' La meta está cubierta.') + '</p>');
-  H.bloque('<div class="kpis">' + kpi(NF.format(r.total), 'Promovidos capturados') + kpi(NF.format(r.meta), r.metaReal ? 'Meta (voto duro real)' : 'Meta (supuesta)') + kpi(pct.toFixed(1) + '%', 'Avance de la meta') +
+  H.bloque('<div class="kpis">' + kpi(NF.format(r.total), 'Promovidos capturados') + kpi(NF.format(r.meta), r.metaReal ? 'Meta del municipio' : 'Meta sin definir (supuesta)') + kpi(pct.toFixed(1) + '%', 'Avance de la meta') +
     kpi(NF.format(suma(r.porDia, restaDias(hoy, 6))), 'Últimos 7 días') + kpi(NF.format(dias), 'Días para la elección') + kpi(NF.format(ritmo), 'Por día para llegar a la meta') + '</div>');
 
   const pr = (r.promotores || []).slice();

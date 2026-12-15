@@ -556,6 +556,15 @@ function pintarDD(r) {
   $('dd-cuerpo').innerHTML = h;
   $('dd-act').onclick = cargarDD;
   ddTabla();
+  // Botón Ocultar / Mostrar de «Avance por sección»; se recuerda cómo se dejó aunque se refresque cada minuto
+  (function () {
+    const card = $('dd-tab').closest('.card'), cab = card.querySelector('.hd2'), resto = Array.from(card.children).filter(x => x !== cab);
+    const K = 'dd_oculta_avance', leer = () => { try { return localStorage.getItem(K) === '1'; } catch (_) { return false; } };
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn sec sm'; bt.id = 'dd-plega';
+    const poner = o => { resto.forEach(x => { x.style.display = o ? 'none' : ''; }); bt.textContent = o ? '▼ Mostrar' : '▲ Ocultar'; bt.title = (o ? 'Mostrar' : 'Ocultar') + ' el avance por sección'; };
+    bt.onclick = () => { const o = resto[0].style.display !== 'none'; try { localStorage.setItem(K, o ? '1' : '0'); } catch (_) {} poner(o); };
+    cab.appendChild(bt); poner(leer());
+  })();
   DD.mapa = ddMapa(DD.mun, r, cls);
 }
 // Tabla de avance por sección, con orden a elegir (sin volver a pintar el mapa)

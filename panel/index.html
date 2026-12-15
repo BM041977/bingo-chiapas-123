@@ -195,7 +195,7 @@
 <script src="diamapa.js"></script>
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=27"></script>
-<script src="avance.js?v=1"></script>
+<script src="avance.js?v=2"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -456,6 +456,7 @@ function pintar() {
   const el = $('v-tab');
   const r = DATA.admin ? (VISTA.mun && DATA.municipios[VISTA.mun] ? DATA.municipios[VISTA.mun] : sumaTodos(Object.values(DATA.municipios || {}))) : DATA.municipio;
   el.innerHTML = DATA.admin ? vistaAdmin(DATA) : vistaMunicipio(DATA.municipio, DATA);
+  avPlegables(el);
   const b = $('b-volver'); if (b) b.onclick = () => { VISTA.mun = null; pintar(); window.scrollTo(0, 0); };
   el.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => { VISTA.mun = tr.dataset.m; pintar(); window.scrollTo(0, 0); refrescarMunicipio(tr.dataset.m); });
   const qi = $('q'); if (qi) { qi.oninput = () => { VISTA.q = qi.value; const f = sinAcento(qi.value); el.querySelectorAll('tr.click').forEach(tr => { tr.style.display = tr.dataset.n.includes(f) ? '' : 'none'; }); }; }

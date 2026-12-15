@@ -166,3 +166,24 @@ async function dbListaNominal(r) {
   } catch (e) { /* si no carga, se queda el guion */ }
 }
 
+
+
+// Botón Ocultar / Mostrar en cada cuadro y gráfica de Avance. Se recuerda por título (en este navegador) y se vuelve a poner cada vez que Avance se redibuja.
+function avPlegables(raiz) {
+  const leer = k => { try { return localStorage.getItem(k) === '1'; } catch (_) { return false; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (_) {} };
+  raiz.querySelectorAll('.db-c, .card').forEach(c => {
+    const h2 = c.querySelector(':scope > h2, :scope > .hd > h2'); if (!h2 || c.dataset.plega) return;
+    c.dataset.plega = '1';
+    let cab = h2.parentElement;
+    if (cab === c) {   // el título está suelto: se le arma una cabecera
+      cab = document.createElement('div'); cab.className = 'hd'; cab.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px';
+      c.insertBefore(cab, h2); cab.appendChild(h2);
+    }
+    const resto = Array.from(c.children).filter(x => x !== cab), k = 'av_oculta_' + h2.textContent.trim().slice(0, 40);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec sm av-plega';
+    const poner = o => { resto.forEach(x => { x.style.display = o ? 'none' : ''; }); b.textContent = o ? '▼ Mostrar' : '▲ Ocultar'; b.title = (o ? 'Mostrar: ' : 'Ocultar: ') + h2.textContent.trim(); };
+    b.onclick = () => { const o = resto.length && resto[0].style.display !== 'none'; guardar(k, o); poner(o); };
+    cab.appendChild(b); poner(leer(k));
+  });
+}

@@ -7,23 +7,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escáner Bingo">
 <title>Escáner Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  :root { --navy:#13294b; --gold:#c9a227; --bg:#f3f5f9; --card:#fff; --tx:#1b2433; --mut:#64708a; --ok:#1f8a4c; --bad:#c0392b; --warn:#b7791f; --line:#dde3ec; }
+  :root { --navy:#13294b; --gold:#c9a227; --bg:#E9EDF4; --card:#fff; --tx:#1b2433; --mut:#64708a; --ok:#1f8a4c; --bad:#c0392b; --warn:#b7791f; --line:#dde3ec; }
   * { box-sizing:border-box; }
-  html, body { margin:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+  html, body { margin:0; background:var(--bg); color:var(--tx); font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; }
   .marca { display:flex; flex-direction:column; gap:4px; min-width:0; }
   .marca img { height:38px; width:auto; max-width:100%; object-fit:contain; object-position:left; display:block; }
-  .marca b { font-size:30px; line-height:1.1; color:var(--gold); letter-spacing:.3px; }
+  .marca b { font-size:30px; line-height:1.1; color:#f2c230; background:linear-gradient(180deg,#ffe58a 0%,#f2c230 45%,#c9951a 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:.3px; }
   #red { margin-left:auto; font-size:12px; padding:4px 8px; border-radius:20px; background:rgba(255,255,255,.12); white-space:nowrap; }
   #red.off { background:var(--bad); }
   main { max-width:520px; margin:0 auto; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card { background:var(--card); border:0; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(31,42,68,.08); }
   h2 { font-size:16px; margin:0 0 12px; color:var(--navy); }
   label { display:block; font-size:13px; color:var(--mut); margin:12px 0 4px; }
+  button { font-family:inherit; }
   input, textarea, select { width:100%; font-size:17px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--tx); font-family:inherit; }
   textarea { min-height:70px; resize:vertical; }
   #f-sec::placeholder { font-size:min(13px, 3.15vw); }   /* para que el aviso se lea completo en el celular */
@@ -59,6 +61,24 @@
   .ii.r:focus::after { left:auto; right:-6px; }
   .bar { height:6px; background:var(--line); border-radius:4px; margin-top:6px; overflow:hidden; } .bar > i { display:block; height:100%; background:var(--navy); }
   .ult { font-size:12px; margin-top:2px; } .ult.ok { color:var(--ok); } .ult.med { color:var(--warn); } .ult.mal { color:var(--bad); }
+
+  /* Día D: «Ya votó» (promotor y coordinador) */
+  .vt-res { display:flex; align-items:center; gap:14px; }
+  .vt-res .n { font-size:34px; font-weight:800; color:var(--navy); line-height:1; }
+  .vt-res .n small { font-size:15px; font-weight:600; color:var(--mut); }
+  .vt-res .t { font-size:13px; color:var(--mut); line-height:1.35; }
+  .vt-bar { height:10px; background:var(--line); border-radius:6px; overflow:hidden; margin-top:12px; } .vt-bar i { display:block; height:100%; width:0; background:var(--ok); border-radius:6px; transition:width .25s; }
+  .vt-fil { display:flex; gap:8px; margin:12px 0 0; } .vt-fil button { flex:1; white-space:nowrap; padding:9px 4px; font:600 14px Inter,sans-serif; border:1px solid var(--line); border-radius:20px; background:#fff; color:var(--navy); }
+  .vt-fil button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  #vt-q { margin-top:12px; }
+  .vp { display:flex; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--line); } .vp:first-child { border-top:0; }
+  .vp .i { flex:1; min-width:0; } .vp .nm { font-weight:700; color:var(--navy); font-size:15px; line-height:1.25; }
+  .vp .sb { font-size:12px; color:var(--mut); margin-top:2px; } .vp .sb a { display:block; margin-top:3px; font-weight:600; color:var(--mut); }
+  .vp .bv { flex:none; width:112px; padding:14px 6px; font:700 16px Inter,sans-serif; border:0; border-radius:10px; background:var(--ok); color:#fff; }
+  .vp.ya .nm { color:var(--mut); }
+  .vp .ok { flex:none; width:112px; text-align:center; font-size:13px; color:var(--ok); font-weight:700; line-height:1.3; }
+  .vp .ok button { display:block; margin:2px auto 0; background:none; border:0; color:var(--mut); text-decoration:underline; font-size:12px; }
+  .vp .env { display:block; font-size:11px; color:var(--warn); font-weight:600; }
 </style>
 </head>
 <body>
@@ -96,6 +116,7 @@
     <div id="m-yo" class="aviso hide" style="margin:-4px 0 10px"></div>
     <div id="m-llevas" class="hide" style="margin:0 0 12px;font-size:14px"></div>
     <button class="btn ghost hide" id="b-est" style="margin:0 0 12px">Mi estructura</button>
+    <button class="btn gold hide" id="b-vot" style="margin:0 0 12px">Día D: marcar quién ya votó</button>
     <div id="pend" class="pend hide"></div>
     <div id="m-flash"></div>
     <h2>1. Foto de la credencial</h2>
@@ -175,6 +196,21 @@
     <button class="btn ghost" id="e-atras">Volver</button>
   </section>
 
+  <!-- 1f. Día D: mis promovidos, «Ya votó» -->
+  <section id="v-vot" class="card hide">
+    <div class="meta"><span id="vt-lugar"></span><span><b>Día D</b></span></div>
+    <h2 style="margin-bottom:4px" id="vt-tit">Mis promovidos</h2>
+    <div class="vt-res"><div class="n"><span id="vt-n">0</span> <small id="vt-de">de 0 ya votaron</small></div><div class="t">Última marca<br><b id="vt-ult">—</b></div></div>
+    <div class="vt-bar"><i id="vt-bar"></i></div>
+    <div class="vt-fil" id="vt-fil"></div>
+    <input id="vt-q" type="search" placeholder="Buscar por nombre" autocomplete="off">
+    <div id="m-vot"></div>
+    <div id="vt-aviso"></div>
+    <div id="vt-lista"></div>
+    <button class="btn ghost" id="vt-act">Actualizar la lista</button>
+    <button class="btn ghost" id="vt-atras">Volver</button>
+  </section>
+
   <!-- 3. Revisión -->
   <section id="v-form" class="card hide">
     <h2>2. Revisa y completa</h2>
@@ -218,6 +254,7 @@
 <script src="municipios.js?v=5"></script>
 <script src="../panel/puntos.js?v=5"></script>
 <script src="casa.js?v=2"></script>
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
+<script src="voto.js?v=1"></script>
 </body>
 </html>

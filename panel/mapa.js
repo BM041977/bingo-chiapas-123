@@ -99,21 +99,20 @@ const mpTxtPct = v => v.toFixed(v && v < 1 ? 2 : 1) + '%';
 function armarMapa() {
   const secs = Object.keys(MP.geo).sort((a, b) => a - b);
   const dib = secs.filter(s => MP.geo[s].g.length), sin = secs.filter(s => !MP.geo[s].g.length);
-  const ln = secs.reduce((t, s) => t + MP.geo[s].ln, 0), total = MP.todos.length;
-  let h = '<p class="nota" style="margin:0 0 12px"><b>' + NF.format(total) + '</b> promovidos capturados · <b>' + mpTxtPct(ln ? total * 100 / ln : 0) + '</b> de la lista nominal · <b>' + NF.format(secs.filter(mpN).length) + ' de ' + NF.format(secs.length) + '</b> secciones con promovidos</p>';
+  let h = '';
   h += '<div class="card"><label for="mp-q" style="margin-top:0">Buscar persona (nombre o domicilio) o sección</label><input class="txt" id="mp-q" type="search" autocomplete="off" spellcheck="false"><div id="mp-res"></div></div>';
   h += '<div class="card"><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
   if (dib.length) h += '<div class="fila" style="margin-bottom:8px"><button class="btn sm sec" id="mp-mas">＋</button><button class="btn sm sec" id="mp-menos">－</button><button class="btn sm sec" id="mp-todo">Ver todo</button></div><div id="mp-svg"></div><div id="mp-ley" class="nota"></div>';
-  if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa; aparecen en la tabla: ' + sin.join(', ') + '.</div>';
+  if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa: ' + sin.join(', ') + '.</div>';
   const pend = MP.fuera.filter(p => !p.s).length, ajenos = MP.fuera.length - pend;
   if (pend) h += '<div class="msg warn">' + NF.format(pend) + ' promovido(s) con sección pendiente: se ubican en «Ubicar en el mapa». El buscador los encuentra.</div>';
   if (ajenos) h += '<div class="msg warn">' + NF.format(ajenos) + ' promovido(s) tienen una sección que no es de este municipio. Revisa su captura; el buscador los encuentra.</div>';
-  h += '</div><div id="mp-ficha"></div><div class="card"><h2>Secciones</h2><div class="tabla"><table id="mp-tab"></table></div></div>';
+  h += '</div><div id="mp-ficha"></div>';
   $('mp-cuerpo').innerHTML = h;
   if (dib.length) { dibujarMapa(dib); $('mp-mas').onclick = () => zoom(.6); $('mp-menos').onclick = () => zoom(1 / .6); $('mp-todo').onclick = () => ponerVB(MP.vb0); }
   $('mp-modo').querySelectorAll('button').forEach(b => b.onclick = () => { MP.modo = b.dataset.m; $('mp-modo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pintarColores(); });
   $('mp-q').oninput = buscarMapa;
-  pintarColores(); tablaMapa(secs);
+  pintarColores();
 }
 
 function dibujarMapa(dib) {
@@ -198,10 +197,4 @@ function buscarMapa() {
   if (per.length) h += listaPersonas(per.slice(0, 20), true) + (per.length > 20 ? '<p class="nota">Se muestran 20 de ' + NF.format(per.length) + '; escribe más para afinar.</p>' : '');
   el.innerHTML = h || '<p class="sub">Sin resultados.</p>';
   el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (MP.geo[b.dataset.s]) irASeccion(b.dataset.s); });
-}
-function tablaMapa(secs) {
-  const t = $('mp-tab');
-  t.innerHTML = '<tr><th>Sección</th><th class="num">Lista nominal</th><th class="num">Promovidos</th><th class="num">%</th></tr>' +
-    secs.slice().sort((a, b) => mpN(b) - mpN(a) || a - b).map(s => '<tr class="click" data-s="' + s + '"><td>' + s + '</td><td class="num">' + NF.format(MP.geo[s].ln) + '</td><td class="num">' + NF.format(mpN(s)) + '</td><td class="num">' + mpTxtPct(mpPct(s)) + '</td></tr>').join('');
-  t.querySelectorAll('tr.click').forEach(r => r.onclick = () => irASeccion(r.dataset.s));
 }

@@ -10,16 +10,18 @@
 <style>
   :root { --navy:#13294b; --gold:#c9a227; --bg:#f3f5f9; --card:#fff; --tx:#1b2433; --mut:#64708a; --ok:#1f8a4c; --bad:#c0392b; --warn:#b7791f; --line:#dde3ec; --soft:#e9eef6; }
   * { box-sizing:border-box; }
-  html, body { margin:0; background:var(--bg); color:var(--tx); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+  html, body { margin:0; background:var(--bg); color:var(--tx); font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+  button, input, select, textarea, table { font-family:inherit; }
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:12px; }
   header img { height:34px; width:auto; display:block; }
-  header b { color:var(--gold); font-size:28px; line-height:1.1; letter-spacing:.3px; min-width:0; }
+  header b { color:#f2c230; background:linear-gradient(180deg,#ffe58a 0%,#f2c230 45%,#c9951a 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; font-size:28px; line-height:1.1; letter-spacing:.3px; min-width:0; }
   header .sp { margin-left:auto; display:flex; gap:8px; }
   header button { white-space:nowrap; transition:background .18s, transform .1s; } header button:hover { background:rgba(255,255,255,.28); } header button:active { transform:scale(.96); } header button:disabled { opacity:.6; cursor:progress; }
   header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer; }
   @media (max-width:560px) { header { gap:8px; padding-left:10px; padding-right:10px; } header b { font-size:19px; } header .sp { gap:6px; } header button { padding:6px 9px; font-size:12px; } }
   @media (max-width:380px) { header b { font-size:16px; } }
-  main { max-width:980px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  main { max-width:1360px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  #p-dia, #p-mapa, #p-equipo, #p-accesos, #p-ajustes, #v-login, .tabs.nav { max-width:980px; margin-left:auto; margin-right:auto; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
   h1 { font-size:22px; margin:2px 0 2px; color:var(--navy); }
   h2 { font-size:16px; margin:0 0 12px; color:var(--navy); }
@@ -122,7 +124,40 @@
     #reporte { position:static; visibility:visible; }
     #reporte .hoja + .hoja { break-before:page; }
   }
+  #p-ajustes { display:grid; gap:14px; }
+  .ad-top { background:linear-gradient(135deg,#13294b,#1d3f73); color:#fff; border-radius:16px; padding:20px 22px; }
+  .ad-top .k { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c9a227; font-weight:700; }
+  .ad-top h1 { color:#fff; margin:2px 0 8px; font-size:28px; font-weight:800; letter-spacing:-.01em; text-transform:none; }
+  .ad-top .ch span { display:inline-block; background:rgba(255,255,255,.12); border-radius:99px; padding:4px 11px; font-size:12.5px; margin-right:6px; }
+  .ad-c { background:#fff; border-radius:16px; padding:18px 20px; box-shadow:0 1px 2px rgba(19,41,75,.06); }
+  .ad-c h2 { margin:0 0 2px; font-size:15px; font-weight:800; color:var(--navy); }
+  .ad-c .sub { font-size:12.5px; color:var(--mut); margin:0 0 12px; }
+  .aj-fecha { font-size:30px; font-weight:800; color:var(--navy); letter-spacing:-.01em; margin:0 0 12px; line-height:1.15; }
+  #p-accesos { display:grid; gap:14px; }
+  .ad-top { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .ad-top input.txt { margin-left:auto; width:280px; max-width:100%; background:#fff; border:0; margin-top:0; }
+  .ac-l { background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(19,41,75,.06); padding:6px 20px; }
+  .ac-h, .ac-r { display:grid; grid-template-columns:1.2fr 150px 130px 170px; gap:14px; align-items:center; }
+  .ac-h { padding:12px 0 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); font-weight:700; }
+  .ac-r { padding:13px 0; border-top:1px solid #eef1f6; }
+  .ac-r > b { font-size:15px; color:var(--navy); }
+  .cd { display:inline-flex; align-items:center; gap:8px; background:#eef1f6; border-radius:10px; padding:7px 11px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; letter-spacing:.18em; color:var(--navy); }
+  .cd a { font-family:Inter,sans-serif; letter-spacing:0; font-size:11.5px; font-weight:700; color:var(--mut); text-decoration:underline; cursor:pointer; }
+  .cd.v { background:#fbf6e3; }
+  .ac-r .bt { display:flex; justify-content:flex-end; }
+  .ac-r .bt button { background:var(--navy); color:#fff; border:0; border-radius:10px; padding:9px 13px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .ac-nota { font-size:12px; color:var(--mut); padding:10px 0 12px; border-top:1px solid #eef1f6; }
+  @media (max-width:760px) { .ac-h { display:none; } .ac-r { grid-template-columns:1fr 1fr; } .ac-r > b { grid-column:1/-1; } .ac-r .bt { grid-column:1/-1; justify-content:flex-start; } }
+  .aj-zona { display:flex; gap:18px; align-items:flex-start; border:1px solid #f0cfcb; background:#fff8f7; border-radius:14px; padding:16px 18px; margin-top:0; }
+  .aj-zona > div { flex:1; font-size:12.5px; color:var(--mut); }
+  .aj-zona b { display:block; color:var(--bad); font-size:14px; margin-bottom:3px; }
+  .aj-zona select { margin-top:10px; max-width:340px; }
+  .aj-zona button { border:1.5px solid var(--bad); background:#fff; color:var(--bad); border-radius:10px; padding:10px 16px; font-weight:800; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .aj-zona button:disabled { opacity:.4; cursor:default; }
+  @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
+<link rel="stylesheet" href="avance.css?v=13">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 </head>
 <body>
 <header>
@@ -147,7 +182,6 @@
     <div id="p-dia" class="hide"></div>
     <div id="p-mapa" class="hide"></div>
     <div id="p-equipo" class="hide"></div>
-    <div id="p-admin" class="hide"></div>
     <div id="p-accesos" class="hide"></div>
     <div id="p-ajustes" class="hide"></div>
   </section>
@@ -161,6 +195,7 @@
 <script src="diamapa.js"></script>
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=27"></script>
+<script src="avance.js?v=1"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -215,14 +250,14 @@ $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
   pararDD(); pararVivo(); pararMapa(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
-  ['p-dia', 'p-equipo', 'p-admin', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
+  ['p-dia', 'p-equipo', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura', dia: 'Día D', admin: 'Administración', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura', dia: 'Día D', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
-  const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'dia', 'admin', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'dia'];
+  const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'dia', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'dia'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
@@ -261,13 +296,12 @@ async function revisarVivo() {
 function irA(t) {
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['avance', 'mapa', 'equipo', 'dia', 'admin', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
+  ['avance', 'mapa', 'equipo', 'dia', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);
   if (t === 'avance') { pintar(); if (ROL === 'admin' && !VISTA.mun) cargar(CLAVE, '').then(d => { if (DATA && !VISTA.mun) { DATA = d; pintar(); } }).catch(() => {}); }
   else if (t === 'mapa') vistaMapa();
   else if (t === 'equipo') vistaEquipo();
   else if (t === 'dia') vistaDia();
-  else if (t === 'admin') vistaAdministracion();
   else if (t === 'accesos') vistaAccesos();
   else if (t === 'ajustes') vistaAjustes();
 }
@@ -353,33 +387,26 @@ function ordenarPromotores(l, ord, q) {
 function tablaPromotores(r, lista) {
   const gps = r.porPromotorGps, sin = r.porPromotorSin;
   const celdaSin = p => { const n = sin[p.k] || 0, x = p.capturados ? n * 100 / p.capturados : 0, t = NF.format(n) + ' de ' + NF.format(p.capturados) + ' (' + x.toFixed(1) + '%)'; return '<td class="num">' + (x > 5 ? '<b style="color:var(--bad)">' + t + '</b>' : t) + '</td>'; };
-  let h = '<table><tr><th>Promotor</th><th class="num">Capturados</th><th>Avance</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
+  let h = '<div style="overflow-x:auto"><table><tr><th>Promotor</th><th class="num">Capturados</th><th>Avance</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
   lista.forEach(p => { const a = Math.min(100, p.av); h += '<tr><td>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' <span class="sub">(coord.)</span>' : '') + (p.seccion ? '<div class="sub">Secc. ' + esc(p.seccion) + '</div>' : (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '')) + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.ref ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + NF.format(p.capturados) + ' de ' + NF.format(p.ref) + ' · ' + p.av.toFixed(0) + '%</div>' : '<span class="sub">—</span>') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.k] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.k] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + (sin ? celdaSin(p) : '') + '</tr>'; });
   if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td>' + (gps ? '<td></td>' : '') + (sin ? '<td></td>' : '') + '</tr>';
   if (!lista.length) h += '<tr><td colspan="5" class="sub">Nadie coincide con la búsqueda.</td></tr>';
-  return h + '</table>';
+  return h + '</table></div>';
 }
 
 function vistaMunicipio(r, d) {
   const hoy = hoyISO(), pct = r.meta ? Math.min(100, r.total * 100 / r.meta) : 0, falta = Math.max(0, r.meta - r.total);
   const dias = Math.max(0, Math.ceil((dUTC(d.diaD) - dUTC(hoy)) / 86400000)), ritmo = dias ? Math.ceil(falta / dias) : falta;
   const u7 = suma(r.porDia, restaDias(hoy, 6)), upd = r.actualizado ? new Date(r.actualizado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
-  let h = '<h1>' + esc(r.nombre) + '</h1><div class="sub">Datos al ' + esc(upd) + ' · ' + NF.format(r.casillas) + ' casillas</div><div style="height:12px"></div>';
-  h += '<div class="kpis">' + kpi(NF.format(r.total), 'Promovidos capturados') + kpi(NF.format(r.meta), r.metaReal ? 'Meta del municipio' : 'Meta sin definir (se supone ' + d.metaXCasilla + ' por casilla)') +
-       kpi(pct.toFixed(1) + '%', 'Avance de la meta') + kpi(NF.format(u7), 'Capturados en los últimos 7 días') + kpi(NF.format(dias), 'Días para la elección') + kpi(NF.format(ritmo), 'Por día para llegar a la meta') + '</div>';
-  h += '<div class="card"><h2>Avance contra la meta</h2><div class="prog"><i style="width:' + pct + '%"></i></div><div class="sub">' + NF.format(r.total) + ' de ' + NF.format(r.meta) + ' · faltan ' + NF.format(falta) + '</div></div>';
-  h += '<div class="card"><h2>Promoción por periodo</h2><div class="tabs" id="tabs"><button data-p="dia">Diario</button><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-per"></div></div>';
-  h += '<div class="card"><h2>Avance acumulado</h2><div id="ch-acu">' + acumulado(r.porDia, r.meta, r.total, d.diaD) + '</div></div>';
+  let h = tableroMunicipio(r, d) + '<div class="db-sec">Detalle</div>';
+  h += '<div class="' + (armarPromotores(r).length ? 'grid2' : 'grid1') + '"><div class="card"><h2>Promoción por periodo</h2><div class="tabs" id="tabs"><button data-p="dia">Diario</button><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-per"></div></div>';
   const todos = ordenarPromotores(armarPromotores(r), 'cap', '');
   if (todos.length) h += '<div class="card"><h2>Avance por promotor</h2><select id="sel-prom" class="txt" style="margin-bottom:10px;width:100%;padding:10px;border:1px solid #dde3ec;border-radius:10px;background:#fff">' + todos.map(p => '<option value="' + esc(p.nombre) + '"' + (p.nombre === VISTA.prom ? ' selected' : '') + '>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coord.)' : '') + '</option>').join('') + '</select><div id="kp-prom" class="kpis"></div><div class="tabs" id="tabs-prom"><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-prom"></div><div class="nota" id="nt-prom"></div></div>';
-  h += '<div class="grid2"><div class="card"><h2>Por promotor</h2>';
+  h += '</div>';
+  h += '<div class="grid1"><div class="card"><h2>Por promotor</h2>';
   if (todos.length || r.sinPromotor) {
     h += '<div class="ordp"><input class="txt" id="q-prom" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar promotor" value="' + esc(VISTA.qP || '') + '"><select id="o-prom"><option value="cap">Más capturados</option><option value="av">Mayor avance</option><option value="nom">Nombre</option></select></div><div id="tb-prom">' + tablaPromotores(r, ordenarPromotores(armarPromotores(r), VISTA.ordP || 'cap', VISTA.qP || '')) + '</div>';
   } else h += '<p class="sub">Aún no hay promotores ni capturas.</p>';
-  h += '</div><div class="card"><h2>Por sección</h2>';
-  const secs = Object.keys(r.porSeccion || {}).sort((a, b) => r.porSeccion[b] - r.porSeccion[a]), mx = Math.max(1, ...secs.map(s => r.porSeccion[s]));
-  if (secs.length) { h += '<table><tr><th>Sección</th><th class="num">Capturados</th><th></th></tr>'; secs.forEach(s => { h += '<tr><td>' + esc(s) + '</td><td class="num">' + NF.format(r.porSeccion[s]) + '</td><td><div class="mini"><i style="width:' + (r.porSeccion[s] * 100 / mx) + '%"></i></div></td></tr>'; }); h += '</table>'; }
-  else h += '<p class="sub">Aún no hay capturas.</p>';
   h += '</div></div>';
   if (r.sinFecha) h += '<p class="nota">' + NF.format(r.sinFecha) + ' registro(s) se capturaron antes de que existiera la fecha de captura; cuentan en el total pero no en las gráficas por periodo.</p>';
   return h;
@@ -395,7 +422,7 @@ function vistaAdmin(d) {
   if (VISTA.mun && d.municipios[VISTA.mun]) return '<button class="back" id="b-volver">← Todos los municipios</button>' + vistaMunicipio(d.municipios[VISTA.mun], d);
   if (!ms.length) return '<div class="card"><h2>Aún no hay datos calculados</h2><p class="sub">El resumen general se calcula en el servidor. Corre «actualizarResumen» y vuelve a entrar.</p></div>';
   const t = sumaTodos(ms), q = sinAcento(VISTA.q || '');
-  let h = vistaMunicipio(Object.assign(t, { porSeccion: {}, porPromotor: {} }), d).replace(/<div class="grid2">[\s\S]*$/, '');
+  let h = vistaMunicipio(Object.assign(t, { porSeccion: {}, porPromotor: {} }), d).replace(/<div class="grid1">[\s\S]*$/, '');
   h += '<div class="card"><h2>Municipios</h2><input class="txt" id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar municipio" value="' + esc(VISTA.q || '') + '"><div style="height:8px"></div><table><tr><th>Municipio</th><th class="num">Capturados</th><th class="num">Meta</th><th>Avance</th><th class="num">7 días</th></tr>';
   const hoy = hoyISO();
   ms.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach(m => {
@@ -452,95 +479,6 @@ function pintar() {
 }
 
 
-// ================= ADMINISTRACIÓN =================
-let ADM = { mun: '', info: null, editando: '' };
-
-window.OCU = window.OCU || {};
-function cab(t, id) { return '<div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">' + t + '</h2><button class="btn sm sec" id="' + id + '-v"></button></div>'; }
-function ligarVer(id, ocultoInicial) {
-  const b = $(id + '-v'), c = $(id + '-b'); if (!b || !c) return;
-  if (OCU[id] === undefined) OCU[id] = !!ocultoInicial;
-  const ver = () => { c.style.display = OCU[id] ? 'none' : ''; b.textContent = OCU[id] ? 'Mostrar ▾' : 'Ocultar ▴'; };
-  b.onclick = () => { OCU[id] = !OCU[id]; ver(); }; ver();
-}
-function vistaAdministracion() {
-  const el = $('p-admin');
-  if (el.dataset.listo) return;
-  el.dataset.listo = '1';
-  el.innerHTML = '<div class="card"><h2>Administración por municipio</h2><label for="a-mun">Municipio</label><select id="a-mun"><option value="">Elige un municipio…</option>' +
-    LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select><div id="a-msg"></div></div><div id="a-cuerpo"></div>';
-  $('a-mun').onchange = () => cargarAdm($('a-mun').value);
-}
-async function cargarAdm(mun) {
-  ADM.mun = mun; ADM.editando = '';
-  if (!mun) { $('a-cuerpo').innerHTML = ''; aviso($('a-msg'), ''); return; }
-  aviso($('a-msg'), 'Cargando…', 'warn');
-  try { ADM.info = await api('admin_municipio', { clave: CLAVE, mun }); aviso($('a-msg'), ''); pintarAdm(); }
-  catch (e) { aviso($('a-msg'), e.message, 'bad'); $('a-cuerpo').innerHTML = ''; }
-}
-function pintarAdm() {
-  const i = ADM.info, ed = i.promotores.find(p => p.nombre === ADM.editando) || null;
-  let h = '<div class="kpis">' + kpi(NF.format(i.casillas), 'Casillas') + kpi(NF.format(i.metaSupuesta), 'Meta supuesta (casillas × ' + esc(DATA.metaXCasilla) + ')') +
-          kpi(NF.format(i.metaUsada), 'Meta que usa el tablero') + kpi(NF.format(i.promotores.length), 'Promotores') + '</div>';
-  h += '<div class="card">' + cab('Voto duro real', 'vd') + '<div id="vd-b"><p class="sub">Si lo escribes, reemplaza la meta supuesta de ' + esc(i.municipio) + '. Déjalo vacío para volver a la supuesta.</p>' +
-       '<div class="fila"><input id="a-vd" class="txt" inputmode="numeric" placeholder="Ej. 3500" value="' + esc(i.votoDuro) + '"><button class="btn" id="a-vd-g">Guardar</button></div><div id="vd-msg"></div></div></div>';
-  h += '<div class="card">' + cab('Promotores de ' + esc(i.municipio), 'pr') + '<div id="pr-b">';
-  if (i.promotores.length) {
-    h += '<div class="tabla"><table><tr><th>Promotor</th><th class="num">Capturados</th><th class="num">Meta</th><th></th></tr>';
-    i.promotores.forEach((p, k) => {
-      h += '<tr><td>' + esc(p.nombre) + '<div class="sub">' + (p.secciones ? 'Secc. ' + esc(p.secciones) : 'Sin secciones') + (p.telefono ? ' · ' + esc(p.telefono) : '') + '</div></td><td class="num">' + NF.format(p.capturados) +
-           '</td><td class="num">' + (p.meta ? NF.format(p.meta) : '—') + '</td><td style="white-space:nowrap"><button class="lnk" data-e="' + k + '">Editar</button><button class="lnk mal" data-b="' + k + '">Quitar</button></td></tr>';
-    });
-    h += '</table></div>';
-  } else h += '<p class="sub">Todavía no hay promotores cargados en este municipio.</p>';
-  h += '</div></div>';
-  if (ed) OCU.ag = false;
-  h += '<div class="card">' + cab(ed ? 'Editar: ' + esc(ed.nombre) : 'Agregar promotor', 'ag') + '<div id="ag-b"><div class="campos">' +
-       '<div class="full"><label for="f-nom">Nombre (apellidos y nombre)</label><input id="f-nom" class="txt" autocomplete="off" value="' + esc(ed ? ed.nombre : '') + '"></div>' +
-       '<div><label for="f-tel">Teléfono (10 dígitos)</label><input id="f-tel" class="txt" inputmode="numeric" maxlength="14" autocomplete="off" value="' + esc(ed ? ed.telefono : '') + '"></div>' +
-       '<div><label for="f-meta">Meta de promovidos</label><input id="f-meta" class="txt" inputmode="numeric" autocomplete="off" value="' + esc(ed && ed.meta ? ed.meta : '') + '"></div>' +
-       '<div class="full"><label for="f-sec">Sección(es) que le tocan</label><input id="f-sec" class="txt" autocomplete="off" placeholder="' + esc(i.secciones.slice(0, 3).join(', ')) + '" value="' + esc(ed ? ed.secciones : '') + '"></div>' +
-       '<div class="full"><label for="f-not">Notas</label><input id="f-not" class="txt" autocomplete="off" value="' + esc(ed ? ed.notas : '') + '"></div></div>' +
-       '<div class="fila" style="margin-top:14px"><button class="btn" id="f-g" style="margin-top:0">' + (ed ? 'Guardar cambios' : 'Agregar promotor') + '</button>' + (ed ? '<button class="btn sec" id="f-c" style="margin-top:0">Cancelar</button>' : '') + '</div><div id="f-msg"></div>' +
-       '<p class="nota">Secciones de este municipio: ' + esc(i.secciones.join(', ')) + '. Si cambias el nombre de un promotor, las capturas que ya hizo con el nombre anterior no se mueven.</p></div></div>';
-  h += '<div class="card">' + cab('Datos de prueba', 'dp') + '<div id="dp-b"><p class="sub">Borra de ' + esc(i.municipio) + ' las capturas y promotores cuyo promotor empieza con la palabra PRUEBA. Los datos reales no se tocan.</p>' +
-       '<button class="btn mal" id="a-limpiar">Borrar datos de prueba</button><div id="lp-msg"></div></div></div>';
-  $('a-cuerpo').innerHTML = h;
-  ligarVer('vd'); ligarVer('pr'); ligarVer('ag'); ligarVer('dp');
-
-  $('a-vd-g').onclick = async () => {
-    aviso($('a-msg'), ''); aviso($('vd-msg'), 'Guardando…', 'warn'); $('a-vd-g').disabled = true;
-    try { ADM.info = await api('admin_voto_duro', { clave: CLAVE, mun: ADM.mun, valor: $('a-vd').value }); pintarAdm(); aviso($('a-msg'), 'Voto duro guardado.', 'ok'); }
-    catch (e) { aviso($('vd-msg'), e.message, 'bad'); $('a-vd-g').disabled = false; }
-  };
-  $('a-cuerpo').querySelectorAll('button[data-e]').forEach(b => b.onclick = () => { ADM.editando = i.promotores[+b.dataset.e].nombre; OCU.ag = false; aviso($('a-msg'), ''); pintarAdm(); $('f-nom').scrollIntoView({ block: 'center' }); });
-  $('a-cuerpo').querySelectorAll('button[data-b]').forEach(b => b.onclick = async () => {
-    const p = i.promotores[+b.dataset.b];
-    if (!confirm('¿Quitar a ' + p.nombre + ' de la lista?\n\nSus capturas ya hechas se quedan en el Padrón.')) return;
-    aviso($('a-msg'), '');
-    try { ADM.info = await api('admin_borrar_promotor', { clave: CLAVE, mun: ADM.mun, nombre: p.nombre }); ADM.editando = ''; pintarAdm(); aviso($('a-msg'), 'Promotor quitado.', 'ok'); }
-    catch (e) { aviso($('a-msg'), e.message, 'bad'); }
-  });
-  if ($('f-c')) $('f-c').onclick = () => { ADM.editando = ''; pintarAdm(); };
-  $('f-g').onclick = async () => {
-    const p = { nombre: $('f-nom').value, telefono: $('f-tel').value, secciones: $('f-sec').value, meta: $('f-meta').value, notas: $('f-not').value, anterior: ADM.editando };
-    aviso($('a-msg'), ''); aviso($('f-msg'), 'Guardando…', 'warn'); $('f-g').disabled = true;
-    try { ADM.info = await api('admin_guardar_promotor', { clave: CLAVE, mun: ADM.mun, promotor: p }); ADM.editando = ''; pintarAdm(); aviso($('a-msg'), 'Promotor guardado.', 'ok'); }
-    catch (e) { aviso($('f-msg'), e.message, 'bad'); $('f-g').disabled = false; }
-  };
-  $('a-limpiar').onclick = async () => {
-    if (!confirm('¿Borrar los datos de prueba de ' + i.municipio + '?\n\nSolo se borran las filas cuyo promotor empieza con PRUEBA.')) return;
-    aviso($('a-msg'), ''); aviso($('lp-msg'), 'Borrando…', 'warn');
-    try {
-      const r = await api('admin_limpiar_pruebas', { clave: CLAVE, mun: ADM.mun });
-      try { DATA = await cargar(CLAVE, ''); pintar(); } catch (_) {}   // Avance cambia en el momento
-      mapaReset();                                                     // el mapa se vuelve a pedir
-      await cargarAdm(ADM.mun); aviso($('a-msg'), r.mensaje.replace(/_/g, ' '), 'ok');
-    }
-    catch (e) { aviso($('lp-msg'), e.message, 'bad'); }
-  };
-}
-
 // ================= ACCESOS =================
 async function copiar(txt, okMsg) {
   try { await navigator.clipboard.writeText(txt); aviso($('ac-msg'), okMsg, 'ok'); }
@@ -548,18 +486,27 @@ async function copiar(txt, okMsg) {
 }
 async function vistaAccesos() {
   const el = $('p-accesos');
-  el.innerHTML = '<div class="card"><h2>Accesos por municipio</h2><p class="sub">Aquí están el código de los capturistas (4 números) y la clave de cada candidato (6 números). Usa los botones para copiar el mensaje listo para enviar.</p><div id="ac-msg"></div></div><div class="card" id="ac-c"><p class="sub">Cargando…</p></div>';
+  el.innerHTML = '<div class="ad-top"><div><div class="k">Accesos</div><h1>Claves por municipio</h1><div class="ch"><span id="ac-n">Cargando…</span><span>Claves ocultas hasta que toques «Ver»</span></div></div>' +
+    '<input class="txt" id="ac-q" type="search" autocomplete="off" placeholder="Buscar municipio"></div><div id="ac-msg"></div><div class="ac-l" id="ac-c"><p class="sub" style="margin:14px 0">Cargando…</p></div>';
   let L;
-  try { L = (await api('admin_accesos', { clave: CLAVE })).sort((a, b) => a.municipio.localeCompare(b.municipio, 'es')); } catch (e) { aviso($('ac-msg'), e.message, 'bad'); $('ac-c').innerHTML = ''; return; }
+  try { L = (await api('admin_accesos', { clave: CLAVE })).sort((a, b) => a.municipio.localeCompare(b.municipio, 'es')); } catch (e) { aviso($('ac-msg'), e.message, 'bad'); $('ac-c').innerHTML = ''; $('ac-n').textContent = ''; return; }
   const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
-  $('ac-c').innerHTML = '<input class="txt" id="ac-q" type="search" autocomplete="off" placeholder="Buscar municipio"><div style="height:8px"></div><div class="tabla"><table><tr><th>Municipio</th><th>Captura</th><th>Candidato</th><th></th></tr>' +
-    L.map((x, k) => '<tr data-n="' + esc(sinAcento(x.municipio)) + '"><td>' + esc(x.municipio) + '</td><td><code class="cl">' + esc(x.codigoCaptura) + '</code></td><td><code class="cl">' + esc(x.claveCandidato) + '</code></td>' +
-      '<td style="white-space:nowrap"><button class="lnk blk" data-c="' + k + '">Copiar mensaje<br>candidato</button><button class="lnk blk" data-k="' + k + '">Copiar mensaje<br>capturista</button></td></tr>').join('') + '</table></div>';
-  $('ac-q').oninput = () => { const f = sinAcento($('ac-q').value); $('ac-c').querySelectorAll('tr[data-n]').forEach(tr => { tr.style.display = tr.dataset.n.includes(f) ? '' : 'none'; }); };
+  const celda = (k, c, n) => '<span class="cd"><span data-pt="' + k + c + '">' + '•'.repeat(n) + '</span><a data-ver="' + k + c + '">Ver</a></span>';
+  $('ac-n').textContent = NF.format(L.length) + ' municipios';
+  $('ac-c').innerHTML = '<div class="ac-h"><div>Municipio</div><div>Clave del candidato</div><div>Código de captura <span style="text-transform:none;letter-spacing:0;font-weight:600">(anterior)</span></div><div></div></div>' +
+    L.map((x, k) => '<div class="ac-r" data-n="' + esc(sinAcento(x.municipio)) + '"><b>' + esc(x.municipio) + '</b><div>' + celda(k, 'c', 6) + '</div><div>' + celda(k, 'k', 4) + '</div>' +
+      '<div class="bt"><button class="p" data-c="' + k + '">Copiar mensaje</button></div></div>').join('') +
+    '<div class="ac-nota" id="ac-nota"></div>';
+  const cuenta = () => { const v = [...$('ac-c').querySelectorAll('.ac-r')].filter(r => r.style.display !== 'none').length; $('ac-nota').textContent = 'Mostrando ' + NF.format(v) + ' de ' + NF.format(L.length) + '. «Copiar mensaje» arma el texto para el candidato, con el link del Panel y su clave, listo para WhatsApp. Las claves de sección y los QR están en Estructura.'; };
+  cuenta();
+  $('ac-q').oninput = () => { const f = sinAcento($('ac-q').value); $('ac-c').querySelectorAll('.ac-r').forEach(r => { r.style.display = r.dataset.n.includes(f) ? '' : 'none'; }); cuenta(); };
+  $('ac-c').querySelectorAll('a[data-ver]').forEach(a => a.onclick = () => {
+    const k = +a.dataset.ver.slice(0, -1), c = a.dataset.ver.slice(-1), p = $('ac-c').querySelector('[data-pt="' + a.dataset.ver + '"]'), x = L[k];
+    const abierto = a.textContent === 'Ocultar';
+    p.textContent = abierto ? '•'.repeat(c === 'c' ? 6 : 4) : (c === 'c' ? x.claveCandidato : x.codigoCaptura); a.textContent = abierto ? 'Ver' : 'Ocultar'; p.parentNode.classList.toggle('v', !abierto);
+  });
   $('ac-c').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { const x = L[+b.dataset.c];
     copiar('Bingo Electoral · Tablero de avance\nMunicipio: ' + x.municipio + '\nEntra aquí: ' + base + '\nElige tu municipio y escribe tu clave: ' + x.claveCandidato, 'Mensaje de ' + x.municipio + ' (candidato) copiado.'); });
-  $('ac-c').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const x = L[+b.dataset.k];
-    copiar('Escáner Bingo · ' + x.municipio + '\nLink: ' + x.linkEscaner + '\nCódigo de captura: ' + x.codigoCaptura, 'Mensaje de ' + x.municipio + ' (capturista) copiado.'); });
 }
 
 // ================= DÍA D =================
@@ -569,9 +516,8 @@ function vistaDia() {
   const el = $('p-dia');
   if (!el.dataset.listo) {
     el.dataset.listo = '1';
-    el.innerHTML = '<div class="card"><h2>Día D · Avance de la votación</h2>' +
-      (ROL === 'admin' ? '<label for="dd-mun">Municipio</label><select id="dd-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
-                       : '<p class="sub">' + esc(MUN) + '</p>') + '<div id="dd-msg"></div></div><div id="dd-cuerpo"></div>';
+    el.innerHTML = (ROL === 'admin' ? '<div class="card"><label for="dd-mun" style="margin-top:0">Municipio</label><select id="dd-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') +
+      '<div id="dd-msg"></div><div id="dd-cuerpo"></div>';
     if (ROL === 'admin') $('dd-mun').onchange = () => { DD.mun = $('dd-mun').value; $('dd-cuerpo').innerHTML = ''; aviso($('dd-msg'), ''); cargarDD(); };
   }
   DD.mun = ROL === 'admin' ? $('dd-mun').value : MUN;
@@ -588,40 +534,88 @@ async function cargarDD() {
   } catch (e) { aviso($('dd-msg'), e.message, 'bad'); }
 }
 function pintarDD(r) {
-  let esp = 0, vot = 0, en0 = 0;
-  r.secciones.forEach(s => { esp += s.esperado; vot += s.votaron; if (s.esperado > 0 && s.votaron === 0) en0++; });
-  const pct = esp ? Math.round(vot * 1000 / esp) / 10 : 0;
-  const hora = new Date(r.consultado).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
+  let esp = 0, vot = 0, sinAv = 0, nOk = 0, nMed = 0, nBajo = 0, nSin = 0;
   const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
-  let h = '<p class="sub" style="margin:0 0 10px">' + esc(r.municipio) + ' · última consulta <b>' + esc(hora) + '</b> · se actualiza solo cada minuto <button class="lnk" id="dd-act">Actualizar ahora</button></p>';
-  h += '<div class="kpis">' + kpi(NF.format(esp), 'Voto duro esperado') + kpi(NF.format(vot), 'Han votado') + kpi(pct.toFixed(1) + '%', 'Avance global') + kpi(NF.format(en0), 'Secciones sin avance') + '</div><div id="dd-mapa"></div>';
-  h += '<div class="card"><h2>Avance por sección</h2>';
-  if (r.secciones.length) {
-    h += '<div class="tabla"><table><tr><th>Sección</th><th>Avance</th><th class="num">%</th></tr>' + r.secciones.map(s => {
-      const p = Math.round(s.avance * 1000) / 10;
-      return '<tr><td>' + esc(s.seccion) + '</td><td>' + (s.esperado ? '<div class="mini ' + cls(s) + '"><i style="width:' + Math.min(100, p) + '%"></i></div><div class="sub">' + NF.format(s.votaron) + ' de ' + NF.format(s.esperado) + '</div>' : '<span class="sub">Sin padrón capturado</span>') +
-             '</td><td class="num">' + (s.esperado ? p.toFixed(1) + '%' : '—') + '</td></tr>';
-    }).join('') + '</table></div>';
-  } else h += '<p class="sub">No encontré secciones para este municipio.</p>';
-  h += '</div><div class="card"><h2>Semáforo por sección</h2><div class="chips">' + r.secciones.map(s => '<div class="chip ' + cls(s) + '" title="' + (s.esperado ? NF.format(s.votaron) + ' de ' + NF.format(s.esperado) : 'Sin padrón capturado') + '">' + esc(s.seccion) +
-       '<small>' + (s.esperado ? Math.round(s.avance * 100) + '%' : '—') + '</small></div>').join('') + '</div></div>';
+  r.secciones.forEach(s => { esp += s.esperado; vot += s.votaron; const k = cls(s); if (k === 'ok') nOk++; else if (k === 'med') nMed++; else if (k === 'bajo') nBajo++; else nSin++; if (s.esperado > 0 && s.votaron === 0) sinAv++; });
+  const pct = esp ? Math.round(vot * 1000 / esp) / 10 : 0, falta = Math.max(0, esp - vot);
+  const hora = new Date(r.consultado).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
+  const colG = pct >= 67 ? '#16a53f' : pct >= 34 ? '#ffd000' : '#e51c1c';
+  DD.r = r; DD.orden = DD.orden || 'faltan'; DD.f = DD.f || { est: '', q: '' };
+  let h = '<div class="dd-hero"><div class="l"><div class="k"><i class="vivo"></i>Día D · en vivo</div><h1>' + esc(r.municipio) + '</h1><div class="s">Última consulta <b>' + esc(hora) + '</b> · se actualiza solo cada minuto <button class="lnk" id="dd-act">Actualizar ahora</button></div></div>' +
+    '<div class="r"><div class="big"><b>' + pct.toFixed(1) + '%</b><span>del voto duro ya votó · <em>' + NF.format(vot) + '</em> de ' + NF.format(esp) + '</span></div><div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + colG + '"></i></div></div></div>';
+  h += '<div class="dd-tiles">' +
+    '<div class="dd-t" style="--c:#8A94A6"><div class="n">' + NF.format(falta) + '</div><div class="l">Faltan por votar</div></div>' +
+    '<div class="dd-t" style="--c:#16a53f"><div class="n">' + nOk + '</div><div class="l">Secciones en verde <small>67 % o más</small></div></div>' +
+    '<div class="dd-t" style="--c:#e0b400"><div class="n">' + nMed + '</div><div class="l">En amarillo <small>34 % a 66 %</small></div></div>' +
+    '<div class="dd-t" style="--c:#e51c1c"><div class="n">' + nBajo + '</div><div class="l">En rojo <small>menos de 34 %</small></div></div>' +
+    '<div class="dd-t' + (sinAv ? ' alerta' : '') + '" style="--c:' + (sinAv ? '#e51c1c' : '#8A94A6') + '"><div class="n">' + sinAv + '</div><div class="l">Sin ningún voto' + (nSin ? ' <small>' + nSin + ' sin padrón</small>' : '') + '</div></div></div>';
+  const top = r.secciones.filter(s => s.esperado > 0 && s.esperado > s.votaron).map(s => ({ s, f: s.esperado - s.votaron })).sort((a, b) => b.f - a.f).slice(0, 5);
+  if (top.length) h += '<div class="card"><div class="hd2"><h2>Dónde faltan más votos</h2><span class="sub">las 5 secciones donde más conviene mover gente ahora</span></div><div class="dd-top">' +
+    top.map((x, i) => '<div class="it ' + cls(x.s) + '"><b class="pos">' + (i + 1) + '</b><div><div class="sec">Secc. ' + esc(x.s.seccion) + '</div><div class="sub">lleva ' + Math.round(x.s.avance * 100) + ' %</div></div><div class="f"><b>' + NF.format(x.f) + '</b><span>faltan</span></div></div>').join('') + '</div></div>';
+  h += '<div id="dd-mapa"></div><div class="card"><div class="hd2"><h2>Avance por sección</h2><div class="tabs" id="dd-ord"></div></div><div class="eq-filtros"><div class="tabs" id="dd-est"></div><input class="txt" id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección (ej. 1207)"><span class="sub" id="dd-n"></span></div><div id="dd-tab"></div></div>';
   $('dd-cuerpo').innerHTML = h;
   $('dd-act').onclick = cargarDD;
+  ddTabla();
   DD.mapa = ddMapa(DD.mun, r, cls);
+}
+// Tabla de avance por sección, con orden a elegir (sin volver a pintar el mapa)
+function ddTabla() {
+  const r = DD.r; if (!r || !$('dd-tab')) return;
+  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
+  const falta = s => Math.max(0, s.esperado - s.votaron);
+  const f = DD.f || (DD.f = { est: '', q: '' });
+  const nEst = { '': r.secciones.length, ok: 0, med: 0, bajo: 0, cero: 0, sin: 0 };
+  r.secciones.forEach(s => { nEst[cls(s)]++; if (s.esperado > 0 && s.votaron === 0) nEst.cero++; });
+  const pasa = s => (!f.est || (f.est === 'cero' ? (s.esperado > 0 && s.votaron === 0) : cls(s) === f.est)) && (!f.q || String(s.seccion).includes(f.q));
+  const L = r.secciones.filter(pasa).sort((a, b) => DD.orden === 'menor' ? ((!a.esperado) - (!b.esperado)) || a.avance - b.avance : DD.orden === 'mayor' ? ((!a.esperado) - (!b.esperado)) || b.avance - a.avance : DD.orden === 'faltan' ? falta(b) - falta(a) : String(a.seccion).localeCompare(String(b.seccion), undefined, { numeric: true }));
+  const pc = DD.orden === 'mayor';
+  $('dd-ord').innerHTML = [['faltan', 'Más faltan'], [pc ? 'mayor' : 'menor', (pc ? 'Mayor %' : 'Menor %') + ' ⇅'], ['sec', 'Por sección']].map(v => '<button data-o="' + v[0] + '"' + (DD.orden === v[0] || (v[0] !== 'faltan' && v[0] !== 'sec' && (DD.orden === 'menor' || DD.orden === 'mayor')) ? ' class="on"' : '') + '>' + v[1] + '</button>').join('');
+  $('dd-ord').onclick = e => { const b = e.target.closest('button[data-o]'); if (!b) return; const o = b.dataset.o; DD.orden = (o === 'menor' || o === 'mayor') && DD.orden === o ? (o === 'menor' ? 'mayor' : 'menor') : o; ddTabla(); };
+  $('dd-est').innerHTML = [['', 'Todas'], ['bajo', '🔴 Rojo'], ['med', '🟡 Amarillo'], ['ok', '🟢 Verde'], ['cero', 'Sin ningún voto'], ['sin', 'Sin padrón']].filter(v => v[0] === '' || nEst[v[0]] > 0 || f.est === v[0]).map(v => '<button data-e="' + v[0] + '"' + (f.est === v[0] ? ' class="on"' : '') + '>' + v[1] + ' (' + nEst[v[0]] + ')</button>').join('');
+  $('dd-est').onclick = e => { const b = e.target.closest('button[data-e]'); if (b) { f.est = b.dataset.e; ddTabla(); } };
+  const q = $('dd-q'); if (q.value !== f.q) q.value = f.q;
+  q.oninput = () => { f.q = q.value.replace(/\D/g, ''); ddTabla(); };
+  $('dd-n').textContent = 'Mostrando ' + L.length + ' de ' + r.secciones.length;
+  $('dd-tab').innerHTML = L.length ? '<div class="tabla"><table><tr><th>Sección</th><th>Avance</th><th class="num">Faltan</th><th class="num">%</th></tr>' + L.map(s => {
+    const p = Math.round(s.avance * 1000) / 10;
+    return '<tr><td><b>' + esc(s.seccion) + '</b></td><td>' + (s.esperado ? '<div class="mini ' + cls(s) + '"><i style="width:' + Math.min(100, p) + '%"></i></div><div class="sub">' + NF.format(s.votaron) + ' de ' + NF.format(s.esperado) + '</div>' : '<span class="sub">Sin padrón capturado</span>') +
+      '</td><td class="num">' + (s.esperado ? NF.format(falta(s)) : '—') + '</td><td class="num"><b>' + (s.esperado ? p.toFixed(1) + '%' : '—') + '</b></td></tr>';
+  }).join('') + '</table></div>' : '<p class="sub">' + (r.secciones.length ? 'Ninguna sección coincide con el filtro.' : 'No encontré secciones para este municipio.') + '</p>';
 }
 
 // ================= AJUSTES =================
 async function vistaAjustes() {
   const el = $('p-ajustes');
-  el.innerHTML = '<div class="card"><h2>Fecha de la elección</h2><p class="sub">El tablero usa esta fecha para calcular los días que faltan y el ritmo necesario.</p><label for="aj-f">Fecha</label><div class="fila"><input id="aj-f" type="date" class="txt"><button class="btn" id="aj-g">Guardar</button></div><div id="aj-msg"></div>' +
-    '<p class="nota" id="aj-nota"></p></div>';
-  try { const c = await api('admin_config', { clave: CLAVE }); $('aj-f').value = c.diaD; $('aj-nota').textContent = 'La meta supuesta es de ' + c.metaXCasilla + ' personas por casilla; se reemplaza municipio por municipio con el «Voto duro real» en Administración.'; }
+  el.innerHTML = '<div class="ad-top"><div><div class="k">Ajustes</div><h1>Ajustes generales</h1><div class="ch"><span>Fecha de la elección</span><span>Datos de prueba</span></div></div></div>' +
+    '<div class="ad-c"><h2>Fecha de la elección</h2><p class="sub">El tablero la usa para calcular los días que faltan y el ritmo necesario.</p>' +
+    '<div class="aj-fecha" id="aj-lbl">—</div><div class="fila"><input id="aj-f" type="date" class="txt"><button class="btn" id="aj-g">Guardar</button></div><div id="aj-msg"></div>' +
+    '<p class="nota" id="aj-nota"></p></div>' +
+    '<div class="aj-zona"><div><b>Datos de prueba</b>Borra de un municipio las capturas cuyo promotor empieza con la palabra PRUEBA. Los datos reales no se tocan.' +
+    '<select id="aj-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select><div id="aj-lp"></div></div>' +
+    '<button id="aj-limpiar" disabled>Borrar datos de prueba</button></div>';
+  const lbl = () => { const v = $('aj-f').value; const t = v ? new Date(v + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—'; $('aj-lbl').textContent = t.charAt(0).toUpperCase() + t.slice(1); };
+  $('aj-f').oninput = lbl;
+  try { const c = await api('admin_config', { clave: CLAVE }); $('aj-f').value = c.diaD; lbl(); $('aj-nota').textContent = 'La meta supuesta es de ' + c.metaXCasilla + ' personas por casilla; se reemplaza municipio por municipio con la meta que se escribe en Estructura.'; }
   catch (e) { aviso($('aj-msg'), e.message, 'bad'); }
   $('aj-g').onclick = async () => {
     aviso($('aj-msg'), 'Guardando…', 'warn'); $('aj-g').disabled = true;
-    try { const c = await api('admin_guardar_config', { clave: CLAVE, diaD: $('aj-f').value }); if (DATA) DATA.diaD = c.diaD; aviso($('aj-msg'), 'Fecha guardada: ' + c.diaD.split('-').reverse().join('/') + '.', 'ok'); }
+    try { const c = await api('admin_guardar_config', { clave: CLAVE, diaD: $('aj-f').value }); if (DATA) DATA.diaD = c.diaD; lbl(); aviso($('aj-msg'), 'Fecha guardada: ' + c.diaD.split('-').reverse().join('/') + '.', 'ok'); }
     catch (e) { aviso($('aj-msg'), e.message, 'bad'); }
     $('aj-g').disabled = false;
+  };
+  $('aj-mun').onchange = () => { $('aj-limpiar').disabled = !$('aj-mun').value; aviso($('aj-lp'), ''); };
+  $('aj-limpiar').onclick = async () => {
+    const mun = $('aj-mun').value; if (!mun) return;
+    if (!confirm('¿Borrar los datos de prueba de ' + mun + '?\n\nSolo se borran las filas cuyo promotor empieza con PRUEBA.')) return;
+    aviso($('aj-lp'), 'Borrando…', 'warn'); $('aj-limpiar').disabled = true;
+    try {
+      const r = await api('admin_limpiar_pruebas', { clave: CLAVE, mun });
+      try { DATA = await cargar(CLAVE, ''); pintar(); } catch (_) {}   // Avance cambia en el momento
+      mapaReset();                                                     // el mapa se vuelve a pedir
+      aviso($('aj-lp'), r.mensaje.replace(/_/g, ' '), 'ok');
+    }
+    catch (e) { aviso($('aj-lp'), e.message, 'bad'); }
+    $('aj-limpiar').disabled = !$('aj-mun').value;
   };
 }
 </script>

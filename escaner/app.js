@@ -27,7 +27,7 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
 function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }
 window.addEventListener('online', () => { red(); enviarCola(); });
@@ -94,6 +94,7 @@ function ponerDatos(r) {
   S.mios = r.mios || 0; S.ref = r.ref || 0; pintarLlevas();
   S.rol = r.rol || S.rol || ''; if (r.miSeccion) S.misSecs = [String(r.miSeccion)];
   $('b-est').classList.toggle('hide', S.rol !== 'COORDINADOR');
+  $('b-vot').classList.toggle('hide', !/^SEC\|/.test(S.cod || ''));   // Día D: solo con entrada por clave de sección
   const yo = $('m-yo'); yo.classList.toggle('hide', !S.yo);
   yo.textContent = S.yo ? 'Hola, ' + S.yo + ' · ' + (S.misSecs.length ? (S.misSecs.length === 1 ? 'Sección ' : 'Secciones ') + S.misSecs.join(', ') : 'Aún no tienes secciones asignadas') : '';
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
@@ -783,7 +784,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est'];
+  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-vot'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -819,6 +820,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     if (abierto()) { cerrarDialogo(); return; }
     if (v === 'v-foto') preguntar();
     else if (v === 'v-est') $('e-atras').click();
+    else if (v === 'v-vot') $('vt-atras').click();
     else if (v === 'v-form') $('b-cancelar').click();
     else if (v === 'v-reg') $('r-atras').click();
     else if (v === 'v-soy') $('soy-atras').click();

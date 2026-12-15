@@ -56,7 +56,7 @@ function eqPintar() {
     kpi(eqNum(act.length), 'Personas activas').replace('<div class="kpi">', '<div class="kpi" style="border-top:3px solid ' + colEq + '">') +
     kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado' : ''))) +
     '</div>' +
-    (pp ? '<div class="eq-barra"><div class="t"><span>Equipo armado</span><b style="color:' + colEq + '">' + eqNum(act.length) + ' de ' + eqNum(nec) + ' promotores necesarios' + (act.length < nec ? ' · faltan ' + eqNum(nec - act.length) : '') + '</b></div><div class="m"><i style="width:' + Math.min(100, Math.round(rEq * 100)) + '%;background:' + colEq + '"></i></div></div>' : '') +
+    (pp ? '<div class="eq-barra"><div class="t"><span>Estructura armada</span><b style="color:' + colEq + '">' + eqNum(act.length) + ' de ' + eqNum(nec) + ' promotores necesarios' + (act.length < nec ? ' · faltan ' + eqNum(nec - act.length) : '') + '</b></div><div class="m"><i style="width:' + Math.min(100, Math.round(rEq * 100)) + '%;background:' + colEq + '"></i></div></div>' : '') +
     '<div class="eq-resumen"><span>Meta del municipio <b>' + eqNum(d.metaMunicipio) + '</b></span><span>Promovidos por promotor <b>' + (pp ? eqNum(pp) : '—') + '</b></span><button class="lnk" id="eq-ajustes-b">Editar</button></div>' +
     '<div id="eq-ajustes" hidden><div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
@@ -256,10 +256,10 @@ function eqTablaSec(d, pp) {
   const info = d.secciones.map(s => { const nec = pp && s.meta ? Math.ceil(s.meta / pp) : 0; return { s, nec, inc: nec > 0 && s.equipo < nec }; });
   const nSin = info.filter(x => !x.s.coordinador).length, nInc = info.filter(x => x.inc).length;
   h += '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
-    [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Equipo incompleto (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
+    [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Estructura incompleta (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<input class="txt" id="es-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección o persona"><span class="sub" id="es-fn"></span></div>' +
-    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Equipo» es cuántos promotores tiene contra los que necesita. Registros permitidos es cuántos promotores puede registrar la sección; «libres» son los que todavía le faltan (vacío = sin tope); el coordinador no cuenta.</p></details>' +
-    '<div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th>Equipo</th><th class="num">Capturados</th><th class="num">Meta</th><th class="num">Registros permitidos</th><th></th></tr>';
+    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Estructura» es cuántos promotores tiene contra los que necesita. Registros permitidos es cuántos promotores puede registrar la sección; «libres» son los que todavía le faltan (vacío = sin tope); el coordinador no cuenta.</p></details>' +
+    '<div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th>Estructura</th><th class="num">Capturados</th><th class="num">Meta</th><th class="num">Registros permitidos</th><th></th></tr>';
   info.forEach(({ s, nec, inc }) => {
     const r = nec ? s.equipo / nec : 1, col = !nec ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
     h += '<tr class="es-fila' + (s.coordinador ? '' : ' sin-co') + '" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +

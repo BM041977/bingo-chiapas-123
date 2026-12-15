@@ -91,13 +91,13 @@ function tableroMunicipio(r, d) {
 
   // Avisos
   const av = [];
-  filas.filter(f => f.a >= 5 && f.u < f.a * 0.7).sort((x, y) => (y.a - y.u) - (x.a - x.u)).slice(0, 2).forEach(f => av.push([DB.BAD, 'Sección ' + esc(f.s) + ' se enfrió', 'Bajó de ' + f.a + ' a ' + f.u + ' capturas por semana' + (f.nec - f.act > 0 ? ' y le faltan ' + (f.nec - f.act) + ' del equipo.' : '.')]));
+  filas.filter(f => f.a >= 5 && f.u < f.a * 0.7).sort((x, y) => (y.a - y.u) - (x.a - x.u)).slice(0, 2).forEach(f => av.push([DB.BAD, 'Sección ' + esc(f.s) + ' se enfrió', 'Bajó de ' + f.a + ' a ' + f.u + ' capturas por semana' + (f.nec - f.act > 0 ? ' y le faltan ' + (f.nec - f.act) + ' de la estructura.' : '.')]));
   const frios = lista.filter(p => p.capturados > 0).map(p => { const k = Object.keys(p.porDia || {}).sort(); const u = k.length ? k[k.length - 1] : ''; return { p, dias: u ? Math.round((t0 - dUTC(u)) / 86400000) : 99 }; }).filter(x => x.dias >= 7).sort((a, b) => b.dias - a.dias);
   if (frios.length) { const sc = {}; frios.forEach(x => { if (x.p.seccion) sc[x.p.seccion] = (sc[x.p.seccion] || 0) + 1; }); const top = Object.keys(sc).sort((a, b) => sc[b] - sc[a]).slice(0, 2); av.push([DB.BAD, frios.length + (frios.length === 1 ? ' persona sin capturar' : ' personas sin capturar') + ' en 7 días o más', top.length ? 'Sobre todo en la sección ' + top.map(esc).join(' y en la ') + '.' : 'Revisa la lista de abajo.']); }
   if (r.porPromotorSin) lista.filter(p => p.capturados >= 10 && (r.porPromotorSin[p.k] || 0) * 100 / p.capturados > 5).sort((a, b) => (r.porPromotorSin[b.k] || 0) / b.capturados - (r.porPromotorSin[a.k] || 0) / a.capturados).slice(0, 2).forEach(p => av.push([DB.WARN, esc(p.nombre) + ': ' + Math.round((r.porPromotorSin[p.k] || 0) * 100 / p.capturados) + ' % sin credencial', 'Pasa del 5 % permitido; conviene revisar sus capturas.']));
-  if (bajas.length) av.push([DB.WARN, bajas.length + (bajas.length === 1 ? ' sección llegaría' : ' secciones llegarían') + ' a menos del 70 % de su meta', 'La ' + bajas.slice(0, 4).map(f => esc(f.s)).join(', ') + ' necesita' + (bajas.length === 1 ? '' : 'n') + ' apoyo y más equipo.']);
+  if (bajas.length) av.push([DB.WARN, bajas.length + (bajas.length === 1 ? ' sección llegaría' : ' secciones llegarían') + ' a menos del 70 % de su meta', 'La ' + bajas.slice(0, 4).map(f => esc(f.s)).join(', ') + ' necesita' + (bajas.length === 1 ? '' : 'n') + ' apoyo y más estructura.']);
   const sinCap = hayEq ? lista.filter(p => p.rol && !p.capturados).length : 0;
-  if (sinCap) av.push([DB.GRAY, sinCap + (sinCap === 1 ? ' persona del equipo' : ' personas del equipo') + ' aún no ha capturado', 'Están dadas de alta pero no han registrado a nadie.']);
+  if (sinCap) av.push([DB.GRAY, sinCap + (sinCap === 1 ? ' persona de la estructura' : ' personas de la estructura') + ' aún no ha capturado', 'Están dadas de alta pero no han registrado a nadie.']);
 
   // ---- HTML
   let h = '<div class="db">';
@@ -110,7 +110,7 @@ function tableroMunicipio(r, d) {
   let t = dbTile('Ritmo por día (7 días)', dbF1(ritmo), 'Se necesitan ' + dbF1(nec), bien ? DB.OK : DB.WARN, dbFlecha(ritmo - ritmoAnt, true, 1), dbSpark(dia, bien ? DB.OK : DB.WARN));
   t += dbTile('Capturados en 7 días', NF.format(u7), 'Semana anterior: ' + NF.format(ant7), DB.NAVY, dbFlecha(u7 - ant7, true), '');
   t += dbTile('Días para la elección', NF.format(dias), dbDiaA(tD), DB.GRAY, null, '');
-  if (hayEq) t += dbTile('Equipo activo', NF.format(totAct) + ' de ' + NF.format(totNec), faltanEq ? 'Faltan ' + NF.format(faltanEq) + ' promotores' : 'Equipo completo', faltanEq ? DB.BAD : DB.OK, null, '');
+  if (hayEq) t += dbTile('Estructura activa', NF.format(totAct) + ' de ' + NF.format(totNec), faltanEq ? 'Faltan ' + NF.format(faltanEq) + ' promotores' : 'Estructura completa', faltanEq ? DB.BAD : DB.OK, null, '');
   if (pGps != null) t += dbTile('Con visita comprobada', Math.round(pGps) + ' %', 'Capturas con GPS', pGps >= 70 ? DB.OK : DB.GRAY, null, '');
   if (pSin != null) t += dbTile('Sin credencial', dbF1(pSin) + ' %', 'Límite permitido: 5 %', pSin > 5 ? DB.BAD : DB.OK, null, '');
   h += '<div class="db-tiles">' + t + '</div>';
@@ -126,12 +126,12 @@ function tableroMunicipio(r, d) {
   if (hayEq) {
     // Tabla por sección + calidad y fríos
     const orden = filas.slice().sort((a, b) => (a.proy == null) - (b.proy == null) || (a.proy || 0) - (b.proy || 0) || a.s.localeCompare(b.s, undefined, { numeric: true }));
-    h += '<div class="db-row"><div class="db-c db-w5"><div class="hd"><h2>Por sección: dónde intervenir</h2><div class="sub"><span style="color:' + DB.OK + '">●</span> llegaría a su meta · <span style="color:' + DB.WARN + '">●</span> 70 % a 100 % · <span style="color:' + DB.BAD + '">●</span> menos de 70 %</div></div><div style="overflow-x:auto"><table class="db-tb"><tr><th>Secc.</th><th>Coordinador</th><th style="text-align:right">Lista nominal</th><th style="min-width:170px">Capturados de la meta</th><th>Avance</th><th>Llegará a</th><th>Equipo</th></tr>';
+    h += '<div class="db-row"><div class="db-c db-w5"><div class="hd"><h2>Por sección: dónde intervenir</h2><div class="sub"><span style="color:' + DB.OK + '">●</span> llegaría a su meta · <span style="color:' + DB.WARN + '">●</span> 70 % a 100 % · <span style="color:' + DB.BAD + '">●</span> menos de 70 %</div></div><div style="overflow-x:auto"><table class="db-tb"><tr><th>Secc.</th><th>Coordinador</th><th style="text-align:right">Lista nominal</th><th style="min-width:170px">Capturados de la meta</th><th>Avance</th><th>Llegará a</th><th>Estructura</th></tr>';
     orden.forEach(f => {
       const c = colProy(f.proy), fa = Math.max(0, f.nec - f.act);
       h += '<tr><td><b>' + esc(f.s) + '</b></td><td style="white-space:nowrap">' + esc(f.coord || '—') + '</td><td class="ln" data-s="' + esc(f.s) + '" style="text-align:right">—</td><td><div class="db-bars"><div class="m"><i style="width:' + Math.min(100, f.pct) + '%;background:' + c + '"></i></div><span style="font-size:12px;white-space:nowrap">' + NF.format(f.cap) + (f.meta ? ' de ' + NF.format(f.meta) : '') + '</span></div></td><td style="font-weight:800;color:' + c + '">' + (f.meta ? dbF1(f.pct) + ' %' : '—') + '</td><td style="white-space:nowrap">' + (f.proy == null ? '<span class="sub">sin meta</span>' : '<b style="color:' + c + '">' + (f.proy >= 150 ? '150+' : Math.round(f.proy)) + ' %</b><span class="sub"> · ' + dbF1(f.rit) + '/día</span>') + '</td><td style="white-space:nowrap">' + f.act + (f.nec ? ' de ' + f.nec : '') + (fa ? '<span style="font-size:11px;font-weight:700;color:' + (fa > 6 ? DB.BAD : DB.GRAY) + '"> · faltan ' + fa + '</span>' : '') + '</td></tr>';
     });
-    h += '</table></div><div class="nt">«Llegará a» es el porcentaje de su meta que alcanzaría el día de la elección si su equipo mantiene el ritmo de los últimos 7 días. Equipo = coordinador y promotores activos contra los necesarios.</div></div><div class="db-w2 db-col">';
+    h += '</table></div><div class="nt">«Llegará a» es el porcentaje de su meta que alcanzaría el día de la elección si su estructura mantiene el ritmo de los últimos 7 días. Estructura = coordinador y promotores activos contra los necesarios.</div></div><div class="db-w2 db-col">';
     if (pGps != null || pSin != null) {
       const q = [['Con credencial', pSin == null ? null : 100 - pSin, DB.OK], ['Con visita comprobada (GPS)', pGps, pGps >= 70 ? DB.OK : DB.WARN], ['Sin credencial (límite 5 %)', pSin, pSin > 5 ? DB.BAD : DB.OK]].filter(x => x[1] != null);
       h += '<div class="db-c db-q"><h2>Calidad de la captura</h2>' + q.map(x => '<div><div class="t"><span>' + x[0] + '</span><b style="color:' + x[2] + '">' + dbF1(x[1]) + ' %</b></div><div class="m"><i style="width:' + Math.min(100, x[1]) + '%;background:' + x[2] + '"></i></div></div>').join('') + '</div>';
@@ -145,8 +145,8 @@ function tableroMunicipio(r, d) {
     const mxc = Math.max(1, ...cel.map(c => Math.max(...c.v)));
     h += '<div class="db-row"><div class="db-c db-w5"><div class="hd"><h2>Mapa de calor: capturas por sección y semana</h2><span class="sub">Menos <i style="display:inline-block;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#EEF1F7,#1F2A44);vertical-align:middle"></i> Más</span></div><div class="db-heat" style="grid-template-columns:44px repeat(8,1fr)"><div></div>' + sem.map(w => '<div class="h">' + dbDia(w) + '</div>').join('');
     cel.forEach(c => { h += '<div class="s">' + esc(c.f.s) + '</div>' + c.v.map(v => { const k = Math.min(1, v / mxc); return '<div style="background:rgb(' + Math.round(238 - k * 207) + ',' + Math.round(241 - k * 199) + ',' + Math.round(247 - k * 179) + ');color:' + (k > .45 ? '#fff' : '#3A4560') + '">' + v + '</div>'; }).join(''); });
-    h += '</div><div class="nt">Cada columna es una semana (la fecha es su lunes). Una fila que se aclara hacia la derecha es una sección que se enfría. Cuenta lo que capturó el equipo de cada sección.</div></div>' +
-      '<div class="db-c db-w2" style="display:flex;flex-direction:column;gap:6px"><div class="hd"><h2>Equipo que falta por sección</h2><span class="sub">activos / necesarios</span></div>' +
+    h += '</div><div class="nt">Cada columna es una semana (la fecha es su lunes). Una fila que se aclara hacia la derecha es una sección que se enfría. Cuenta lo que capturó la estructura de cada sección.</div></div>' +
+      '<div class="db-c db-w2" style="display:flex;flex-direction:column;gap:6px"><div class="hd"><h2>Estructura que falta por sección</h2><span class="sub">activos / necesarios</span></div>' +
       cel.map(c => { const f = c.f, rr = f.nec ? f.act / f.nec : 1, cc = rr >= .7 ? DB.OK : rr >= .5 ? DB.WARN : DB.BAD; return '<div class="db-eq"><b class="s">' + esc(f.s) + '</b><div class="m"><i style="width:' + Math.min(100, Math.round(rr * 100)) + '%;background:' + cc + '"></i></div><div class="v"><b>' + f.act + '</b>' + (f.nec ? ' de ' + f.nec : '') + '</div></div>'; }).join('') + '</div></div>';
   }
   setTimeout(() => dbListaNominal(r), 0);

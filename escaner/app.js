@@ -249,7 +249,7 @@ function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
   // v39: el coordinador también promueve, así que cuenta como uno más de los necesarios
   const tot = r.activos != null ? r.activos : r.equipo;
-  $('e-n').innerHTML = 'Equipo: ' + tot + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (tot < r.necesarios ? ' · faltan ' + (r.necesarios - tot) : '') : '') + (r.necesarios ? tipIi('Promotores necesarios = meta de la sección entre lo que se espera de cada promotor (' + (r.ref || 50) + '). Tú cuentas como uno más.', true) : '');
+  $('e-n').innerHTML = 'Estructura: ' + tot + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (tot < r.necesarios ? ' · faltan ' + (r.necesarios - tot) : '') : '') + (r.necesarios ? tipIi('Promotores necesarios = meta de la sección entre lo que se espera de cada promotor (' + (r.ref || 50) + '). Tú cuentas como uno más.', true) : '');
   const tel = (t) => t ? ' · ' + lindo(t) : '';
   $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
     '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +

@@ -78,11 +78,11 @@ function puntosINE(D, mun, gente, el) {
   PT = { D, L, l, sel: '', per: null, vb: null };
   const n = t => l.filter(o => o.t === t).length;
   const punto = ([txt, tipos]) => '<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:' + PT_COL[tipos[0]] + '"></i> ' + txt + ': <b>' + NF.format(tipos.reduce((a, t) => a + n(t), 0)) + '</b>';
-  el.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa de puntos</h2><button class="btn sm sec" id="pt-ver">Ocultar mapa ▴</button></div><p class="sub">Cartografía INE, corte ' + esc(D.corte) + '. Las posiciones por dirección son aproximadas.</p>' +
+  el.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa de promovidos</h2><button class="btn sm sec" id="pt-ver">Ocultar mapa ▴</button></div><p class="sub">Cartografía INE, corte ' + esc(D.corte) + '. Las posiciones por dirección son aproximadas.</p>' +
     '<p style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0">' + PT_LEY.map(x => '<span>' + punto(x) + '</span>').join('') + '<span>Sin punto: <b>' + NF.format(n('no') + n('sec') + n('pend')) + '</b></span></p>' +
     '<div id="pt-mapa"><div class="fila" style="margin:8px 0;flex-wrap:wrap"><select id="pt-sec" aria-label="Sección" style="flex:1;min-width:150px"><option value="">Sección: todas</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select>' +
     '<button class="btn sm sec" id="pt-mas">＋</button><button class="btn sm sec" id="pt-menos">－</button><button class="btn sm sec" id="pt-todo">Ver todos</button></div>' +
-    '<svg id="pt-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de puntos de promovidos"></svg>' +
+    '<svg id="pt-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de promovidos"></svg>' +
     '<div id="pt-info" class="nota">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</div></div></div>' +
     '<div class="card"><h2>Por revisar</h2><div id="pt-pend"></div></div>';
   $('pt-sec').onchange = () => ptSeccion($('pt-sec').value);

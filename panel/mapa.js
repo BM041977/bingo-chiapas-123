@@ -32,7 +32,7 @@ function agrupar(geo, gente) {
   return { porSec, fuera };
 }
 function ponerPuntos(ine, mun, gente) {
-  const caja = document.createElement('div'); $('mp-cuerpo').insertBefore(caja, $('mp-cuerpo').children[1] || null); puntosINE(ine, mun.replace(/_/g, ' '), gente, caja);
+  const caja = document.createElement('div'); $('mp-cuerpo').appendChild(caja); puntosINE(ine, mun.replace(/_/g, ' '), gente, caja);
 }
 // Vuelve a dibujar con los datos nuevos sin perder lo que la persona estaba viendo
 function redibujarMapa(gente) {
@@ -57,7 +57,7 @@ function vistaMapa() {
   const el = $('p-mapa');
   if (el.dataset.listo) return;
   el.dataset.listo = '1';
-  el.innerHTML = '<div class="card"><h2>Mapa de promovidos</h2>' +
+  el.innerHTML = '<div class="card"><h2>Mapa</h2>' +
     (ROL === 'admin' ? '<select id="mp-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
                      : '<p class="sub">' + esc(MUN) + '</p>') +
     '<div class="fila" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
@@ -101,7 +101,7 @@ function armarMapa() {
   const dib = secs.filter(s => MP.geo[s].g.length), sin = secs.filter(s => !MP.geo[s].g.length);
   let h = '';
   h += '<div class="card"><label for="mp-q" style="margin-top:0">Buscar persona (nombre o domicilio) o sección</label><input class="txt" id="mp-q" type="search" autocomplete="off" spellcheck="false"><div id="mp-res"></div></div>';
-  h += '<div class="card"><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
+  h += '<div class="card"><h2>Mapa de secciones electorales</h2><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
   if (dib.length) h += '<div class="fila" style="margin-bottom:8px"><button class="btn sm sec" id="mp-mas">＋</button><button class="btn sm sec" id="mp-menos">－</button><button class="btn sm sec" id="mp-todo">Ver todo</button></div><div id="mp-svg"></div><div id="mp-ley" class="nota"></div>';
   if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa: ' + sin.join(', ') + '.</div>';
   const pend = MP.fuera.filter(p => !p.s).length, ajenos = MP.fuera.length - pend;

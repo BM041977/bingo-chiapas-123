@@ -164,7 +164,7 @@ function eqFiltrosSec() {
   const aplicar = () => {
     const q = sinAcento(F.q).trim(); let n = 0;
     bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fr === F.t));
-    filas.forEach(tr => { const ok = (!F.t || (F.t === 'sin' ? tr.dataset.sin : tr.dataset.inc)) && (!q || tr.dataset.q.includes(q)); tr.hidden = !ok; if (ok) n++; });
+    filas.forEach(tr => { const ok = (!F.t || (F.t === 'sin' ? tr.dataset.sin : tr.dataset.inc)) && (!q || tr.dataset.q.includes(q)); tr.hidden = !ok; const nx = tr.nextElementSibling; if (nx && nx.classList.contains('es-det')) nx.hidden = !ok; if (ok) n++; });
     $('es-fn').textContent = (F.t || q) ? 'Mostrando ' + n + ' de ' + filas.length : '';
   };
   bar.onclick = e => { const b = e.target.closest('button[data-fr]'); if (b) { F.t = b.dataset.fr; aplicar(); } };
@@ -248,27 +248,40 @@ function eqSimularKpis() {
   });
 }
 
+/** Liga y QR (svg) de la clave de una sección: abre el Escáner con el municipio y la clave ya puestos. */
+function eqQrSvg(c) {
+  const base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
+  const link = base + '?m=' + encodeURIComponent(String(EQ.mun).replace(/ /g, '_')) + '&k=' + encodeURIComponent(c.clave);
+  const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+  return { link, svg: qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true }) };
+}
 function eqTablaSec(d, pp) {
   let h = '';
-  if (EQ.claveSec) h += '<div class="card" style="border-color:var(--gold)"><h2>Clave de la sección ' + esc(EQ.claveSec.seccion) + '</h2><p class="sub">Dásela al coordinador seccional de la sección (en persona o por WhatsApp). Él se la da a sus promotores. Si la cambias, todos los de esa sección deben usar la nueva.</p>' +
-    '<p style="font-size:30px;margin:8px 0"><code class="cl" style="font-size:30px;letter-spacing:4px">' + esc(EQ.claveSec.clave) + '</code></p>' +
-    '<div class="fila"><button class="btn sm" id="k-copiar">Copiar mensaje para WhatsApp</button><button class="btn sec sm" id="k-qr">Ver QR</button><button class="btn sec sm" id="k-cambiar">Cambiar clave</button><button class="btn sec sm" id="k-ocultar">Ocultar</button></div><div id="k-qrbox" style="display:none"></div><div id="k-msg"></div></div>';
   const info = d.secciones.map(s => { const nec = pp && s.meta ? Math.ceil(s.meta / pp) : 0; return { s, nec, inc: nec > 0 && s.equipo < nec }; });
   const nSin = info.filter(x => !x.s.coordinador).length, nInc = info.filter(x => x.inc).length;
   h += '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
     [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Estructura incompleta (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<input class="txt" id="es-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección o persona"><span class="sub" id="es-fn"></span></div>' +
     '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Estructura» es cuántos promotores tiene contra los que necesita. Registros permitidos es cuántos promotores puede registrar la sección; «libres» son los que todavía le faltan (vacío = sin tope); el coordinador no cuenta.</p></details>' +
-    '<div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th>Estructura</th><th class="num">Capturados</th><th class="num">Meta</th><th class="num">Registros permitidos</th><th></th></tr>';
+    '<div id="eq-sec-msg"></div><table><tr><th>Sección</th><th>Coordinador y promotores</th><th>Estructura</th><th class="num">Capturados</th><th></th></tr>';
   info.forEach(({ s, nec, inc }) => {
     const r = nec ? s.equipo / nec : 1, col = !nec ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
     h += '<tr class="es-fila' + (s.coordinador ? '' : ' sin-co') + '" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
       (s.coordinador ? '<span class="rol rol-c">Coordinador</span><div class="nm">' + esc(s.coordinador.nombre) + '</div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
-      '</td><td>' + (n ? s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') : '<span class="sub">—</span>') +
+      (n ? '<div style="margin-top:6px">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '') +
       '</td><td style="min-width:120px">' + (nec ? '<b style="color:' + col + '">' + eqNum(s.equipo) + ' de ' + eqNum(nec) + '</b><div class="mb2"><i style="width:' + Math.min(100, Math.round(r * 100)) + '%;background:' + col + '"></i></div>' : '<b>' + eqNum(s.equipo) + '</b><div class="sub">sin meta</div>') + (s.limite ? '<div class="sub">libres: ' + eqNum(Math.max(0, s.limite - s.equipo)) + '</div>' : '') +
-      '</td><td class="num">' + eqNum(s.capturados) + '</td><td class="num" style="min-width:110px"><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span></td>' +
-      '<td class="num" style="min-width:90px"><span class="vt">' + (s.limite ? eqNum(s.limite) : 'sin tope') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.limite) + '"><button class="lnk" data-sk="' + esc(s.seccion) + '">Guardar</button></span></td>' +
+      '</td><td class="num">' + eqNum(s.capturados) + '</td>' +
       '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button></td></tr>';
+    if (EQ.claveSec && EQ.claveSec.seccion === s.seccion) {
+      let svg = ''; try { svg = eqQrSvg(EQ.claveSec).svg; } catch (x) { }
+      h += '<tr class="es-det"><td colspan="5"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
+        '<div class="kd"><div class="sub">Clave de la sección ' + esc(s.seccion) + '</div><div class="kcl"><code class="cl" id="k-cl" style="font-size:26px;letter-spacing:4px">••••••</code> <button class="lnk" id="k-ver">Ver</button></div>' +
+        '<div class="sub">Para el coordinador de la sección. Él se la da a sus promotores.</div>' +
+        '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Compartir</button><button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button></div><div id="k-msg"></div>' +
+        '<div class="kmr"><span class="sub">Meta</span> <span><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span></span>' +
+        ' &nbsp; <span class="sub">Registros permitidos</span> <span><span class="vt">' + (s.limite ? eqNum(s.limite) : 'sin tope') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.limite) + '"><button class="lnk" data-sk="' + esc(s.seccion) + '">Guardar</button></span></span></div>' +
+        '</div></div></td></tr>';
+    }
   });
   return h + '</table></div>';
 }
@@ -449,42 +462,28 @@ function eqEnlazar() {
     const m = prompt('¿Rechazar el registro de ' + p.nombre + '? Puedes escribir el motivo (opcional).'); if (m === null) return;
     await eqHacer('equipo_rechazar', { id: p.id, motivo: m }, 'Registro rechazado.', 'eq-pen-msg'); });
   $$('button[data-sk]').forEach(b => b.onclick = () => { const s = b.dataset.sk, i = document.querySelector('input[data-sl="' + s + '"]'); eqHacer('equipo_limite', { seccion: s, valor: i.value }, 'Registros permitidos de la sección ' + s + ' guardados.', 'eq-sec-msg'); });
-  $$('button[data-vk]').forEach(b => b.onclick = () => { const s = EQ.d.secciones.find(x => x.seccion === b.dataset.vk); EQ.claveSec = { seccion: s.seccion, clave: s.clave }; eqPintar(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  if ($('k-ocultar')) {
-    $('k-ocultar').onclick = () => { EQ.claveSec = null; eqPintar(); };
-    $('k-qr').onclick = () => {
-      const box = $('k-qrbox');
-      if (box.style.display !== 'none') { box.style.display = 'none'; $('k-qr').textContent = 'Ver QR'; return; }
-      const c = EQ.claveSec, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
-      const link = base + '?m=' + encodeURIComponent(String(EQ.mun).replace(/ /g, '_')) + '&k=' + encodeURIComponent(c.clave);
-      let svg; try { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); svg = qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true }); } catch (x) { return aviso($('k-msg'), 'No pude armar el QR.', 'bad'); }
-      const tit = 'Escáner Bingo · ' + EQ.d.municipio + ' · Sección ' + c.seccion;
-      box.innerHTML = '<div style="text-align:center;margin:14px 0 4px"><div style="width:260px;max-width:80%;margin:0 auto;background:#fff;padding:6px;border:1px solid var(--line);border-radius:12px">' + svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') + '</div>' +
-        '<p class="sub" style="margin:8px 0">' + esc(tit) + '<br>Solo para la estructura de la sección.</p><button class="btn sm" id="k-share" style="margin:0">Compartir QR</button></div>';
-      box.style.display = ''; $('k-qr').textContent = 'Ocultar QR';
-      $('k-share').onclick = async () => {
-        try {
-          const W = 900, H = 1060, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-          g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#13294b'; g.textAlign = 'center';
-          g.font = '800 52px Arial'; g.fillText('Escáner Bingo', W / 2, 90); g.font = '600 34px Arial'; g.fillText(EQ.d.municipio + ' · Sección ' + c.seccion, W / 2, 142);
-          const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="640" height="640"')); });
-          g.drawImage(img, 130, 190, 640, 640);
-          g.fillStyle = '#1b2433'; g.font = '700 30px Arial'; g.fillText('Abre la cámara del teléfono y apunta a este código.', W / 2, 890);
-          g.font = '26px Arial'; g.fillStyle = '#64708a'; g.fillText('Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.', W / 2, 936);
-          g.font = '700 24px Arial'; g.fillText('Solo para la estructura de la sección. No lo compartas fuera de ella.', W / 2, 996);
-          const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const f = new File([blob], 'QR Bingo seccion ' + c.seccion + '.png', { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: tit }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          aviso($('k-msg'), 'QR copiado como imagen. Pégalo en WhatsApp.', 'ok');
-        } catch (e) { aviso($('k-msg'), 'Este navegador no deja compartir el QR. Usa «Copiar mensaje para WhatsApp».', 'bad'); }
-      };
-    };
+  $$('button[data-vk]').forEach(b => b.onclick = () => { const s = EQ.d.secciones.find(x => x.seccion === b.dataset.vk); EQ.claveSec = (EQ.claveSec && EQ.claveSec.seccion === s.seccion) ? null : { seccion: s.seccion, clave: s.clave }; eqPintar(); });
+  if ($('k-share')) {
+    $('k-ver').onclick = () => { const e = $('k-cl'), ver = e.textContent.indexOf('•') < 0; e.textContent = ver ? '••••••' : EQ.claveSec.clave; $('k-ver').textContent = ver ? 'Ver' : 'Ocultar'; };
     $('k-cambiar').onclick = async () => { const s = EQ.claveSec.seccion; if (!confirm('¿Cambiar la clave de la sección ' + s + '?\n\nLa anterior deja de servir al momento y todos los de la sección deben usar la nueva.')) return;
       await eqHacer('equipo_clave_seccion', { seccion: s }, 'Clave de la sección ' + s + ' cambiada.', 'k-msg'); };
-    $('k-copiar').onclick = async () => {
-      const c = EQ.claveSec, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
-      const txt = 'Escáner Bingo · ' + EQ.d.municipio + '\nClave de la sección ' + c.seccion + ': ' + c.clave + '\nEntra aquí: ' + base + '\nPon el municipio, la clave de la sección, elige tu nombre y los últimos 4 dígitos de tu teléfono. No la compartas fuera de la estructura de la sección.';
-      try { await navigator.clipboard.writeText(txt); aviso($('k-msg'), 'Mensaje copiado. Pégalo en WhatsApp.', 'ok'); } catch (e) { window.prompt('Copia con Ctrl+C:', txt); }
+    $('k-share').onclick = async () => {
+      const c = EQ.claveSec, tit = 'Escáner Bingo · ' + EQ.d.municipio + ' · Sección ' + c.seccion;
+      try {
+        const { svg } = eqQrSvg(c), W = 900, H = 1120, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#13294b'; g.textAlign = 'center';
+        g.font = '800 52px Arial'; g.fillText('Escáner Bingo', W / 2, 90); g.font = '600 34px Arial'; g.fillText(EQ.d.municipio + ' · Sección ' + c.seccion, W / 2, 142);
+        const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="640" height="640"')); });
+        g.drawImage(img, 130, 190, 640, 640);
+        g.font = '700 44px Arial'; g.fillText('Clave: ' + c.clave, W / 2, 900);
+        g.fillStyle = '#1b2433'; g.font = '700 30px Arial'; g.fillText('Abre la cámara del teléfono y apunta a este código.', W / 2, 965);
+        g.font = '26px Arial'; g.fillStyle = '#64708a'; g.fillText('Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.', W / 2, 1011);
+        g.font = '700 24px Arial'; g.fillText('Solo para la estructura de la sección. No lo compartas fuera de ella.', W / 2, 1071);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const f = new File([blob], 'Bingo seccion ' + c.seccion + '.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: tit }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        aviso($('k-msg'), 'Hoja copiada como imagen. Pégala en WhatsApp.', 'ok');
+      } catch (e) { aviso($('k-msg'), 'Este navegador no deja compartir la hoja.', 'bad'); }
     };
   }
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });
@@ -575,7 +574,7 @@ async function eqBitacora() {
     const aplicar = () => {
       const q = sinAcento(F.q).trim(); let n = 0;
       bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fr === F.t));
-      filas.forEach(tr => { const ok = (!F.t || tr.dataset.t === F.t) && (!q || tr.dataset.q.includes(q)); tr.hidden = !ok; if (ok) n++; });
+      filas.forEach(tr => { const ok = (!F.t || tr.dataset.t === F.t) && (!q || tr.dataset.q.includes(q)); tr.hidden = !ok; const nx = tr.nextElementSibling; if (nx && nx.classList.contains('es-det')) nx.hidden = !ok; if (ok) n++; });
       document.querySelectorAll('tr.dia').forEach(tr => { let x = tr.nextElementSibling, hay = false; while (x && !x.classList.contains('dia')) { if (!x.hidden) hay = true; x = x.nextElementSibling; } tr.hidden = !hay; });
       $('eb-fn').textContent = (F.t || q) ? 'Mostrando ' + n + ' de ' + filas.length : '';
     };

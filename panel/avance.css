@@ -110,3 +110,8 @@ button[data-vk] { white-space:nowrap; padding:7px 12px; }
 /* Teléfonos angostos (Android): nada se sale de la pantalla */
 @media (max-width:900px) { .dd-tiles, .dd-top { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:480px) { .dd-top { grid-template-columns:minmax(0,1fr); } .eq-filtros .tabs { flex-wrap:wrap; max-width:100%; } .eq-filtros .tabs button { flex:1 1 auto; } }
+
+/* Tarjeta de clave dentro de la fila de la sección */
+tr.es-det > td { background:#EAF1FB; padding:12px 14px; }
+.kc { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; } .kqr { width:130px; background:#fff; padding:5px; border:1px solid #D9DFEA; border-radius:10px; flex:none; }
+.kd { flex:1; min-width:220px; } .kcl { margin:2px 0 4px; } .kmr { margin-top:12px; padding-top:10px; border-top:1px solid #D9DFEA; font-size:13px; }

@@ -135,3 +135,18 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
   .es-t .kd .fila { flex-wrap:wrap; } .es-t .kd .fila .btn { flex:1 1 auto; }
   .es-t .kmr { display:flex; flex-wrap:wrap; gap:6px 14px; }
 }
+
+/* Teléfono: todas las tablas del Panel como tarjetas, y pestañas que bajan de renglón (sin deslizar de lado) */
+@media (max-width:700px) {
+  #v-app .tabs.nav, #v-app #eq-vistas { flex-wrap:wrap; overflow:visible; }
+  #v-app .tabs.nav button { flex:1 1 auto; }
+  #v-app .tabla, #v-app div[style*="overflow-x:auto"] { overflow-x:visible !important; }
+  #v-app table:not(.es-t), #v-app table:not(.es-t) tbody, #v-app table:not(.es-t) tr, #v-app table:not(.es-t) td { display:block; width:auto; max-width:100%; }
+  #v-app table:not(.es-t) tr:first-child:has(th) { display:none; }
+  #v-app table:not(.es-t) tr { padding:10px 2px; border-bottom:1px solid #E1E6F0; }
+  #v-app table:not(.es-t) td { border:0; padding:3px 0; text-align:left !important; min-width:0 !important; overflow-wrap:anywhere; }
+  #v-app table:not(.es-t) td[data-l]:not(:first-child)::before { content:attr(data-l) ': '; color:#5A6478; font-weight:400; font-size:13px; }
+  #v-app table:not(.es-t) td:empty { display:none; }
+  #v-app table:not(.es-t) td .mb2, #v-app table:not(.es-t) td .mini { max-width:220px; }
+}
+@media (max-width:700px) { #ch-per svg { max-width:100%; height:auto; } }

@@ -156,7 +156,7 @@
   .aj-zona button:disabled { opacity:.4; cursor:default; }
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
-<link rel="stylesheet" href="avance.css?v=14">
+<link rel="stylesheet" href="avance.css?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 </head>
 <body>
@@ -628,6 +628,17 @@ async function vistaAjustes() {
     $('aj-limpiar').disabled = !$('aj-mun').value;
   };
 }
+
+// Teléfono: cada celda lleva el nombre de su columna (data-l) para que el CSS arme una tarjeta por fila
+(function () {
+  function rotular(t) {
+    const hs = t.querySelector('tr'); if (!hs) return;
+    const nom = Array.from(hs.children).map(c => (c.textContent || '').trim());
+    t.querySelectorAll('tr').forEach((r, i) => { if (i === 0 && r.querySelector('th')) return; Array.from(r.children).forEach((c, j) => { if (c.tagName === 'TD' && nom[j] && !c.dataset.l) c.dataset.l = nom[j]; }); });
+  }
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => document.querySelectorAll('#v-app table:not(.es-t)').forEach(rotular), 60); }).observe(document.getElementById('v-app'), { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>

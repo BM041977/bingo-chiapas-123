@@ -76,13 +76,13 @@ function rcFiltros() {
   aplicar();
 }
 
-/** Formulario «+ Agregar casilla»: sección, tipo de casilla y, si se quiere, propietario y suplente (nombre y teléfono de 10 dígitos). Si la casilla ya existe, se cargan sus datos y se pueden cambiar. */
+/** Formulario «+ Agregar casilla»: sección y tipo de casilla (se escriben o se eligen; pueden ser nuevos) y, si se quiere, propietario y suplente (nombre y teléfono de 10 dígitos). Si la casilla ya existe, se cargan sus datos y se pueden cambiar. */
 function rcFormulario(d) {
   const secs = d.secciones || [], tipos = d.tipos || ['Básica', 'Contigua 1', 'Contigua 2', 'Extraordinaria', 'Especial'];
   const caja = (id, ph, tel) => '<input class="txt" id="' + id + '" ' + (tel ? 'inputmode="numeric" maxlength="10" ' : 'autocomplete="off" ') + 'placeholder="' + ph + '">';
   return '<div style="border:1px solid #dde3ec;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F7F9FC"><b>Agregar casilla</b>' +
-    '<div class="rc-g"><div><label for="rc-fsec">Sección</label><select id="rc-fsec"><option value="">Elige la sección…</option>' + secs.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '</select></div>' +
-    '<div><label for="rc-ftipo">Casilla</label><select id="rc-ftipo"><option value="">Elige el tipo…</option>' + tipos.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '</select></div></div>' +
+    '<div class="rc-g"><div><label for="rc-fsec">Sección</label><input class="txt" id="rc-fsec" list="rc-seclist" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-seclist">' + secs.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>' +
+    '<div><label for="rc-ftipo">Casilla</label><input class="txt" id="rc-ftipo" list="rc-tipolist" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-tipolist">' + tipos.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div></div>' +
     '<div class="rc-g"><div><label for="rc-pn">Propietario · nombre</label>' + caja('rc-pn', 'Nombre completo') + '</div><div><label for="rc-pt">Teléfono (10 dígitos)</label>' + caja('rc-pt', '10 dígitos', 1) + '</div></div>' +
     '<div class="rc-g"><div><label for="rc-sn">Suplente · nombre</label>' + caja('rc-sn', 'Nombre completo') + '</div><div><label for="rc-st">Teléfono (10 dígitos)</label>' + caja('rc-st', '10 dígitos', 1) + '</div></div>' +
     '<div id="rc-fmsg"></div><div class="fila" style="margin-top:12px"><button class="btn sm" id="rc-guardar" style="margin:0">Guardar casilla</button><button class="btn sec sm" id="rc-cancelar" style="margin:0">Cancelar</button></div>' +
@@ -92,17 +92,19 @@ function rcFormEventos() {
   const g = (id) => document.getElementById(id); if (!g('rc-guardar')) return;
   const cargar = () => {
     const sec = g('rc-fsec').value, tipo = g('rc-ftipo').value;
-    const c = sec && tipo ? ((RC.d && RC.d.casillas) || []).find(x => String(x.seccion) === String(sec) && x.casilla === tipo) : null;
+    const c = sec && tipo ? ((RC.d && RC.d.casillas) || []).find(x => String(x.seccion) === String(+sec || sec) && x.casilla.toLowerCase() === tipo.trim().toLowerCase()) : null;
     g('rc-pn').value = c && c.propietario ? c.propietario.nombre : ''; g('rc-pt').value = c && c.propietario ? c.propietario.telefono : '';
     g('rc-sn').value = c && c.suplente ? c.suplente.nombre : ''; g('rc-st').value = c && c.suplente ? c.suplente.telefono : '';
     aviso(g('rc-fmsg'), c ? 'Esa casilla ya existe: puedes cambiar a sus representantes.' : '', 'ok');
   };
-  g('rc-fsec').onchange = cargar; g('rc-ftipo').onchange = cargar;
+  g('rc-fsec').oninput = () => { g('rc-fsec').value = g('rc-fsec').value.replace(/\D/g, '').slice(0, 6); cargar(); }; g('rc-ftipo').oninput = cargar;
   ['rc-pt', 'rc-st'].forEach(id => g(id).oninput = () => { g(id).value = g(id).value.replace(/\D/g, '').slice(0, 10); });
   g('rc-cancelar').onclick = () => { RC.abierto = false; g('rc-form').hidden = true; };
   g('rc-guardar').onclick = async () => {
     const b = g('rc-guardar'); b.disabled = true; aviso(g('rc-fmsg'), '');
     try {
+      const sec = g('rc-fsec').value.trim();
+      if (!sec) throw new Error('Escribe o elige la sección.');
       const d = await rcApi('rep_guardar', { casilla: { seccion: g('rc-fsec').value, casilla: g('rc-ftipo').value, propietario: g('rc-pn').value, telPropietario: g('rc-pt').value, suplente: g('rc-sn').value, telSuplente: g('rc-st').value } });
       RC.d = d; RC.abierto = false; rcPintar(); aviso($('rc-msg'), 'Casilla guardada.', 'ok');
     } catch (e) { aviso(g('rc-fmsg'), e.message, 'bad'); b.disabled = false; }

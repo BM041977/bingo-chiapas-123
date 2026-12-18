@@ -278,7 +278,7 @@ function eqTablaSec(d, pp) {
       h += '<tr class="es-det"><td colspan="7"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
         '<div class="kd"><div class="sub">Clave de la sección ' + esc(s.seccion) + '</div><div class="kcl"><code class="cl" id="k-cl" style="font-size:26px;letter-spacing:4px">••••••</code> <button class="lnk" id="k-ver">Ver</button></div>' +
         '<div class="sub">Para el coordinador de la sección. Él se la da a sus promotores.</div>' +
-        '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Compartir tarjeta</button>' + (ROL === 'admin' ? '<button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button>' : '') + '</div><div id="k-msg"></div>' +
+        '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Copiar tarjeta</button><button class="btn sec sm" id="k-txt" style="margin:0">Copiar texto con la liga</button>' + (ROL === 'admin' ? '<button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button>' : '') + '</div><div id="k-msg"></div>' +
         '<div class="kmr"><span class="sub">Meta</span> <span><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span></span>' +
         ' &nbsp; <span class="sub">Registros permitidos</span> <span><span class="vt">' + (s.limite ? eqNum(s.limite) : 'sin tope') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.limite) + '"><button class="lnk" data-sk="' + esc(s.seccion) + '">Guardar</button></span></span></div>' +
         '</div></div></td></tr>';
@@ -468,11 +468,12 @@ function eqEnlazar() {
     $('k-ver').onclick = () => { const e = $('k-cl'), ver = e.textContent.indexOf('•') < 0; e.textContent = ver ? '••••••' : EQ.claveSec.clave; $('k-ver').textContent = ver ? 'Ver' : 'Ocultar'; };
     if ($('k-cambiar')) $('k-cambiar').onclick = async () => { const s = EQ.claveSec.seccion; if (!confirm('¿Cambiar la clave de la sección ' + s + '?\n\nLa anterior deja de servir al momento y todos los de la sección deben usar la nueva.')) return;
       await eqHacer('equipo_clave_seccion', { seccion: s }, 'Clave de la sección ' + s + ' cambiada.', 'k-msg'); };
+    const kTexto = () => { const c = EQ.claveSec; let link = ''; try { link = eqQrSvg(c).link; } catch (e) { } return '*ESCÁNER BINGO* · ' + EQ.d.municipio + ' · Sección ' + c.seccion + '\n\nEntra con un toque:\n' + link; };
+    $('k-txt').onclick = async () => { try { await navigator.clipboard.writeText(kTexto()); aviso($('k-msg'), 'Texto copiado. En WhatsApp Web pégalo con Ctrl+V y envía.', 'ok'); } catch (e) { aviso($('k-msg'), 'Este navegador no dejó copiar el texto.', 'bad'); } };
+    const kMovil = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    if (kMovil) { $('k-txt').style.display = 'none'; $('k-share').textContent = 'Compartir por WhatsApp'; }
     $('k-share').onclick = async () => {
-      const c = EQ.claveSec, mun = EQ.d.municipio, tit = 'Escáner Bingo · ' + mun + ' · Sección ' + c.seccion;
-      let link = ''; try { link = eqQrSvg(c).link; } catch (e) { }
-      const txt = '*ESCÁNER BINGO* · ' + mun + ' · Sección ' + c.seccion + '\n\nEntra con un toque:\n' + link;
-      let copiado = false; try { await navigator.clipboard.writeText(txt); copiado = true; } catch (e) { }
+      const c = EQ.claveSec, mun = EQ.d.municipio;
       try {
         const { svg } = eqQrSvg(c), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
         const NAVY = '#13294b', GOLD = '#c9a227', F = 'Inter, Arial, sans-serif';
@@ -487,12 +488,12 @@ function eqEnlazar() {
         t('Tu clave de sección', 1050, 34, 400, '#5a6478'); t(c.clave, 1125, 72, 700, NAVY);
         t('Escanea el QR o usa la liga del mensaje', 1205, 36, 700, NAVY); t('Solo para tu estructura. No la compartas.', 1255, 28, 400, '#78829a');
         const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], 'Bingo seccion ' + c.seccion + '.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          try { await navigator.share({ files: [f], title: tit }); aviso($('k-msg'), copiado ? 'Elige WhatsApp. Ya con la imagen puesta, pega el texto (Ctrl+V) arriba de la imagen y envía.' : 'Elige WhatsApp y envía la tarjeta.', 'ok'); return; }
-          catch (e) { if (e && e.name === 'AbortError') return; }
+        if (kMovil && navigator.canShare && navigator.canShare({ files: [f] })) {
+          try { await navigator.share({ files: [f], text: kTexto(), title: 'Escáner Bingo · ' + mun + ' · Sección ' + c.seccion }); aviso($('k-msg'), 'Elige WhatsApp y a quién enviarlo.', 'ok'); return; } catch (e) { if (e && e.name === 'AbortError') return; }
         }
+        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); aviso($('k-msg'), 'Tarjeta copiada. En el chat de WhatsApp Web pégala con Ctrl+V y envía. Después toca «Copiar texto con la liga» y pégalo.', 'ok'); return; } catch (e) { }
         const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-        aviso($('k-msg'), 'Se descargó la tarjeta.' + (copiado ? ' El texto con la liga ya está copiado: en WhatsApp adjunta la imagen y pega el texto (Ctrl+V).' : ''), 'ok');
+        aviso($('k-msg'), 'No pude copiarla; se descargó la tarjeta. Adjúntala en WhatsApp.', 'ok');
       } catch (e) { aviso($('k-msg'), 'Este navegador no deja armar la tarjeta.', 'bad'); }
     };
   }

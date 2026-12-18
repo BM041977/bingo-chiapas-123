@@ -125,10 +125,9 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
   .es-t tr.es-fila { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center; padding:12px 2px; border-bottom:1px solid #E1E6F0; }
   .es-t tr.es-fila > td { border:0; padding:0; min-width:0; }
   .es-t tr.es-fila > td:nth-child(1) { font-size:20px; }
-  .es-t tr.es-fila > td:nth-child(8) { grid-column:2; grid-row:1; }
-  .es-t tr.es-fila > td:nth-child(2), .es-t tr.es-fila > td:nth-child(3), .es-t tr.es-fila > td:nth-child(4), .es-t tr.es-fila > td:nth-child(5), .es-t tr.es-fila > td:nth-child(6) { grid-column:1 / -1; min-width:0 !important; }
-  .es-t tr.es-fila > td:nth-child(7) { grid-column:1 / -1; text-align:left; }
-  .es-t tr.es-fila > td:nth-child(6) { text-align:left; }
+  .es-t tr.es-fila > td:nth-child(6) { grid-column:2; grid-row:1; }
+  .es-t tr.es-fila > td:nth-child(2), .es-t tr.es-fila > td:nth-child(3), .es-t tr.es-fila > td:nth-child(4), .es-t tr.es-fila > td:nth-child(5) { grid-column:1 / -1; min-width:0 !important; }
+  .es-t tr.es-fila > td:nth-child(5) { text-align:left; }
   .es-t tr.es-fila > td.es-cap::before { content:attr(data-l) ': '; color:#5A6478; font-weight:400; }
   .es-t tr.es-fila > td.es-vac { display:none; }
   .es-t tr.es-det > td { padding:12px; }
@@ -171,15 +170,13 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
 @media (min-width:701px){
   .es-t { table-layout:fixed; width:100%; }
   .es-t th { white-space:nowrap; vertical-align:bottom; }
-  .es-t th:nth-child(6), .es-t th:nth-child(7) { white-space:normal; line-height:1.25; }
+  .es-t th:nth-child(5) { white-space:normal; line-height:1.25; }
   .es-t tr:first-child > th:nth-child(1) { width:64px; }
   .es-t tr:first-child > th:nth-child(2) { width:15%; }
   .es-t tr:first-child > th:nth-child(3) { width:auto; }
-  .es-t tr:first-child > th:nth-child(4) { width:112px; }
-  .es-t tr:first-child > th:nth-child(5) { width:110px; }
-  .es-t tr:first-child > th:nth-child(6) { width:95px; }
-  .es-t tr:first-child > th:nth-child(7) { width:105px; }
-  .es-t tr:first-child > th:nth-child(8) { width:100px; }
+  .es-t tr:first-child > th:nth-child(4) { width:130px; }
+  .es-t tr:first-child > th:nth-child(5) { width:130px; }
+  .es-t tr:first-child > th:nth-child(6) { width:120px; }
   .es-t td { overflow-wrap:anywhere; }
 }
 

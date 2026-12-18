@@ -1,7 +1,7 @@
 'use strict';
 /* Pestaña «Representantes»: Estructura de Representantes de Casilla (un propietario y un suplente por casilla).
    Lee la acción rep_listar del servidor: { municipio, casillasMunicipio, porCasilla, casillas:[{seccion, casilla, propietario:{id,nombre,telefono}|null, suplente:{...}|null}] } */
-const RC = { mun: '', d: null, vista: 'cas', f: { t: '', sec: '', q: '' } };
+const RC = { mun: '', d: null, vista: 'cas', abierto: false, f: { t: '', sec: '', q: '' } };
 const rcTel = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 2) + '•• ••• ' + d.slice(7) : (d ? '••••' : 'sin teléfono'); };
 async function rcApi(accion, datos) { return api(accion, Object.assign({ clave: CLAVE, mun: RC.mun }, datos || {})); }
 
@@ -16,7 +16,7 @@ function vistaCasillas() {
   rcReset(ROL === 'admin' ? $('rc-mun').value : MUN);
   rcCargar();
 }
-function rcReset(mun) { Object.assign(RC, { mun, d: null, vista: 'cas', f: { t: '', sec: '', q: '' } }); $('rc-cuerpo').innerHTML = ''; aviso($('rc-msg'), ''); }
+function rcReset(mun) { Object.assign(RC, { mun, d: null, vista: 'cas', abierto: false, f: { t: '', sec: '', q: '' } }); $('rc-cuerpo').innerHTML = ''; aviso($('rc-msg'), ''); }
 async function rcCargar() {
   const mun = RC.mun; if (!mun) return;
   try { const d = await rcApi('rep_listar'); if (mun !== RC.mun) return; RC.d = d; aviso($('rc-msg'), ''); rcPintar(); }
@@ -30,7 +30,7 @@ function rcPintar() {
   const reg = cas.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0);
   const inc = cas.filter(c => !rcCompleta(c)), r = total ? reg / total : 0;
   const col = !total ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
-  let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2></div>' +
+  let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2><button class="btn sm" id="rc-nueva">+ Agregar casilla</button></div><div id="rc-form"' + (RC.abierto ? '' : ' hidden') + '>' + rcFormulario(d) + '</div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' + kpi(eqNum(d.casillasMunicipio || 0), 'Casillas del municipio') + kpi(eqNum(por), 'Representantes por casilla') + kpi(eqNum(total), 'Representantes necesarios') +
     '<div class="kpi" style="border-top:3px solid ' + col + '"><div class="n" style="color:' + col + '">' + eqNum(reg) + (total ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(total) + '</span>' : '') + '</div><div class="t">Estructura armada' + (total && reg < total ? ' · faltan ' + eqNum(total - reg) : '') + '</div>' +
     (total ? '<div class="eq-barra" style="margin:6px 0 0"><div class="m"><i style="width:' + Math.min(100, Math.round(r * 100)) + '%;background:' + col + '"></i></div></div>' : '') + '</div></div>' +
@@ -38,6 +38,8 @@ function rcPintar() {
     '<div class="tabs nav" id="rc-vistas" style="margin:14px 0 12px">' + [['cas', 'Casillas (' + cas.length + ')'], ['inc', 'Incompletas (' + inc.length + ')']].map(v => '<button data-v="' + v[0] + '"' + (RC.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
   h += rcTabla(RC.vista === 'inc' ? inc : cas);
   $('rc-cuerpo').innerHTML = h;
+  $('rc-nueva').onclick = () => { RC.abierto = !RC.abierto; $('rc-form').hidden = !RC.abierto; if (RC.abierto) $('rc-fsec').focus(); };
+  rcFormEventos();
   $('rc-vistas').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { RC.vista = b.dataset.v; rcPintar(); } };
   rcFiltros();
 }
@@ -72,4 +74,37 @@ function rcFiltros() {
   $('rc-fs').value = F.sec; $('rc-fs').onchange = () => { F.sec = $('rc-fs').value; aplicar(); };
   $('rc-fq').value = F.q; $('rc-fq').oninput = () => { F.q = $('rc-fq').value; aplicar(); };
   aplicar();
+}
+
+/** Formulario «+ Agregar casilla»: sección, tipo de casilla y, si se quiere, propietario y suplente (nombre y teléfono de 10 dígitos). Si la casilla ya existe, se cargan sus datos y se pueden cambiar. */
+function rcFormulario(d) {
+  const secs = d.secciones || [], tipos = d.tipos || ['Básica', 'Contigua 1', 'Contigua 2', 'Extraordinaria', 'Especial'];
+  const caja = (id, ph, tel) => '<input class="txt" id="' + id + '" ' + (tel ? 'inputmode="numeric" maxlength="10" ' : 'autocomplete="off" ') + 'placeholder="' + ph + '">';
+  return '<div style="border:1px solid #dde3ec;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F7F9FC"><b>Agregar casilla</b>' +
+    '<div class="rc-g"><div><label for="rc-fsec">Sección</label><select id="rc-fsec"><option value="">Elige la sección…</option>' + secs.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '</select></div>' +
+    '<div><label for="rc-ftipo">Casilla</label><select id="rc-ftipo"><option value="">Elige el tipo…</option>' + tipos.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('') + '</select></div></div>' +
+    '<div class="rc-g"><div><label for="rc-pn">Propietario · nombre</label>' + caja('rc-pn', 'Nombre completo') + '</div><div><label for="rc-pt">Teléfono (10 dígitos)</label>' + caja('rc-pt', '10 dígitos', 1) + '</div></div>' +
+    '<div class="rc-g"><div><label for="rc-sn">Suplente · nombre</label>' + caja('rc-sn', 'Nombre completo') + '</div><div><label for="rc-st">Teléfono (10 dígitos)</label>' + caja('rc-st', '10 dígitos', 1) + '</div></div>' +
+    '<div id="rc-fmsg"></div><div class="fila" style="margin-top:12px"><button class="btn sm" id="rc-guardar" style="margin:0">Guardar casilla</button><button class="btn sec sm" id="rc-cancelar" style="margin:0">Cancelar</button></div>' +
+    '<p class="sub" style="margin:10px 0 0">El propietario y el suplente se pueden dejar vacíos y registrarlos después. Si la casilla ya existe, se cargan sus datos para cambiarlos.</p></div>';
+}
+function rcFormEventos() {
+  const g = (id) => document.getElementById(id); if (!g('rc-guardar')) return;
+  const cargar = () => {
+    const sec = g('rc-fsec').value, tipo = g('rc-ftipo').value;
+    const c = sec && tipo ? ((RC.d && RC.d.casillas) || []).find(x => String(x.seccion) === String(sec) && x.casilla === tipo) : null;
+    g('rc-pn').value = c && c.propietario ? c.propietario.nombre : ''; g('rc-pt').value = c && c.propietario ? c.propietario.telefono : '';
+    g('rc-sn').value = c && c.suplente ? c.suplente.nombre : ''; g('rc-st').value = c && c.suplente ? c.suplente.telefono : '';
+    aviso(g('rc-fmsg'), c ? 'Esa casilla ya existe: puedes cambiar a sus representantes.' : '', 'ok');
+  };
+  g('rc-fsec').onchange = cargar; g('rc-ftipo').onchange = cargar;
+  ['rc-pt', 'rc-st'].forEach(id => g(id).oninput = () => { g(id).value = g(id).value.replace(/\D/g, '').slice(0, 10); });
+  g('rc-cancelar').onclick = () => { RC.abierto = false; g('rc-form').hidden = true; };
+  g('rc-guardar').onclick = async () => {
+    const b = g('rc-guardar'); b.disabled = true; aviso(g('rc-fmsg'), '');
+    try {
+      const d = await rcApi('rep_guardar', { casilla: { seccion: g('rc-fsec').value, casilla: g('rc-ftipo').value, propietario: g('rc-pn').value, telPropietario: g('rc-pt').value, suplente: g('rc-sn').value, telSuplente: g('rc-st').value } });
+      RC.d = d; RC.abierto = false; rcPintar(); aviso($('rc-msg'), 'Casilla guardada.', 'ok');
+    } catch (e) { aviso(g('rc-fmsg'), e.message, 'bad'); b.disabled = false; }
+  };
 }

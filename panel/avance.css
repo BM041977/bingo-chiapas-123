@@ -205,3 +205,8 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
   #eq-cuerpo .card.tabla table:not(.es-t):not(.bit) th:nth-child(2) { width:110px; }
 }
 #rc-cuerpo tr[hidden], #eq-cuerpo tr[hidden] { display:none !important; }
+
+/* Representantes de Casilla: formulario «+ Agregar casilla» */
+.rc-g { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+@media (max-width:560px) { .rc-g { grid-template-columns:1fr; } }
+#rc-form[hidden] { display:none; }

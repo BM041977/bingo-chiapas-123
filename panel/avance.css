@@ -117,3 +117,21 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
 .kd { flex:1; min-width:220px; } .kcl { margin:2px 0 4px; } .kmr { margin-top:12px; padding-top:10px; border-top:1px solid #D9DFEA; font-size:13px; }
 .chc { display:inline-block; font-size:12px; background:#FFF1CC; color:#7A5600; padding:2px 8px; border-radius:10px; }
 .chr { display:inline-block; font-size:12px; background:#EDEFF4; color:#5b6477; padding:2px 8px; border-radius:10px; margin:0 4px 4px 0; }
+
+/* Teléfono: la tabla de Secciones se vuelve una tarjeta por sección (sin deslizar de lado) */
+@media (max-width:700px) {
+  .es-t, .es-t tbody, .es-t tr, .es-t td { display:block; }
+  .es-t tr:first-child { display:none; }
+  .es-t tr.es-fila { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center; padding:12px 2px; border-bottom:1px solid #E1E6F0; }
+  .es-t tr.es-fila > td { border:0; padding:0; min-width:0; }
+  .es-t tr.es-fila > td:nth-child(1) { font-size:20px; }
+  .es-t tr.es-fila > td:nth-child(7) { grid-column:2; grid-row:1; }
+  .es-t tr.es-fila > td:nth-child(2), .es-t tr.es-fila > td:nth-child(3), .es-t tr.es-fila > td:nth-child(4), .es-t tr.es-fila > td:nth-child(5) { grid-column:1 / -1; min-width:0 !important; }
+  .es-t tr.es-fila > td:nth-child(6) { grid-column:1 / -1; text-align:left; }
+  .es-t tr.es-fila > td.es-cap::before { content:attr(data-l) ': '; color:#5A6478; font-weight:400; }
+  .es-t tr.es-fila > td.es-vac { display:none; }
+  .es-t tr.es-det > td { padding:12px; }
+  .kc { gap:12px; } .kqr { width:150px; } .kd { min-width:0; flex:1 1 100%; }
+  .es-t .kd .fila { flex-wrap:wrap; } .es-t .kd .fila .btn { flex:1 1 auto; }
+  .es-t .kmr { display:flex; flex-wrap:wrap; gap:6px 14px; }
+}

@@ -252,19 +252,19 @@ function eqQrSvg(c) {
 }
 function eqTablaSec(d, pp) {
   let h = '';
-  const info = d.secciones.map(s => { const nec = pp && s.meta ? Math.ceil(s.meta / pp) : 0; return { s, nec, inc: nec > 0 && s.equipo < nec }; });
+  const info = d.secciones.map(s => { const nec = s.promotoresNecesarios != null ? s.promotoresNecesarios : (pp && s.meta ? Math.ceil(s.meta / pp) : 0); return { s, nec, inc: nec > 0 && s.equipo < nec }; });
   const nSin = info.filter(x => !x.s.coordinador).length, nInc = info.filter(x => x.inc).length;
   h += '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
     [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Estructura incompleta (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<input class="txt" id="es-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección o persona"><span class="sub" id="es-fn"></span></div>' +
-    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Estructura» es cuántos promotores tiene contra los que necesita. Registros permitidos es cuántos promotores puede registrar la sección; «libres» son los que todavía le faltan (vacío = sin tope); el coordinador no cuenta.</p></details>' +
-    '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Promotores</th><th>Estructura</th><th class="num">Meta promovidos</th><th>Clave</th></tr>';
+    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección: su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta). Cambia si cambias esa meta. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
+    '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
   info.forEach(({ s, nec, inc }) => {
     const r = nec ? s.equipo / nec : 1, col = !nec ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
     h += '<tr class="es-fila" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
-      (s.coordinador ? '<span class="rol rol-c">Coordinador</span><div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
-      '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<span class="rol rol-p">' + (n > 1 ? 'Promotores' : 'Promotor') + '</span><div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') +
-      '</td><td style="min-width:120px">' + (nec ? '<b style="color:' + col + '">' + eqNum(s.equipo) + ' de ' + eqNum(nec) + '</b><div class="mb2"><i style="width:' + Math.min(100, Math.round(r * 100)) + '%;background:' + col + '"></i></div>' : '<b>' + eqNum(s.equipo) + '</b><div class="sub">sin meta</div>') + (s.limite ? '<div class="sub">libres: ' + eqNum(Math.max(0, s.limite - s.equipo)) + '</div>' : '') +
+      (s.coordinador ? '<div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
+      '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') + 
+            '</td><td class="num es-cap" data-l="Meta Promotores"><b>' + (nec ? eqNum(nec) : '—') + '</b>' +
       '</td><td class="num es-cap" data-l="Meta"><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar meta">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:80px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td>' +
       '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button></td></tr>';
@@ -274,8 +274,6 @@ function eqTablaSec(d, pp) {
         '<div class="kd"><div class="sub">Clave de la sección ' + esc(s.seccion) + '</div><div class="kcl"><code class="cl" id="k-cl" style="font-size:26px;letter-spacing:4px">••••••</code> <button class="lnk" id="k-ver">Ver</button></div>' +
         '<div class="sub">Para el coordinador de la sección. Él se la da a sus promotores.</div>' +
         '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Copiar tarjeta</button><button class="btn sec sm" id="k-txt" style="margin:0">Copiar texto con la liga</button>' + (ROL === 'admin' ? '<button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button>' : '') + '</div><div id="k-msg"></div>' +
-        '<div class="kmr">' +
-        '<span class="sub">Registros permitidos</span> <span><span class="vt">' + (s.limite ? eqNum(s.limite) : 'sin tope') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.limite) + '"><button class="lnk" data-sk="' + esc(s.seccion) + '">Guardar</button></span></span></div>' +
         '</div></div></td></tr>';
     }
   });

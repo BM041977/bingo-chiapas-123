@@ -139,12 +139,10 @@
   <section id="v-soy" class="card hide">
     <h2 id="soy-t">¿Quién eres?</h2>
     <p class="aviso" id="soy-s"></p>
-    <label for="soy-lista">Soy</label>
-    <select id="soy-lista"></select>
-    <label for="soy-4">Últimos 4 dígitos de tu teléfono</label>
-    <input id="soy-4" inputmode="numeric" maxlength="4" autocomplete="off">
+    <input id="soy-tel" inputmode="tel" maxlength="14" autocomplete="tel" placeholder="10 dígitos" aria-label="Número de celular">
+    <div id="soy-cargos" class="hide"></div>
     <button class="btn" id="soy-ok">Entrar</button>
-    <button class="btn ghost" id="soy-reg">No estoy en la lista: registrarme</button>
+    <button class="btn ghost" id="soy-reg">No estoy registrado: registrarme</button>
     <button class="btn ghost small" id="soy-atras">Cambiar de sección o municipio</button>
     <div id="m-soy"></div>
   </section>

@@ -471,7 +471,7 @@ function eqEnlazar() {
     $('k-share').onclick = () => {
       const c = EQ.claveSec, link = eqQrSvg(c).link;
       const txt = '🗳️ *ESCÁNER BINGO*\n📍 *' + EQ.d.municipio + '*\n🔢 *Sección ' + c.seccion + '*\n\n👉 *Entra con un toque:*\n' + link + '\n\n🔑 *Tu clave de sección:* ' + c.clave +
-        '\n\n*Cómo entrar:*\n1️⃣ Toca la liga\n2️⃣ Elige tu nombre\n3️⃣ Escribe los últimos 4 dígitos de tu teléfono\n\n👥 Esta misma clave se la das a tus promotores.\n🔒 No la compartas con nadie fuera de tu estructura.';
+        '\n\n*Cómo entrar:*\n1️⃣ Toca la liga\n2️⃣ Escribe tu número de celular\n\n👥 Esta misma clave se la das a tus promotores.\n🔒 No la compartas con nadie fuera de tu estructura.';
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
       aviso($('k-msg'), 'Se abrió WhatsApp con el mensaje. Elige a quién enviarlo.', 'ok');
     };

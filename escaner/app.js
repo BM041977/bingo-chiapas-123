@@ -107,7 +107,7 @@ function abrirMunicipio(r) {
 $('b-entrar').onclick = () => entrar(false);
 $('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
-// ---------- Entrada por clave de sección: «Soy» + últimos 4 dígitos
+// ---------- Entrada por clave de sección + número de celular completo
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
 const lindo = (t) => String(t || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const rolTxt = (x) => x === 'COORDINADOR' ? 'Coordinador Seccional' : 'Promotor';
@@ -115,9 +115,9 @@ async function entrarSeccion(clave) {
   const mun = S.mun;
   $('b-entrar').disabled = true; msg('m-acceso', 'Buscando tu sección…', 'warn');
   try {
-    const r = await api('seccion_lista', { claveSeccion: clave });
+    const r = await api('seccion_info', { claveSeccion: clave });
     if (S.mun !== mun) return;
-    S.claveSec = clave; S.secClave = r.seccion; S.soy = r.personas || [];
+    S.claveSec = clave; S.secClave = r.seccion;
     LS.set('cod_' + mun, clave);
     pintarSoy(r);
   } catch (e) {
@@ -129,22 +129,26 @@ async function entrarSeccion(clave) {
 }
 function pintarSoy(r) {
   $('soy-t').textContent = (r.municipio || S.mun.replace(/_/g, ' ')) + ' · Sección ' + r.seccion;
-  $('soy-s').textContent = S.soy.length ? 'Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.' : 'Todavía no hay nadie aprobado en esta sección. Regístrate y espera a que te aprueben.';
-  const ult = LS.get('soy_' + S.mun + '_' + S.claveSec, '');
-  $('soy-lista').innerHTML = S.soy.map(p => '<option value="' + lindo(p.id) + '"' + (p.id === ult ? ' selected' : '') + '>' + lindo(p.nombre) + (p.rol === 'COORDINADOR' ? ' (coordinador seccional)' : '') + '</option>').join('');
-  ['soy-lista', 'soy-4', 'soy-ok'].forEach(x => $(x).classList.toggle('hide', !S.soy.length)); document.querySelector('label[for="soy-lista"]').classList.toggle('hide', !S.soy.length); document.querySelector('label[for="soy-4"]').classList.toggle('hide', !S.soy.length);
-  $('soy-4').value = ''; msg('m-soy', ''); show('v-soy');
+  $('soy-tel').value = LS.get('tel_' + S.mun, '') || ''; $('soy-cargos').innerHTML = ''; $('soy-cargos').classList.add('hide');
+  $('soy-tel').classList.remove('hide'); $('soy-ok').classList.remove('hide'); $('soy-s').textContent = 'Escribe tu número de celular (10 dígitos).';
+  msg('m-soy', ''); show('v-soy');
 }
 $('soy-atras').onclick = () => { S.cod = ''; show('v-acceso'); msg('m-acceso', ''); };
-$('soy-ok').onclick = async () => {
-  const id = $('soy-lista').value, ult4 = $('soy-4').value.replace(/\D/g, '');
-  if (!id) return;
-  if (ult4.length !== 4) return msg('m-soy', 'Escribe los 4 últimos dígitos de tu teléfono.', 'bad');
+async function entrarTel(id) {
+  const tel = $('soy-tel').value.replace(/\D/g, '').slice(-10);
+  if (tel.length !== 10) return msg('m-soy', 'Escribe tu número de celular de 10 dígitos.', 'bad');
   $('soy-ok').disabled = true; msg('m-soy', 'Entrando…', 'warn');
   try {
-    const r = await api('seccion_entrar', { claveSeccion: S.claveSec, id, ult4 });
+    const r = await api('seccion_entrar_tel', { claveSeccion: S.claveSec, tel, id: id || '' });
+    if (r.estado === 'ELEGIR') {   // el mismo celular está registrado con dos cargos
+      $('soy-s').textContent = 'Hola, ' + r.yo + '. Estás registrado con dos cargos. ¿Con cuál entras?';
+      $('soy-cargos').innerHTML = r.opciones.map(o => '<button class="btn" data-id="' + lindo(o.id) + '">' + (o.rol === 'COORDINADOR' ? 'Coordinador seccional' : 'Promotor') + '</button>').join('');
+      $('soy-cargos').classList.remove('hide'); $('soy-tel').classList.add('hide'); $('soy-ok').classList.add('hide'); msg('m-soy', '');
+      $('soy-cargos').querySelectorAll('button').forEach(b => b.onclick = () => entrarTel(b.dataset.id));
+      return;
+    }
     if (r.estado === 'PENDIENTE') { $('pen-t').textContent = 'Tu registro sigue pendiente. Cuando te aprueben, vuelve a entrar.'; msg('m-pen', ''); show('v-pen'); return; }
-    LS.set('soy_' + S.mun + '_' + S.claveSec, id);
+    LS.set('tel_' + S.mun, tel);
     S.cod = r.sesion; S.yo = r.yo; S.op = r.yo; S.rol = r.rol; S.misSecs = [r.seccion];
     LS.set('ses_' + S.mun, r.sesion); LS.set('pedir_nombre_' + S.mun, false);
     msg('m-soy', 'Cargando…', 'warn');
@@ -154,7 +158,8 @@ $('soy-ok').onclick = async () => {
     abrirMunicipio(ini); enviarCola();
   } catch (e) { msg('m-soy', e.message, 'bad'); }
   finally { $('soy-ok').disabled = false; }
-};
+}
+$('soy-ok').onclick = () => entrarTel('');
 /** Ya había entrado antes: abre de inmediato con lo guardado y confirma por detrás. */
 async function reabrirSeccion(ses, ini) {
   const mun = S.mun;

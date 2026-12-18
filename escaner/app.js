@@ -249,6 +249,7 @@ async function abrirEstructura() {
   const av = LS.get('est_aviso', ''); LS.set('est_aviso', ''); msg('m-est', av || 'Cargando…', av ? 'ok' : 'warn');
   try { pintarEstructura(await api('mi_estructura')); if (!av) msg('m-est', ''); }
   catch (e) { msg('m-est', e.message, 'bad'); }
+  cargarRep();
 }
 function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
@@ -832,3 +833,42 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     else if (v === 'v-pen') $('pen-atras').click();
   });
 })();
+
+// ---------- Representantes de casilla (el coordinador registra el propietario y el suplente de cada casilla de su sección)
+let REP = null;
+async function cargarRep() {
+  $('e-rep').innerHTML = '<p class="aviso">Cargando…</p>'; $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide');
+  try { REP = await api('mi_rep_listar'); pintarRep(); }
+  catch (e) { $('e-rep').innerHTML = ''; msg('m-est', e.message, 'bad'); }
+}
+function pintarRep() {
+  const L = (REP && REP.casillas) || [], ok = L.filter(c => c.propietario && c.suplente).length;
+  const quien = (p, rol) => p ? '<div class="sub">' + rol + ': <b>' + lindo(p.nombre) + '</b> · ' + lindo(p.telefono) + '</div>' : '<div class="sub" style="color:#C0392B">Falta ' + rol.toLowerCase() + '</div>';
+  $('e-rep').innerHTML = (L.length ? '<div class="sub">Casillas de tu sección: ' + L.length + ' · completas: ' + ok + '</div>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
+    L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
+      '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">Editar</button></div></div>').join('');
+}
+function abrirRepForm(c) {
+  $('rp-t').textContent = c ? 'Casilla ' + c.casilla + ' · Sección ' + REP.secciones[0] : 'Agregar casilla · Sección ' + REP.secciones[0];
+  $('rp-tipo').value = c ? c.casilla : ''; $('rp-tipo').readOnly = !!c;
+  $('rp-tipos').innerHTML = (REP.tipos || []).map(t => '<option value="' + lindo(t) + '">').join('');
+  $('rp-pn').value = c && c.propietario ? c.propietario.nombre : ''; $('rp-pt').value = c && c.propietario ? c.propietario.telefono : '';
+  $('rp-sn').value = c && c.suplente ? c.suplente.nombre : ''; $('rp-st').value = c && c.suplente ? c.suplente.telefono : '';
+  msg('m-rep', ''); $('e-repform').classList.remove('hide'); $('e-repnueva').classList.add('hide'); $('rp-tipo').focus();
+  $('e-repform').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('e-repnueva').onclick = () => abrirRepForm(null);
+$('rp-cancelar').onclick = () => { $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); };
+['rp-pt', 'rp-st'].forEach(id => $(id).oninput = () => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 10); });
+$('e-rep').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-rep]'); if (!b) return;
+  abrirRepForm(REP.casillas.find(c => c.casilla === b.dataset.rep) || null);
+});
+$('rp-guardar').onclick = async () => {
+  const b = $('rp-guardar'); b.disabled = true; msg('m-rep', 'Guardando… puede tardar unos segundos.', 'warn');
+  try {
+    REP = await api('mi_rep_guardar', { casilla: { seccion: REP.secciones[0], casilla: $('rp-tipo').value, propietario: $('rp-pn').value, telPropietario: $('rp-pt').value, suplente: $('rp-sn').value, telSuplente: $('rp-st').value } });
+    msg('m-rep', ''); pintarRep(); $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); msg('m-est', 'Casilla guardada.', 'ok');
+  } catch (e) { msg('m-rep', e.message, 'bad'); }
+  b.disabled = false;
+};

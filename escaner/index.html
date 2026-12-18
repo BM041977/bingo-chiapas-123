@@ -191,6 +191,25 @@
     <div id="e-pend"></div>
     <div id="e-pers"></div>
     <button class="btn gold" id="e-alta">+ Dar de alta a un promotor</button>
+    <h2 style="margin-top:22px">Representantes de casilla</h2>
+    <div id="e-rep"></div>
+    <div id="e-repform" class="hide">
+      <b id="rp-t">Agregar casilla</b>
+      <label for="rp-tipo">Casilla</label>
+      <input id="rp-tipo" list="rp-tipos" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rp-tipos"></datalist>
+      <label for="rp-pn">Propietario · nombre</label>
+      <input id="rp-pn" autocapitalize="characters" autocomplete="off">
+      <label for="rp-pt">Propietario · teléfono (10 dígitos)</label>
+      <input id="rp-pt" type="tel" inputmode="numeric" maxlength="10">
+      <label for="rp-sn">Suplente · nombre</label>
+      <input id="rp-sn" autocapitalize="characters" autocomplete="off">
+      <label for="rp-st">Suplente · teléfono (10 dígitos)</label>
+      <input id="rp-st" type="tel" inputmode="numeric" maxlength="10">
+      <div id="m-rep"></div>
+      <button class="btn gold" id="rp-guardar">Guardar casilla</button>
+      <button class="btn ghost" id="rp-cancelar">Cancelar</button>
+    </div>
+    <button class="btn gold" id="e-repnueva">+ Agregar casilla</button>
     <button class="btn ghost" id="e-atras">Volver</button>
   </section>
 
@@ -252,7 +271,7 @@
 <script src="municipios.js?v=5"></script>
 <script src="../panel/puntos.js?v=5"></script>
 <script src="casa.js?v=2"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=55"></script>
 <script src="voto.js?v=1"></script>
 </body>
 </html>

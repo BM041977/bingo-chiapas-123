@@ -137,7 +137,7 @@
   .ad-top { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
   .ad-top input.txt { margin-left:auto; width:280px; max-width:100%; background:#fff; border:0; margin-top:0; }
   .ac-l { background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(19,41,75,.06); padding:6px 20px; }
-  .ac-h, .ac-r { display:grid; grid-template-columns:1.2fr 150px 130px 170px; gap:14px; align-items:center; }
+  .ac-h, .ac-r { display:grid; grid-template-columns:1.2fr 170px 170px; gap:14px; align-items:center; }
   .ac-h { padding:12px 0 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); font-weight:700; }
   .ac-r { padding:13px 0; border-top:1px solid #eef1f6; }
   .ac-r > b { font-size:15px; color:var(--navy); }
@@ -156,7 +156,7 @@
   .aj-zona button:disabled { opacity:.4; cursor:default; }
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
-<link rel="stylesheet" href="avance.css?v=19">
+<link rel="stylesheet" href="avance.css?v=20">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 </head>
 <body>
@@ -494,8 +494,8 @@ async function vistaAccesos() {
   const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
   const celda = (k, c, n) => '<span class="cd"><span data-pt="' + k + c + '">' + '•'.repeat(n) + '</span><a data-ver="' + k + c + '">Ver</a></span>';
   $('ac-n').textContent = NF.format(L.length) + ' municipios';
-  $('ac-c').innerHTML = '<div class="ac-h"><div>Municipio</div><div>Clave del candidato</div><div>Código de captura <span style="text-transform:none;letter-spacing:0;font-weight:600">(anterior)</span></div><div></div></div>' +
-    L.map((x, k) => '<div class="ac-r" data-n="' + esc(sinAcento(x.municipio)) + '"><b>' + esc(x.municipio) + '</b><div>' + celda(k, 'c', 6) + '</div><div>' + celda(k, 'k', 4) + '</div>' +
+  $('ac-c').innerHTML = '<div class="ac-h"><div>Municipio</div><div>Clave del candidato</div><div></div></div>' +
+    L.map((x, k) => '<div class="ac-r" data-n="' + esc(sinAcento(x.municipio)) + '"><b>' + esc(x.municipio) + '</b><div>' + celda(k, 'c', 6) + '</div>' +
       '<div class="bt"><button class="p" data-c="' + k + '">Copiar mensaje</button></div></div>').join('') +
     '<div class="ac-nota" id="ac-nota"></div>';
   const cuenta = () => { const v = [...$('ac-c').querySelectorAll('.ac-r')].filter(r => r.style.display !== 'none').length; $('ac-nota').textContent = 'Mostrando ' + NF.format(v) + ' de ' + NF.format(L.length) + '. «Copiar mensaje» arma el texto para el candidato, con el link del Panel y su clave, listo para WhatsApp. Las claves de sección y los QR están en Estructura.'; };
@@ -504,7 +504,7 @@ async function vistaAccesos() {
   $('ac-c').querySelectorAll('a[data-ver]').forEach(a => a.onclick = () => {
     const k = +a.dataset.ver.slice(0, -1), c = a.dataset.ver.slice(-1), p = $('ac-c').querySelector('[data-pt="' + a.dataset.ver + '"]'), x = L[k];
     const abierto = a.textContent === 'Ocultar';
-    p.textContent = abierto ? '•'.repeat(c === 'c' ? 6 : 4) : (c === 'c' ? x.claveCandidato : x.codigoCaptura); a.textContent = abierto ? 'Ver' : 'Ocultar'; p.parentNode.classList.toggle('v', !abierto);
+    p.textContent = abierto ? '•'.repeat(c === 'c' ? 6 : 4) : x.claveCandidato; a.textContent = abierto ? 'Ver' : 'Ocultar'; p.parentNode.classList.toggle('v', !abierto);
   });
   $('ac-c').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { const x = L[+b.dataset.c];
     copiar('Bingo Electoral · Tablero de avance\nMunicipio: ' + x.municipio + '\nEntra aquí: ' + base + '\nElige tu municipio y escribe tu clave: ' + x.claveCandidato, 'Mensaje de ' + x.municipio + ' (candidato) copiado.'); });

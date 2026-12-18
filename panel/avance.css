@@ -153,3 +153,10 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
 #v-app main, #v-app section, #p-accesos > *, #p-ajustes > * { min-width:0; }
 @media (max-width:700px) { #p-ajustes input, #p-ajustes select, #p-accesos input { min-width:0; max-width:100%; } }
 @media (max-width:480px) { .dd-hero .r { min-width:0; flex-basis:100%; } #v-app [style*="min-width:200px"] { min-width:0 !important; } }
+/* Teléfono: encabezados con título largo y botones bajan de renglón; claves visibles no se encimen */
+@media (max-width:700px) {
+  #v-app .fila[style*="space-between"], #v-app .hd { flex-wrap:wrap; row-gap:8px; }
+  #v-app .fila[style*="space-between"] h2 { flex:1 1 100%; min-width:0; }
+  .ac-r { grid-template-columns:minmax(0,1fr) !important; }
+  .ac-r .cd { max-width:100%; flex-wrap:wrap; letter-spacing:.12em; }
+}

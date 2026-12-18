@@ -54,6 +54,7 @@
   .prog > i { display:block; height:100%; background:var(--gold); border-radius:8px; }
   .tabs { display:inline-flex; background:var(--soft); border-radius:20px; padding:3px; margin-bottom:10px; }
   .tabs button { border:0; background:transparent; padding:6px 14px; border-radius:18px; font-size:13px; cursor:pointer; color:var(--mut); }
+  .tabs.nav button { line-height:1.15; text-align:center; }
   .tabs button.on { background:var(--navy); color:#fff; }
   .chart { width:100%; overflow-x:auto; }
   svg text { font-family:inherit; }
@@ -257,7 +258,7 @@ $('b-salir').onclick = () => {
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura', casillas: 'Representantes', dia: 'Día D', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura de<br>Promoción', casillas: 'Representantes<br>de Casilla', dia: 'Día D', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
   const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'casillas', 'dia'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');

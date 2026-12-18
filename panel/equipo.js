@@ -278,7 +278,7 @@ function eqTablaSec(d, pp) {
       h += '<tr class="es-det"><td colspan="7"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
         '<div class="kd"><div class="sub">Clave de la sección ' + esc(s.seccion) + '</div><div class="kcl"><code class="cl" id="k-cl" style="font-size:26px;letter-spacing:4px">••••••</code> <button class="lnk" id="k-ver">Ver</button></div>' +
         '<div class="sub">Para el coordinador de la sección. Él se la da a sus promotores.</div>' +
-        '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Compartir</button><button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button></div><div id="k-msg"></div>' +
+        '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Compartir por WhatsApp</button>' + (ROL === 'admin' ? '<button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button>' : '') + '</div><div id="k-msg"></div>' +
         '<div class="kmr"><span class="sub">Meta</span> <span><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span></span>' +
         ' &nbsp; <span class="sub">Registros permitidos</span> <span><span class="vt">' + (s.limite ? eqNum(s.limite) : 'sin tope') + '</span><button class="lnk lap" data-lap title="Editar">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:90px" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.limite) + '"><button class="lnk" data-sk="' + esc(s.seccion) + '">Guardar</button></span></span></div>' +
         '</div></div></td></tr>';
@@ -466,25 +466,14 @@ function eqEnlazar() {
   $$('button[data-vk]').forEach(b => b.onclick = () => { const s = EQ.d.secciones.find(x => x.seccion === b.dataset.vk); EQ.claveSec = (EQ.claveSec && EQ.claveSec.seccion === s.seccion) ? null : { seccion: s.seccion, clave: s.clave }; eqPintar(); });
   if ($('k-share')) {
     $('k-ver').onclick = () => { const e = $('k-cl'), ver = e.textContent.indexOf('•') < 0; e.textContent = ver ? '••••••' : EQ.claveSec.clave; $('k-ver').textContent = ver ? 'Ver' : 'Ocultar'; };
-    $('k-cambiar').onclick = async () => { const s = EQ.claveSec.seccion; if (!confirm('¿Cambiar la clave de la sección ' + s + '?\n\nLa anterior deja de servir al momento y todos los de la sección deben usar la nueva.')) return;
+    if ($('k-cambiar')) $('k-cambiar').onclick = async () => { const s = EQ.claveSec.seccion; if (!confirm('¿Cambiar la clave de la sección ' + s + '?\n\nLa anterior deja de servir al momento y todos los de la sección deben usar la nueva.')) return;
       await eqHacer('equipo_clave_seccion', { seccion: s }, 'Clave de la sección ' + s + ' cambiada.', 'k-msg'); };
-    $('k-share').onclick = async () => {
-      const c = EQ.claveSec, tit = 'Escáner Bingo · ' + EQ.d.municipio + ' · Sección ' + c.seccion;
-      try {
-        const { svg } = eqQrSvg(c), W = 900, H = 1120, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-        g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#13294b'; g.textAlign = 'center';
-        g.font = '800 52px Arial'; g.fillText('Escáner Bingo', W / 2, 90); g.font = '600 34px Arial'; g.fillText(EQ.d.municipio + ' · Sección ' + c.seccion, W / 2, 142);
-        const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="640" height="640"')); });
-        g.drawImage(img, 130, 190, 640, 640);
-        g.font = '700 44px Arial'; g.fillText('Clave: ' + c.clave, W / 2, 900);
-        g.fillStyle = '#1b2433'; g.font = '700 30px Arial'; g.fillText('Abre la cámara del teléfono y apunta a este código.', W / 2, 965);
-        g.font = '26px Arial'; g.fillStyle = '#64708a'; g.fillText('Elige tu nombre y escribe los últimos 4 dígitos de tu teléfono.', W / 2, 1011);
-        g.font = '700 24px Arial'; g.fillText('Solo para la estructura de la sección. No lo compartas fuera de ella.', W / 2, 1071);
-        const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const f = new File([blob], 'Bingo seccion ' + c.seccion + '.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: tit }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        aviso($('k-msg'), 'Hoja copiada como imagen. Pégala en WhatsApp.', 'ok');
-      } catch (e) { aviso($('k-msg'), 'Este navegador no deja compartir la hoja.', 'bad'); }
+    $('k-share').onclick = () => {
+      const c = EQ.claveSec, link = eqQrSvg(c).link;
+      const txt = '🗳️ *ESCÁNER BINGO*\n📍 *' + EQ.d.municipio + '*\n🔢 *Sección ' + c.seccion + '*\n\n👉 *Entra con un toque:*\n' + link + '\n\n🔑 *Tu clave de sección:* ' + c.clave +
+        '\n\n*Cómo entrar:*\n1️⃣ Toca la liga\n2️⃣ Elige tu nombre\n3️⃣ Escribe los últimos 4 dígitos de tu teléfono\n\n👥 Esta misma clave se la das a tus promotores.\n🔒 No la compartas con nadie fuera de tu estructura.';
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+      aviso($('k-msg'), 'Se abrió WhatsApp con el mensaje. Elige a quién enviarlo.', 'ok');
     };
   }
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });

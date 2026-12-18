@@ -48,7 +48,7 @@ function eqPintar() {
   if (EQ.claveSec) { const s = d.secciones.find(x => x.seccion === EQ.claveSec.seccion); EQ.claveSec = s ? { seccion: s.seccion, clave: s.clave } : null; }
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
   const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#8A94A6' : rEq >= 1 ? '#1E8449' : rEq >= .7 ? '#B8890B' : '#C0392B';
-  let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
+  let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Promoción · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
     '<div class="kpis eq5" style="margin:12px 0 8px">' +
     kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
     kpiV('k-pp', pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
@@ -68,7 +68,7 @@ function eqPintar() {
     '</p></div>';
   if (EQ.clave) h += eqCajaClave();
   if (EQ.nuevo) h += eqFormNuevo();
-  h += '<div class="tabs nav" id="eq-vistas" style="margin-bottom:12px">' + [['act', 'Activos (' + act.length + ')'], ['pen', 'Pendientes' + (pend.length ? ' <span class="pcnt">' + pend.length + '</span>' : ' (0)')], ['sec', 'Secciones'], ['baja', 'Bajas y rechazos (' + baja.length + ')'], ['bit', 'Bitácora']]
+  h += '<div class="tabs nav" id="eq-vistas" style="margin-bottom:12px">' + [['act', 'Integrantes (' + act.length + ')'], ['pen', 'Por aprobar' + (pend.length ? ' <span class="pcnt">' + pend.length + '</span>' : ' (0)')], ['sec', 'Metas y claves'], ['baja', 'Bajas (' + baja.length + ')'], ['bit', 'Historial']]
     .map(v => '<button data-v="' + v[0] + '"' + (EQ.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
   if (EQ.vista === 'act') h += eqTablaProm(act, false);
   else if (EQ.vista === 'pen') h += eqTablaPend(pend);
@@ -92,13 +92,13 @@ function eqPlegables() {
     b.onclick = () => { const nuevo = resto[0] && resto[0].style.display !== 'none'; poner(clave, nuevo); aplicar(nuevo); };
     cabecera.appendChild(b); aplicar(guardado(clave));
   };
-  const h2 = Array.from(document.querySelectorAll('#eq-cuerpo h2')).find(x => /^Estructura ·/.test(x.textContent));
+  const h2 = Array.from(document.querySelectorAll('#eq-cuerpo h2')).find(x => /^Estructura de Promoción ·/.test(x.textContent));
   if (h2) armar(h2.closest('.card'), h2.parentElement, 'eq_oculta_estructura', 'la estructura');
   const sec = document.getElementById('eq-sec-msg');
   if (sec) {
     const card = sec.closest('.card'), cab = document.createElement('div');
     if (card && !card.dataset.plega) {
-      cab.className = 'fila'; cab.style.cssText = 'justify-content:space-between;margin-bottom:8px'; cab.innerHTML = '<h2 style="margin:0">Secciones</h2>';
+      cab.className = 'fila'; cab.style.cssText = 'justify-content:space-between;margin-bottom:8px'; cab.innerHTML = '<h2 style="margin:0">Metas y claves por sección</h2>';
       card.insertBefore(cab, card.firstChild); armar(card, cab, 'eq_oculta_secciones', 'las secciones');
     }
   }
@@ -122,17 +122,16 @@ function eqBarraFiltros(L) {
 const eqFilaAttr = (p) => ' class="eq-fila r-' + (p.rol === 'COORDINADOR' ? 'c' : p.rol === 'PROMOTOR' ? 'p' : 'o') + '" data-rol="' + esc(p.rol || '') + '" data-sec="' + esc((p.secciones || []).join(',')) + '" data-q="' + esc(sinAcento(p.nombre + ' ' + (p.telefono || ''))) + '"';
 function eqTablaProm(L, bajas) {
   if (!L.length) return '<div class="card"><p class="sub">' + (bajas ? 'Nadie ha sido dado de baja.' : 'Todavía no hay personas. Usa «+ Agregar».') + '</p></div>';
-  const maxCap = Math.max(1, ...L.map(p => +p.capturados || 0));
-  let h = '<div class="card tabla">' + eqBarraFiltros(L) +
-    '<table><tr><th>Persona</th><th>Sección</th><th class="num">Capturados</th><th>Última captura</th><th></th></tr>';
+  let h = '<div class="card tabla">' + (bajas ? '' : '<h2 style="margin:0 0 10px">Coordinadores y Promotores de Sección</h2>') + eqBarraFiltros(L) +
+    '<table><tr><th>Persona</th><th>Sección</th><th></th></tr>';
   L.forEach(p => {
     const nuevo = !!p.rol;
     h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b><div class="sub">' + eqRolChip(p.rol) + ' · ' + esc(p.telefono || 'sin teléfono') +
       (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + eqCasaLink(p) + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
-      '</td><td class="num">' + eqNum(p.capturados) + '<div class="mb"><i style="width:' + Math.round(p.capturados * 100 / maxCap) + '%"></i></div>' + (p.fuera ? '<div class="fuera">' + eqNum(p.fuera) + ' fuera de su sección</div>' : '') + '</td><td class="sub">' + (p.ultima ? esc(p.ultima) : '—') + '</td><td style="white-space:nowrap">' +
+      '</td><td style="white-space:nowrap">' +
       (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button> <button class="lnk baja" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
-    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="5" style="background:#fafbfd">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
-    h += eqCasaFila(p, 5);
+    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="3" style="background:#fafbfd">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
+    h += eqCasaFila(p, 3);
   });
   return h + '</table></div>';
 }

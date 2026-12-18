@@ -194,7 +194,7 @@
 <script src="reporte.js?v=4"></script>
 <script src="diamapa.js"></script>
 <script src="qr.min.js"></script>
-<script src="equipo.js?v=35"></script>
+<script src="equipo.js?v=41"></script>
 <script src="avance.js?v=3"></script>
 <script>
 'use strict';
@@ -387,10 +387,10 @@ function ordenarPromotores(l, ord, q) {
 function tablaPromotores(r, lista) {
   const gps = r.porPromotorGps, sin = r.porPromotorSin;
   const celdaSin = p => { const n = sin[p.k] || 0, x = p.capturados ? n * 100 / p.capturados : 0, t = NF.format(n) + ' de ' + NF.format(p.capturados) + ' (' + x.toFixed(1) + '%)'; return '<td class="num">' + (x > 5 ? '<b style="color:var(--bad)">' + t + '</b>' : t) + '</td>'; };
-  let h = '<div style="overflow-x:auto"><table><tr><th>Promotor</th><th class="num">Capturados</th><th>Avance</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
-  lista.forEach(p => { const a = Math.min(100, p.av); h += '<tr><td>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' <span class="sub">(coord.)</span>' : '') + (p.seccion ? '<div class="sub">Secc. ' + esc(p.seccion) + '</div>' : (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '')) + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.ref ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + NF.format(p.capturados) + ' de ' + NF.format(p.ref) + ' · ' + p.av.toFixed(0) + '%</div>' : '<span class="sub">—</span>') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.k] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.k] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + (sin ? celdaSin(p) : '') + '</tr>'; });
-  if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td>' + (gps ? '<td></td>' : '') + (sin ? '<td></td>' : '') + '</tr>';
-  if (!lista.length) h += '<tr><td colspan="5" class="sub">Nadie coincide con la búsqueda.</td></tr>';
+  let h = '<div style="overflow-x:auto"><table><tr><th>Promotor</th><th class="num">Capturados</th><th>Avance</th><th>Última captura</th>' + (gps ? '<th class="num">Visita comprobada</th>' : '') + (sin ? '<th class="num">Sin credencial</th>' : '') + '</tr>';
+  lista.forEach(p => { const a = Math.min(100, p.av); h += '<tr><td>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' <span class="sub">(coord.)</span>' : '') + (p.seccion ? '<div class="sub">Secc. ' + esc(p.seccion) + '</div>' : (p.secciones ? '<div class="sub">Secc. ' + esc(p.secciones) + '</div>' : '')) + '</td><td class="num">' + NF.format(p.capturados) + '</td><td>' + (p.ref ? '<div class="mini ' + claseAv(a) + '"><i style="width:' + a + '%"></i></div><div class="sub">' + NF.format(p.capturados) + ' de ' + NF.format(p.ref) + ' · ' + p.av.toFixed(0) + '%</div>' : '<span class="sub">—</span>') + '</td><td class="sub">' + (Object.keys(p.porDia || {}).sort().pop() || '—') + '</td>' + (gps ? '<td class="num">' + (p.capturados ? Math.round((gps[p.k] || 0) * 100 / p.capturados) + '%<div class="sub">' + NF.format(gps[p.k] || 0) + ' con GPS</div>' : '—') + '</td>' : '') + (sin ? celdaSin(p) : '') + '</tr>'; });
+  if (r.sinPromotor) h += '<tr><td><i>Sin promotor registrado</i></td><td class="num">' + NF.format(r.sinPromotor) + '</td><td></td><td></td>' + (gps ? '<td></td>' : '') + (sin ? '<td></td>' : '') + '</tr>';
+  if (!lista.length) h += '<tr><td colspan="6" class="sub">Nadie coincide con la búsqueda.</td></tr>';
   return h + '</table></div>';
 }
 

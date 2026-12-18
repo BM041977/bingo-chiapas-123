@@ -150,3 +150,6 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
   #v-app table:not(.es-t) td .mb2, #v-app table:not(.es-t) td .mini { max-width:220px; }
 }
 @media (max-width:700px) { #ch-per svg { max-width:100%; height:auto; } }
+#v-app main, #v-app section, #p-accesos > *, #p-ajustes > * { min-width:0; }
+@media (max-width:700px) { #p-ajustes input, #p-ajustes select, #p-accesos input { min-width:0; max-width:100%; } }
+@media (max-width:480px) { .dd-hero .r { min-width:0; flex-basis:100%; } #v-app [style*="min-width:200px"] { min-width:0 !important; } }

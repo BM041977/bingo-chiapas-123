@@ -124,7 +124,7 @@
     #reporte { position:static; visibility:visible; }
     #reporte .hoja + .hoja { break-before:page; }
   }
-  #p-ajustes { display:grid; gap:14px; }
+  #p-ajustes { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
   .ad-top { background:linear-gradient(135deg,#13294b,#1d3f73); color:#fff; border-radius:16px; padding:20px 22px; }
   .ad-top .k { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c9a227; font-weight:700; }
   .ad-top h1 { color:#fff; margin:2px 0 8px; font-size:28px; font-weight:800; letter-spacing:-.01em; text-transform:none; }
@@ -133,7 +133,7 @@
   .ad-c h2 { margin:0 0 2px; font-size:15px; font-weight:800; color:var(--navy); }
   .ad-c .sub { font-size:12.5px; color:var(--mut); margin:0 0 12px; }
   .aj-fecha { font-size:30px; font-weight:800; color:var(--navy); letter-spacing:-.01em; margin:0 0 12px; line-height:1.15; }
-  #p-accesos { display:grid; gap:14px; }
+  #p-accesos { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
   .ad-top { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
   .ad-top input.txt { margin-left:auto; width:280px; max-width:100%; background:#fff; border:0; margin-top:0; }
   .ac-l { background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(19,41,75,.06); padding:6px 20px; }
@@ -147,7 +147,7 @@
   .ac-r .bt { display:flex; justify-content:flex-end; }
   .ac-r .bt button { background:var(--navy); color:#fff; border:0; border-radius:10px; padding:9px 13px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
   .ac-nota { font-size:12px; color:var(--mut); padding:10px 0 12px; border-top:1px solid #eef1f6; }
-  @media (max-width:760px) { .ac-h { display:none; } .ac-r { grid-template-columns:1fr 1fr; } .ac-r > b { grid-column:1/-1; } .ac-r .bt { grid-column:1/-1; justify-content:flex-start; } }
+  @media (max-width:760px) { .ac-h { display:none; } .ac-r { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .ac-r > b { grid-column:1/-1; } .ac-r .bt { grid-column:1/-1; justify-content:flex-start; } }
   .aj-zona { display:flex; gap:18px; align-items:flex-start; border:1px solid #f0cfcb; background:#fff8f7; border-radius:14px; padding:16px 18px; margin-top:0; }
   .aj-zona > div { flex:1; font-size:12.5px; color:var(--mut); }
   .aj-zona b { display:block; color:var(--bad); font-size:14px; margin-bottom:3px; }
@@ -156,7 +156,7 @@
   .aj-zona button:disabled { opacity:.4; cursor:default; }
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
-<link rel="stylesheet" href="avance.css?v=16">
+<link rel="stylesheet" href="avance.css?v=18">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 </head>
 <body>

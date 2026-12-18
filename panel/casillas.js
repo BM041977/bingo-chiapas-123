@@ -1,0 +1,75 @@
+'use strict';
+/* Pestaña «Representantes»: Estructura de Representantes de Casilla (un propietario y un suplente por casilla).
+   Lee la acción rep_listar del servidor: { municipio, casillasMunicipio, porCasilla, casillas:[{seccion, casilla, propietario:{id,nombre,telefono}|null, suplente:{...}|null}] } */
+const RC = { mun: '', d: null, vista: 'cas', f: { t: '', sec: '', q: '' } };
+const rcTel = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 2) + '•• ••• ' + d.slice(7) : (d ? '••••' : 'sin teléfono'); };
+async function rcApi(accion, datos) { return api(accion, Object.assign({ clave: CLAVE, mun: RC.mun }, datos || {})); }
+
+function vistaCasillas() {
+  const el = $('p-casillas');
+  if (!el.dataset.listo) {
+    el.dataset.listo = '1';
+    el.innerHTML = (ROL === 'admin' ? '<div class="card"><label for="rc-mun" style="margin-top:0">Municipio</label><select id="rc-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') +
+      '<div id="rc-msg"></div><div id="rc-cuerpo"></div>';
+    if (ROL === 'admin') $('rc-mun').onchange = () => { rcReset($('rc-mun').value); rcCargar(); };
+  }
+  rcReset(ROL === 'admin' ? $('rc-mun').value : MUN);
+  rcCargar();
+}
+function rcReset(mun) { Object.assign(RC, { mun, d: null, vista: 'cas', f: { t: '', sec: '', q: '' } }); $('rc-cuerpo').innerHTML = ''; aviso($('rc-msg'), ''); }
+async function rcCargar() {
+  const mun = RC.mun; if (!mun) return;
+  try { const d = await rcApi('rep_listar'); if (mun !== RC.mun) return; RC.d = d; aviso($('rc-msg'), ''); rcPintar(); }
+  catch (e) { aviso($('rc-msg'), e.message, 'bad'); }
+}
+const rcCompleta = (c) => !!(c.propietario && c.suplente);
+
+function rcPintar() {
+  const d = RC.d; if (!d) return;
+  const cas = d.casillas || [], por = d.porCasilla || 2, total = (d.casillasMunicipio || 0) * por;
+  const reg = cas.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0);
+  const inc = cas.filter(c => !rcCompleta(c)), r = total ? reg / total : 0;
+  const col = !total ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
+  let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2></div>' +
+    '<div class="kpis eq4" style="margin:10px 0 6px">' + kpi(eqNum(d.casillasMunicipio || 0), 'Casillas del municipio') + kpi(eqNum(por), 'Representantes por casilla') + kpi(eqNum(total), 'Representantes necesarios') +
+    '<div class="kpi" style="border-top:3px solid ' + col + '"><div class="n" style="color:' + col + '">' + eqNum(reg) + (total ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(total) + '</span>' : '') + '</div><div class="t">Estructura armada' + (total && reg < total ? ' · faltan ' + eqNum(total - reg) : '') + '</div>' +
+    (total ? '<div class="eq-barra" style="margin:6px 0 0"><div class="m"><i style="width:' + Math.min(100, Math.round(r * 100)) + '%;background:' + col + '"></i></div></div>' : '') + '</div></div>' +
+    '<div class="eq-resumen"><span>Casillas registradas por los coordinadores: <b>' + eqNum(cas.length) + '</b>' + (d.casillasMunicipio ? ' de ' + eqNum(d.casillasMunicipio) + ' · faltan <b>' + eqNum(Math.max(0, d.casillasMunicipio - cas.length)) + '</b>' : '') + '</span></div></div>' +
+    '<div class="tabs nav" id="rc-vistas" style="margin:14px 0 12px">' + [['cas', 'Casillas (' + cas.length + ')'], ['inc', 'Incompletas (' + inc.length + ')']].map(v => '<button data-v="' + v[0] + '"' + (RC.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
+  h += rcTabla(RC.vista === 'inc' ? inc : cas);
+  $('rc-cuerpo').innerHTML = h;
+  $('rc-vistas').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { RC.vista = b.dataset.v; rcPintar(); } };
+  rcFiltros();
+}
+function rcTabla(L) {
+  if (!L.length) return '<div class="card"><p class="sub">' + (RC.vista === 'inc' ? 'Todas las casillas registradas tienen su propietario y su suplente.' : 'Todavía no hay casillas registradas. Cada coordinador las agrega desde «Mi estructura» en la App.') + '</p></div>';
+  const secs = Array.from(new Set(L.map(c => c.seccion))).sort((a, b) => a - b);
+  const falta = '<span class="rol rol-mal">Falta</span>';
+  const quien = (p, sup) => p ? '<span class="chp"' + (sup ? ' style="background:#EDEFF4;color:#5b6477"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' : falta;
+  let h = '<div class="card tabla"><h2 style="margin:0 0 10px">Representantes de Casilla por Sección</h2><div class="eq-filtros"><div class="tabs" id="rc-fr">' +
+    [['', 'Todas (' + L.length + ')'], ['sinp', 'Sin propietario (' + L.filter(c => !c.propietario).length + ')'], ['sins', 'Sin suplente (' + L.filter(c => !c.suplente).length + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
+    '<select id="rc-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
+    '<input class="txt" id="rc-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre o teléfono"><span class="sub" id="rc-fn"></span></div>' +
+    '<table><tr><th>Sección</th><th>Casilla</th><th>Propietario</th><th>Suplente</th><th>Estado</th></tr>';
+  L.forEach(c => {
+    const ok = rcCompleta(c), sinp = !c.propietario, sins = !c.suplente;
+    const est = ok ? '<b style="color:#1E8449">Completa</b>' : (sinp && sins ? '<b style="color:#C0392B">Sin registrar</b>' : '<b style="color:#B8890B">Falta ' + (sinp ? 'propietario' : 'suplente') + '</b>');
+    h += '<tr class="eq-fila r-' + (ok ? 'p' : 'o') + '" data-sinp="' + (sinp ? 1 : '') + '" data-sins="' + (sins ? 1 : '') + '" data-sec="' + esc(c.seccion) + '" data-q="' + esc(sinAcento([c.propietario && c.propietario.nombre, c.propietario && c.propietario.telefono, c.suplente && c.suplente.nombre, c.suplente && c.suplente.telefono, c.seccion, c.casilla].filter(Boolean).join(' '))) + '">' +
+      '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false) + '</td><td>' + quien(c.suplente, true) + '</td><td>' + est + '</td></tr>';
+  });
+  return h + '</table></div>';
+}
+function rcFiltros() {
+  const bar = document.getElementById('rc-fr'); if (!bar) return;
+  const F = RC.f, filas = Array.from(document.querySelectorAll('#rc-cuerpo tr.eq-fila'));
+  const aplicar = () => {
+    const q = sinAcento(F.q || '').trim(); let n = 0;
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fr === F.t));
+    filas.forEach(tr => { const ok = (!F.t || (F.t === 'sinp' ? tr.dataset.sinp : tr.dataset.sins)) && (!F.sec || tr.dataset.sec === F.sec) && (!q || tr.dataset.q.includes(q)); tr.hidden = !ok; if (ok) n++; });
+    $('rc-fn').textContent = (F.t || F.sec || q) ? 'Mostrando ' + n + ' de ' + filas.length : '';
+  };
+  bar.onclick = e => { const b = e.target.closest('button[data-fr]'); if (b) { F.t = b.dataset.fr; aplicar(); } };
+  $('rc-fs').value = F.sec; $('rc-fs').onchange = () => { F.sec = $('rc-fs').value; aplicar(); };
+  $('rc-fq').value = F.q; $('rc-fq').oninput = () => { F.q = $('rc-fq').value; aplicar(); };
+  aplicar();
+}

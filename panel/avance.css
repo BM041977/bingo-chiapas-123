@@ -189,3 +189,16 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
   .es-t tr.es-fila > td .nm { display:flex; flex-direction:column; align-items:center; }
   .es-t tr.es-fila > td.num { text-align:center; }
 }
+
+/* Estructura: pantalla más compacta */
+.kpis.eq4 { grid-template-columns:repeat(4,1fr); }
+@media (max-width:760px) { .kpis.eq4 { grid-template-columns:repeat(2,1fr); } }
+#eq-cuerpo .kpi { padding:8px 12px; } #eq-cuerpo .kpi .n { font-size:24px; }
+#eq-cuerpo .eq-filtros { margin-bottom:6px; }
+@media (min-width:701px) {
+  #eq-cuerpo .card.tabla table:not(.es-t):not(.bit) td { padding-top:6px; padding-bottom:6px; }
+  #eq-cuerpo .card.tabla table:not(.es-t):not(.bit) { table-layout:fixed; }
+  #eq-cuerpo .card.tabla table:not(.es-t):not(.bit) th:nth-child(1) { width:42%; }
+  #eq-cuerpo .card.tabla table:not(.es-t):not(.bit) th:nth-child(2) { width:110px; }
+}
+#rc-cuerpo tr[hidden], #eq-cuerpo tr[hidden] { display:none !important; }

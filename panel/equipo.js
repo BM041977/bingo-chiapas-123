@@ -49,26 +49,22 @@ function eqPintar() {
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
   const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#8A94A6' : rEq >= 1 ? '#1E8449' : rEq >= .7 ? '#B8890B' : '#C0392B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Promoción · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
-    '<div class="kpis eq5" style="margin:12px 0 8px">' +
+    '<div class="kpis eq4" style="margin:10px 0 6px">' +
     kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
     kpiV('k-pp', pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
     kpiV('k-nec', pp ? eqNum(nec) : '—', 'Promotores necesarios') +
-    kpi(eqNum(act.length), 'Personas activas').replace('<div class="kpi">', '<div class="kpi" style="border-top:3px solid ' + colEq + '">') +
-    kpiV('k-tot', d.maximo ? eqNum(d.maximo) : (pp ? eqNum(eqSumaPiden(d)) : '—'), 'Total de promotores del municipio' + (d.maximo ? '' : (pp ? ' · calculado' : ''))) +
+    '<div class="kpi" style="border-top:3px solid ' + colEq + '"><div class="n" style="color:' + colEq + '">' + eqNum(act.length) + (pp ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(nec) + '</span>' : '') + '</div><div class="t">Estructura armada' + (pp && act.length < nec ? ' · faltan ' + eqNum(nec - act.length) : '') + '</div>' + (pp ? '<div class="eq-barra" style="margin:6px 0 0"><div class="m"><i style="width:' + Math.min(100, Math.round(rEq * 100)) + '%;background:' + colEq + '"></i></div></div>' : '') + '</div>' +
     '</div>' +
-    (pp ? '<div class="eq-barra"><div class="t"><span>Estructura armada</span><b style="color:' + colEq + '">' + eqNum(act.length) + ' de ' + eqNum(nec) + ' promotores necesarios' + (act.length < nec ? ' · faltan ' + eqNum(nec - act.length) : '') + '</b></div><div class="m"><i style="width:' + Math.min(100, Math.round(rEq * 100)) + '%;background:' + colEq + '"></i></div></div>' : '') +
-    '<div class="eq-resumen"><span>Meta del municipio <b>' + eqNum(d.metaMunicipio) + '</b></span><span>Promovidos por promotor <b>' + (pp ? eqNum(pp) : '—') + '</b></span><button class="lnk" id="eq-ajustes-b">Editar</button></div>' +
+    '<div class="eq-resumen"><span>Metas repartidas entre las secciones: <b>' + eqNum(d.sumaMetasSecciones) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir <b>' + eqNum(Math.max(0, d.metaMunicipio - d.sumaMetasSecciones)) + '</b>' : '') + '</span><button class="lnk" id="eq-ajustes-b">Editar</button></div>' +
     '<div id="eq-ajustes" hidden><div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
     '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor (de 10 a 50)</label><div class="nota" style="font-size:12px;color:#5b6477;margin:0 0 4px">Solo para calcular cuántos promotores necesitas. No limita el registro de promovidos.</div><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' + '</div>' +
     '<div id="eq-ajuste-msg"></div>' +
     '';
-  const rep = d.sumaMetasSecciones, falta = Math.max(0, d.metaMunicipio - rep);
-  h += '<p class="nota">Metas repartidas entre las secciones: <b>' + eqNum(rep) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir ' + eqNum(falta) : '') + '. ' +
-    '</p></div>';
+  h += '</div>';
   if (EQ.clave) h += eqCajaClave();
   if (EQ.nuevo) h += eqFormNuevo();
-  h += '<div class="tabs nav" id="eq-vistas" style="margin-bottom:12px">' + [['act', 'Integrantes (' + act.length + ')'], ['pen', 'Por aprobar' + (pend.length ? ' <span class="pcnt">' + pend.length + '</span>' : ' (0)')], ['sec', 'Metas y claves'], ['baja', 'Bajas (' + baja.length + ')'], ['bit', 'Historial']]
+  h += '<div class="tabs nav" id="eq-vistas" style="margin-bottom:12px">' + [['act', 'Estructura (' + act.length + ')'], ['pen', 'Por aprobar' + (pend.length ? ' <span class="pcnt">' + pend.length + '</span>' : ' (0)')], ['sec', 'Metas y claves'], ['baja', 'Bajas (' + baja.length + ')'], ['bit', 'Historial']]
     .map(v => '<button data-v="' + v[0] + '"' + (EQ.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
   if (EQ.vista === 'act') h += eqTablaProm(act, false);
   else if (EQ.vista === 'pen') h += eqTablaPend(pend);
@@ -123,7 +119,7 @@ const eqFilaAttr = (p) => ' class="eq-fila r-' + (p.rol === 'COORDINADOR' ? 'c' 
 function eqTablaProm(L, bajas) {
   if (!L.length) return '<div class="card"><p class="sub">' + (bajas ? 'Nadie ha sido dado de baja.' : 'Todavía no hay personas. Usa «+ Agregar».') + '</p></div>';
   let h = '<div class="card tabla">' + (bajas ? '' : '<h2 style="margin:0 0 10px">Coordinadores y Promotores de Sección</h2>') + eqBarraFiltros(L) +
-    '<table><tr><th>Persona</th><th>Sección</th><th></th></tr>';
+    '<table><tr><th>Nombre</th><th>Sección</th><th></th></tr>';
   L.forEach(p => {
     const nuevo = !!p.rol;
     h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b><div class="sub">' + eqRolChip(p.rol) + ' · ' + esc(p.telefono || 'sin teléfono') +

@@ -157,6 +157,11 @@ tr.es-det > td { background:#F3F5FA; padding:12px 14px; }
 @media (max-width:700px) {
   #v-app .fila[style*="space-between"], #v-app .hd { flex-wrap:wrap; row-gap:8px; }
   #v-app .fila[style*="space-between"] h2 { flex:1 1 100%; min-width:0; }
-  .ac-r { grid-template-columns:minmax(0,1fr) !important; }
+  .ac-r { display:flex !important; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:9px 0; }
+  .ac-r > b { flex:1 1 100%; }
+  .ac-r > div { min-width:0; }
+  .ac-r .bt { flex:0 0 auto; }
+  .ac-r .bt button { padding:8px 12px; }
+  .ac-r .cd { padding:6px 10px; }
   .ac-r .cd { max-width:100%; flex-wrap:wrap; letter-spacing:.12em; }
 }

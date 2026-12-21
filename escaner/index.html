@@ -53,6 +53,9 @@
   #f-nom, #f-dom, #f-prom, #f-op { text-transform:uppercase; }
   #cod.sesion { -webkit-text-security:disc; }
   #r-nom, #r-dir { text-transform:uppercase; }
+  .tj { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 12px; } .tj > div { border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:#fff; }
+  .tj b { display:block; font-size:22px; line-height:1.15; color:var(--navy); } .tj span { display:block; font-size:12px; color:var(--mut); margin-top:3px; line-height:1.25; }
+  .tj .arm { border-color:#E8B4AE; } .tj .arm b { color:#C0392B; } .tj .arm.ok { border-color:#B9DEC6; } .tj .arm.ok b { color:#1E6B3A; } .tj .arm small { font-size:13px; font-weight:600; color:var(--mut); }
   .pers { border-top:1px solid var(--line); padding:10px 0; font-size:14px; } .pers:first-of-type { border-top:0; }
   .pers b { color:var(--navy); } .pers .sub { font-size:12px; color:var(--mut); margin-top:2px; }
   .pers .acc { display:flex; gap:8px; margin-top:8px; } .pers .acc .btn { margin-top:0; padding:9px; font-size:14px; }
@@ -106,6 +109,8 @@
   </div>
   <section id="v-acceso" class="card">
     <h2>Acceso</h2>
+    <button class="btn gold" id="b-qr" style="margin-top:0">Escanear QR de mi sección</button>
+    <p style="margin:10px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
     <label for="sel-mun">Municipio</label>
     <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
     <label for="ac-clave">Tu clave</label>
@@ -114,8 +119,8 @@
     <input id="ac-tel" inputmode="numeric" maxlength="10" autocomplete="off">
     <button class="btn" id="ac-ok">Entrar</button>
     <div id="m-acceso"></div>
-    <div class="hide" aria-hidden="true">   <!-- fuera de la vista: el QR de la sección (por enlace) y la clave del municipio ya no se muestran -->
-      <a href="#" id="b-qr"></a><a href="#" id="b-viejo"></a>
+    <div class="hide" aria-hidden="true">   <!-- fuera de la vista: la clave vieja del municipio ya no se muestra -->
+      <a href="#" id="b-viejo"></a>
       <div id="z-viejo"><input id="cod"><div id="z-op"><input id="op"></div><button id="b-entrar" type="button"></button></div>
     </div>
   </section>
@@ -142,7 +147,7 @@
       <div class="bar"><i id="pg"></i></div>
       <div id="m-ocr" class="aviso" style="margin-top:6px"></div>
     </div>
-    <button class="btn ghost" id="b-salir" style="margin-top:22px">Cerrar sesión (cambiar municipio o capturista)</button>
+    <button class="btn ghost" id="b-salir" style="margin-top:22px">Cerrar sesión</button>
   </section>
 
   <!-- 1b. ¿Quién eres? (clave de sección) -->
@@ -198,6 +203,7 @@
   <section id="v-est" class="card hide">
     <div class="meta"><b id="e-t">Mi estructura</b><span id="e-n"></span></div>
     <div id="m-est"></div>
+    <div class="tj" id="e-tj"></div>
     <div id="e-pend"></div>
     <div id="e-pers"></div>
     <button class="btn gold" id="e-alta">+ Dar de alta a un promotor</button>
@@ -208,6 +214,7 @@
   <section id="v-cas" class="card hide">
     <h2>Representantes de casilla</h2>
     <div id="m-cas"></div>
+    <div class="tj" id="c-tj"></div>
     <div id="e-rep"></div>
     <div id="e-repform" class="hide">
       <b id="rp-t">Agregar casilla</b>

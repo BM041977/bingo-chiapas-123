@@ -267,7 +267,10 @@ function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
   // v39: el coordinador también promueve, así que cuenta como uno más de los necesarios
   const tot = r.activos != null ? r.activos : r.equipo;
-  $('e-n').innerHTML = 'Estructura: ' + tot + (r.necesarios ? ' de ' + r.necesarios + ' necesarios' + (tot < r.necesarios ? ' · faltan ' + (r.necesarios - tot) : '') : '') + (r.necesarios ? tipIi('Promotores necesarios = meta de la sección entre lo que se espera de cada promotor (' + (r.ref || 50) + '). Tú cuentas como uno más.', true) : '');
+  $('e-n').innerHTML = '';
+  const nec = r.necesarios || 0, faltan = Math.max(0, nec - tot);
+  $('e-tj').innerHTML = '<div><b>' + (r.meta || 0).toLocaleString('es-MX') + '</b><span>Meta de promovidos de tu sección</span></div><div><b>' + (r.ref || 0) + '</b><span>Promovidos por promotor</span></div><div><b>' + nec + '</b><span>Promotores necesarios</span></div>' +
+    '<div class="arm' + (nec && !faltan ? ' ok' : '') + '"><b>' + tot + ' <small>de ' + nec + '</small></b><span>Estructura armada' + (faltan ? ' · faltan ' + faltan : '') + '</span></div>';
   const tel = (t) => t ? ' · ' + lindo(t) : '';
   $('e-pend').innerHTML = r.pendientes.length ? '<h2 style="margin-top:6px">Pendientes de aprobar (' + r.pendientes.length + ')</h2>' + r.pendientes.map(p =>
     '<div class="pers"><b>' + lindo(p.nombre) + '</b><div class="sub">' + rolTxt(p.rol) + tel(p.telefono) + '</div>' +
@@ -282,7 +285,7 @@ function pintarEstructura(r) {
       (p.estado === 'ACTIVO' && p.rol === 'PROMOTOR' ? '<div class="acc"><button class="btn ghost" data-a="mi_baja" data-id="' + lindo(p.id) + '" data-n="' + lindo(p.nombre) + '">Dar de baja</button></div>' : '') + '</div>';
   };
   const act = r.personas.filter(p => p.estado === 'ACTIVO').sort((x, y) => ((y.rol === 'COORDINADOR') - (x.rol === 'COORDINADOR')) || (y.capturados - x.capturados)), baj = r.personas.filter(p => p.estado === 'BAJA');
-  const secTxt = r.meta ? '<div class="sub" style="margin-top:10px">Sección ' + lindo(r.seccion) + ': ' + (r.capturadosSeccion || 0) + ' de ' + r.meta + ' · ' + Math.round((r.capturadosSeccion || 0) * 100 / r.meta) + '%' + tipIi('Los promovidos capturados en tu sección contra la meta de la sección.') + '</div>' : '';
+  const secTxt = r.meta ? '<div class="sub" style="margin-top:2px">Sección ' + lindo(r.seccion) + ': ' + (r.capturadosSeccion || 0) + ' de ' + r.meta + ' · ' + Math.round((r.capturadosSeccion || 0) * 100 / r.meta) + '%' + tipIi('Los promovidos capturados en tu sección contra la meta de la sección.') + '</div>' : '';
   $('e-pers').innerHTML = secTxt + '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
     (baj.length ? '<h2 style="margin-top:14px">De baja (' + baj.length + ')</h2>' + baj.map(fila).join('') : '');
 }
@@ -905,7 +908,10 @@ function pintarRep() {
     : '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#FBF0D5;color:#8A5A00;white-space:nowrap">Por aprobar</span>';
   const etq = p => p.estado === 'ACTIVO' ? '<span class="et ok">Aprobado</span>' : '<span class="et pa">Por aprobar</span>';
   const quien = (p, rol) => p ? '<div class="pr"><div><b>' + lindo(p.nombre) + '</b><div class="sub">' + rol + ' · ' + lindo(p.telefono) + '</div></div>' + etq(p) + '</div>' : '<div class="sub" style="color:#C0392B;margin-top:8px">Falta ' + rol.toLowerCase() + '</div>';
-  $('e-rep').innerHTML = (L.length ? '<div class="sub">Casillas de tu sección: ' + L.length + ' · completas: ' + ok + '</div>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
+  const hay = L.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0), por = (REP && REP.porCasilla) || 2, nec = L.length * por, fal = Math.max(0, nec - hay);
+  $('c-tj').innerHTML = '<div><b>' + L.length + '</b><span>Casillas registradas en tu sección</span></div><div><b>' + por + '</b><span>Representantes por casilla</span></div><div><b>' + nec + '</b><span>Representantes necesarios</span></div>' +
+    '<div class="arm' + (nec && !fal ? ' ok' : '') + '"><b>' + hay + ' <small>de ' + nec + '</small></b><span>Estructura armada' + (fal ? ' · faltan ' + fal : '') + '</span></div>';
+  $('e-rep').innerHTML = (L.length ? '<h2 style="margin:4px 0 0">Casillas de la sección ' + lindo(REP.secciones[0]) + ' (' + L.length + ') · completas: ' + ok + '</h2>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
     L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
       '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">Editar</button></div></div>').join('');
 }

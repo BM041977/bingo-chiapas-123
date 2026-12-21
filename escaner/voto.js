@@ -42,7 +42,7 @@
     $('vt-n').textContent = vot.length; $('vt-de').textContent = 'de ' + L.length + ' ya votaron';
     $('vt-ult').textContent = vot.reduce((a, x) => x.hora > a ? x.hora : a, '') || '—';
     $('vt-bar').style.width = (L.length ? Math.round(vot.length * 100 / L.length) : 0) + '%';
-    $('vt-fil').innerHTML = [['f', 'Faltan (' + fal.length + ')'], ['v', 'Votaron (' + vot.length + ')'], ['t', 'Todos (' + L.length + ')']]
+    $('vt-fil').innerHTML = [['t', 'Todos (' + L.length + ')'], ['v', 'Votaron (' + vot.length + ')'], ['f', 'Faltan (' + fal.length + ')']]
       .map(v => '<button data-v="' + v[0] + '"' + (V.filtro === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('');
     let M = V.filtro === 'f' ? fal : V.filtro === 'v' ? vot : L;
     const q = sinAc(V.q).trim(); if (q) M = M.filter(x => sinAc(x.nombre).includes(q));

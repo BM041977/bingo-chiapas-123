@@ -106,32 +106,18 @@
   </div>
   <section id="v-acceso" class="card">
     <h2>Acceso</h2>
-    <button class="btn gold" id="b-qr" style="margin-top:0">Escanear QR de mi sección</button>
-    <p style="margin:10px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
     <label for="sel-mun">Municipio</label>
     <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
-    <label for="cod">Clave de tu sección</label>
-    <input id="cod" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px">
-    <div id="z-op" class="hide"><label for="op">Tu nombre (capturista)</label>
-    <input id="op" autocomplete="name"></div>
-    <button class="btn" id="b-entrar">Entrar</button>
+    <label for="ac-clave">Tu clave</label>
+    <input id="ac-clave" type="password" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px">
+    <label for="ac-tel">Tu teléfono (10 dígitos)</label>
+    <input id="ac-tel" inputmode="numeric" maxlength="10" autocomplete="off">
+    <button class="btn" id="ac-ok">Entrar</button>
     <div id="m-acceso"></div>
-    <button class="btn ghost" id="b-rep" style="margin-top:18px">Soy representante de casilla</button>
-  </section>
-
-  <!-- 1c. Representante de casilla: municipio + su clave + su teléfono -->
-  <section id="v-rep" class="card hide">
-    <h2>Representante de casilla</h2>
-    <p class="aviso">Entra con la clave que te dio tu candidato y tu número de celular.</p>
-    <label for="rep-mun">Municipio</label>
-    <select id="rep-mun"><option value="">Elige tu municipio…</option></select>
-    <label for="rep-clave">Tu clave</label>
-    <input id="rep-clave" type="password" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px">
-    <label for="rep-tel">Tu teléfono (10 dígitos)</label>
-    <input id="rep-tel" inputmode="numeric" maxlength="10" autocomplete="off">
-    <button class="btn" id="rep-ok">Entrar</button>
-    <div id="m-rep-e"></div>
-    <button class="btn ghost" id="rep-atras">Volver al acceso normal</button>
+    <div class="hide" aria-hidden="true">   <!-- fuera de la vista: el QR de la sección (por enlace) y la clave del municipio ya no se muestran -->
+      <a href="#" id="b-qr"></a><a href="#" id="b-viejo"></a>
+      <div id="z-viejo"><input id="cod"><div id="z-op"><input id="op"></div><button id="b-entrar" type="button"></button></div>
+    </div>
   </section>
 
   <!-- 2. Foto -->
@@ -249,6 +235,7 @@
     <div class="vt-res"><div class="n"><span id="vt-n">0</span> <small id="vt-de">de 0 ya votaron</small></div><div class="t">Última marca<br><b id="vt-ult">—</b></div></div>
     <div class="vt-bar"><i id="vt-bar"></i></div>
     <div class="vt-fil" id="vt-fil"></div>
+    <select id="vt-sec" class="hide" style="margin-bottom:8px"></select>
     <input id="vt-q" type="search" placeholder="Buscar por nombre" autocomplete="off">
     <div id="m-vot"></div>
     <div id="vt-aviso"></div>

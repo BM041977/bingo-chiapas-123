@@ -27,12 +27,12 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-rep'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Capturar · Promotores · Casillas · Día D; promotor = Capturar · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia' };
 function pintarNav(v) {
   const nav = $('nav'), t = NAV_VISTA[v];
-  const ve = { cap: S.rol !== 'REPRESENTANTE', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP)\|/.test(S.cod || '') };
+  const ve = { cap: S.rol !== 'REPRESENTANTE' && S.rol !== 'MANDO', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP|MAN)\|/.test(S.cod || '') };
   const hay = !!t && Object.keys(ve).filter(k => ve[k]).length > 1;
   nav.classList.toggle('hide', !hay); document.body.classList.toggle('con-nav', hay);
   nav.querySelectorAll('button').forEach(b => { b.classList.toggle('hide', !ve[b.dataset.t]); b.classList.toggle('on', b.dataset.t === t); });
@@ -117,7 +117,7 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); LS.set('man_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
 // ---------- Entrada por clave de sección + número de celular completo
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
@@ -786,43 +786,58 @@ $('b-qr').onclick = async () => {
   }
 };
 
-// ---------- Representante de casilla: entra con municipio + su clave + su teléfono (sin barra de pestañas: solo ve el Día D de su sección)
-$('rep-mun').innerHTML += MUNICIPIOS.map(m => '<option value="' + m + '">' + m.replace(/_/g, ' ') + '</option>').join('');
-$('b-rep').onclick = () => { $('rep-mun').value = MUNICIPIOS.includes($('sel-mun').value) ? $('sel-mun').value : ''; $('rep-clave').value = ''; $('rep-tel').value = ''; msg('m-rep-e', ''); show('v-rep'); };
-$('rep-atras').onclick = () => { S.cod = ''; show('v-acceso'); msg('m-rep-e', ''); };
-$('rep-clave').oninput = () => { $('rep-clave').value = $('rep-clave').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
-$('rep-tel').oninput = () => { $('rep-tel').value = $('rep-tel').value.replace(/\D/g, '').slice(0, 10); };
+// ---------- Acceso único: municipio + clave + teléfono. La App reconoce sola si eres coordinador, promotor o representante de casilla
+$('ac-clave').oninput = () => { $('ac-clave').value = $('ac-clave').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
+$('ac-tel').oninput = () => { $('ac-tel').value = $('ac-tel').value.replace(/\D/g, '').slice(0, 10); };
+$('b-viejo').onclick = (e) => { e.preventDefault(); $('z-viejo').classList.toggle('hide'); };
 function abrirDiaRep(r) {
   S.rol = 'REPRESENTANTE'; S.yo = r.nombre; S.misSecs = [r.seccion]; $('m-mun').textContent = S.mun.replace(/_/g, ' ');
-  msg('m-rep-e', ''); $('b-vot').click();
+  msg('m-acceso', ''); $('b-vot').click();
 }
 async function entrarRep(clave, tel, auto) {
-  const mun = auto ? S.mun : $('rep-mun').value;
-  if (!mun) return msg('m-rep-e', 'Elige tu municipio.', 'bad');
-  if (!/^[A-Z0-9]{6}$/.test(clave) || !/^\d{10}$/.test(tel)) return msg('m-rep-e', 'Datos incorrectos.', 'bad');
-  S.mun = mun; S.cod = 'REP|' + clave + '|' + tel;
-  if (!auto) { $('rep-ok').disabled = true; msg('m-rep-e', 'Entrando…', 'warn'); }
+  S.cod = 'REP|' + clave + '|' + tel;
   try {
     const r = await api('voto_rep_entrar');
-    LS.set('mun', mun); LS.set('rep_ses', { mun, cod: S.cod, r });
+    LS.set('mun', S.mun); LS.set('rep_ses', { mun: S.mun, cod: S.cod, r });
     abrirDiaRep(r);
   } catch (e) {
     if (auto && !e.servidor) { const g = LS.get('rep_ses', null); if (g) { abrirDiaRep(g.r); flash('Sin señal: trabajando sin conexión.', 'warn'); return; } }
     S.cod = ''; if (e.servidor) LS.set('rep_ses', null);
-    show('v-rep'); msg('m-rep-e', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
-  } finally { $('rep-ok').disabled = false; }
+    show('v-acceso'); msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
+  }
 }
-$('rep-ok').onclick = () => entrarRep($('rep-clave').value.trim().toUpperCase(), $('rep-tel').value.trim(), false);
+async function entrarAuto() {
+  S.mun = $('sel-mun').value;
+  if (!S.mun) return msg('m-acceso', 'Elige tu municipio.', 'bad');
+  const clave = $('ac-clave').value.trim().toUpperCase(), tel = $('ac-tel').value.replace(/\D/g, '');
+  if (!/^[A-Z0-9]{6}$/.test(clave)) return msg('m-acceso', 'Escribe tu clave (6 letras o números).', 'bad');
+  LS.set('mun', S.mun);
+  $('ac-ok').disabled = true; msg('m-acceso', 'Entrando…', 'warn');
+  try {
+    const r = await api('seccion_quien', { claveSeccion: clave });   // dice si la clave es de una sección (coordinador o promotor), de un representante, o del candidato / de Baldemar
+    if (r.tipo === 'MANDO') {   // Baldemar (clave general) o el candidato (clave de su municipio): Día D de todo el municipio
+      S.cod = 'MAN|' + clave; S.rol = 'MANDO'; S.yo = r.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' ');
+      LS.set('man_ses', { mun: S.mun, cod: S.cod, quien: r.quien });   // para volver solo al reabrir
+      msg('m-acceso', ''); $('b-vot').click(); return;
+    }
+    if (tel.length !== 10) return msg('m-acceso', 'Escribe tu teléfono (10 dígitos).', 'bad');
+    if (r.tipo === 'REP') await entrarRep(clave, tel, false);
+    else { S.claveSec = clave; S.secClave = r.seccion; LS.set('cod_' + S.mun, clave); pintarSoy(r); $('soy-tel').value = tel; await entrarTel(''); }
+  } catch (e) { msg('m-acceso', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad'); }
+  finally { $('ac-ok').disabled = false; }
+}
+$('ac-ok').onclick = entrarAuto;
 
 // ---------- Arranque
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-{ const gr = LS.get('rep_ses', null), ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
+{ const gr = LS.get('rep_ses', null), gm = LS.get('man_ses', null), ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
   const kQR = (q.get('k') || '').trim().toUpperCase();   // viene del QR de la sección: entra directo a «Soy» de esa sección
   if (kQR && /^[A-Z0-9]{6}$/.test(kQR) && MUNICIPIOS.includes(S.mun)) {
     history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
     $('cod').value = kQR; entrarSeccion(kQR); }
   else if (gr && gr.cod && /^REP\|/.test(gr.cod)) { S.mun = gr.mun; const p = gr.cod.split('|'); entrarRep(p[1], p[2], true); }   // representante: vuelve a su Día D
+  else if (gm && gm.cod && /^MAN\|/.test(gm.cod)) { S.mun = gm.mun; S.cod = gm.cod; S.rol = 'MANDO'; S.yo = gm.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' '); setTimeout(() => $('b-vot').click(), 0); }   // Baldemar / candidato (voto.js se carga después): vuelve a su Día D
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
   else { $('cod').value = ''; $('sel-mun').value = ''; } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
@@ -831,7 +846,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-rep'];
+  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -872,7 +887,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     else if (v === 'v-form') $('b-cancelar').click();
     else if (v === 'v-reg') $('r-atras').click();
     else if (v === 'v-soy') $('soy-atras').click();
-    else if (v === 'v-rep') $('rep-atras').click();
     else if (v === 'v-pen') $('pen-atras').click();
   });
 })();

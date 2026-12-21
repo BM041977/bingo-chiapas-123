@@ -4,7 +4,7 @@
    Usa lo de app.js: S, LS, api, show, msg, flash, lindo, enLinea, SATURADO. */
 'use strict';
 (function () {
-  const V = { lista: [], titulo: null, filtro: 'f', q: '', enviando: false };
+  const V = { lista: [], titulo: null, filtro: 'f', q: '', sec: '', enviando: false };
   const kLista = () => 'vlista_' + S.mun, kCola = () => 'vcola_' + S.mun;
   const cola = () => LS.get(kCola(), []);
   const dos = (n) => ('0' + n).slice(-2);
@@ -22,7 +22,7 @@
   }
 
   function fila(x) {
-    const sub = (x.domicilio ? lindo(x.domicilio) : '') + (x.mio === false && x.promotor ? ' · de ' + lindo(x.promotor) : '');
+    const sub = (S.rol === 'MANDO' ? 'Secc. ' + lindo(x.seccion) + ' · ' : '') + (x.domicilio ? lindo(x.domicilio) : '') + (x.mio === false && x.promotor ? ' · de ' + lindo(x.promotor) : '');
     const llamar = x.telefono ? '<a href="tel:' + lindo(x.telefono) + '">📞 Llamar ' + lindo(tel(x.telefono)) + '</a>' : '';
     const der = x.voto
       ? '<div class="ok">✔ Votó ' + lindo(x.hora) + (x.corte ? '<span class="env" style="color:var(--mut);font-weight:600">reporte de las ' + lindo(x.corte) + '</span>' : '') + (x.pend ? '<span class="env">sin enviar aún</span>' : '') + '<button data-u="' + x.fila + '">Deshacer</button></div>'
@@ -31,10 +31,14 @@
   }
 
   function pintar() {
-    const L = vista(), vot = L.filter(x => x.voto), fal = L.filter(x => !x.voto), pend = cola().length;
+    const L0 = vista(), mando = S.rol === 'MANDO';
+    const secs = mando ? [...new Set(L0.map(x => x.seccion))].sort((a, b) => a - b) : [];
+    const sl = $('vt-sec'); sl.classList.toggle('hide', !mando);
+    if (mando) { if (V.sec && !secs.includes(V.sec)) V.sec = ''; sl.innerHTML = '<option value="">Todas las secciones (' + secs.length + ')</option>' + secs.map(s => '<option value="' + lindo(s) + '"' + (V.sec === s ? ' selected' : '') + '>Sección ' + lindo(s) + '</option>').join(''); }
+    const L = mando && V.sec ? L0.filter(x => x.seccion === V.sec) : L0, vot = L.filter(x => x.voto), fal = L.filter(x => !x.voto), pend = cola().length;
     const t = V.titulo || {};
     $('vt-lugar').textContent = ($('m-mun').textContent || '') + (t.seccion ? ' · Secc. ' + t.seccion : '');
-    $('vt-tit').textContent = S.rol === 'REPRESENTANTE' ? 'Votantes de mi sección' : t.rol === 'COORDINADOR' ? 'Promovidos de mi sección' : 'Mis promovidos';
+    $('vt-tit').textContent = S.rol === 'MANDO' ? (V.sec ? 'Promovidos de la sección ' + V.sec : 'Promovidos del municipio') : S.rol === 'REPRESENTANTE' ? 'Votantes de mi sección' : t.rol === 'COORDINADOR' ? 'Promovidos de mi sección' : 'Mis promovidos';
     $('vt-n').textContent = vot.length; $('vt-de').textContent = 'de ' + L.length + ' ya votaron';
     $('vt-ult').textContent = vot.reduce((a, x) => x.hora > a ? x.hora : a, '') || '—';
     $('vt-bar').style.width = (L.length ? Math.round(vot.length * 100 / L.length) : 0) + '%';
@@ -62,7 +66,7 @@
   }
 
   async function enviar() {
-    if (V.enviando || !S.cod || !/^(SEC|REP)\|/.test(S.cod) || !enLinea()) return;
+    if (V.enviando || !S.cod || !/^(SEC|REP|MAN)\|/.test(S.cod) || !enLinea()) return;
     const mun = S.mun, c = cola(); if (!c.length) return;
     V.enviando = true;
     let otra = false;
@@ -91,16 +95,17 @@
 
   function abrir() {
     const r = LS.get(kLista(), null);
-    V.lista = r ? (r.lista || []) : []; V.titulo = r ? { seccion: r.seccion, rol: r.rol } : null; V.filtro = 'f'; V.q = ''; $('vt-q').value = '';
+    V.lista = r ? (r.lista || []) : []; V.titulo = r ? { seccion: r.seccion, rol: r.rol } : null; V.filtro = 'f'; V.q = ''; V.sec = ''; $('vt-q').value = '';
     msg('m-vot', ''); show('v-vot'); pintar();
     if (!enLinea() && !r) msg('m-vot', 'Sin señal y aún no hay lista guardada en este teléfono. Conéctate una vez para bajarla.', 'warn');
     if (cola().length) enviar(); else cargar();
   }
 
   $('b-vot').onclick = abrir;
-  $('vt-atras').onclick = () => { if (S.rol === 'REPRESENTANTE') { const b = $('b-salir-top'); if (b) b.click(); } else show('v-foto'); };   // el representante no tiene otra pantalla: Atrás pregunta si quiere salir
+  $('vt-atras').onclick = () => { if (S.rol === 'REPRESENTANTE' || S.rol === 'MANDO') { const b = $('b-salir-top'); if (b) b.click(); } else show('v-foto'); };   // el representante no tiene otra pantalla: Atrás pregunta si quiere salir
   $('vt-act').onclick = () => { msg('m-vot', 'Actualizando…', 'warn'); if (cola().length) enviar(); cargar().then(() => { if (!$('m-vot').textContent.includes('Sin')) msg('m-vot', ''); }); };
   $('vt-fil').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) { V.filtro = b.dataset.v; pintar(); } };
+  $('vt-sec').onchange = () => { V.sec = $('vt-sec').value; pintar(); };
   $('vt-q').oninput = () => { V.q = $('vt-q').value; pintar(); };
   $('vt-lista').onclick = (e) => {
     const f = e.target.closest('button[data-f]'), u = e.target.closest('button[data-u]');

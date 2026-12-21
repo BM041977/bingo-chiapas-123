@@ -27,7 +27,21 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+// Barra de pestañas de abajo: coordinador = Capturar · Promotores · Casillas · Día D; promotor = Capturar · Día D
+const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia' };
+function pintarNav(v) {
+  const nav = $('nav'), t = NAV_VISTA[v];
+  const ve = { cap: true, pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^SEC\|/.test(S.cod || '') };
+  const hay = !!t && Object.keys(ve).filter(k => ve[k]).length > 1;
+  nav.classList.toggle('hide', !hay); document.body.classList.toggle('con-nav', hay);
+  nav.querySelectorAll('button').forEach(b => { b.classList.toggle('hide', !ve[b.dataset.t]); b.classList.toggle('on', b.dataset.t === t); });
+}
+$('nav').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-t]'); if (!b) return;
+  const t = b.dataset.t;
+  if (t === 'cap') show('v-foto'); else if (t === 'pro') abrirEstructura(); else if (t === 'cas') abrirCasillas(); else if (t === 'dia') $('b-vot').click();
+});
 function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }
 window.addEventListener('online', () => { red(); enviarCola(); });
@@ -93,8 +107,6 @@ function ponerDatos(r) {
   $('m-mun').textContent = r.municipio; $('m-cap').textContent = r.capturados || 0;
   S.mios = r.mios || 0; S.ref = r.ref || 0; pintarLlevas();
   S.rol = r.rol || S.rol || ''; if (r.miSeccion) S.misSecs = [String(r.miSeccion)];
-  $('b-est').classList.toggle('hide', S.rol !== 'COORDINADOR');
-  $('b-vot').classList.toggle('hide', !/^SEC\|/.test(S.cod || ''));   // Día D: solo con entrada por clave de sección
   const yo = $('m-yo'); yo.classList.toggle('hide', !S.yo);
   yo.textContent = S.yo ? 'Hola, ' + S.yo + ' · ' + (S.misSecs.length ? (S.misSecs.length === 1 ? 'Sección ' : 'Secciones ') + S.misSecs.join(', ') : 'Aún no tienes secciones asignadas') : '';
   $('secs').innerHTML = S.secs.map(s => '<option value="' + s + '">').join('');
@@ -249,8 +261,8 @@ async function abrirEstructura() {
   const av = LS.get('est_aviso', ''); LS.set('est_aviso', ''); msg('m-est', av || 'Cargando…', av ? 'ok' : 'warn');
   try { pintarEstructura(await api('mi_estructura')); if (!av) msg('m-est', ''); }
   catch (e) { msg('m-est', e.message, 'bad'); }
-  cargarRep();
 }
+function abrirCasillas() { show('v-cas'); msg('m-cas', ''); cargarRep(); }
 function pintarEstructura(r) {
   $('e-t').textContent = 'Mi estructura · Sección ' + r.seccion;
   // v39: el coordinador también promueve, así que cuenta como uno más de los necesarios
@@ -790,7 +802,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-vot'];
+  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -826,6 +838,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     if (abierto()) { cerrarDialogo(); return; }
     if (v === 'v-foto') preguntar();
     else if (v === 'v-est') $('e-atras').click();
+    else if (v === 'v-cas') show('v-foto');
     else if (v === 'v-vot') $('vt-atras').click();
     else if (v === 'v-form') $('b-cancelar').click();
     else if (v === 'v-reg') $('r-atras').click();
@@ -839,14 +852,15 @@ let REP = null;
 async function cargarRep() {
   $('e-rep').innerHTML = '<p class="aviso">Cargando…</p>'; $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide');
   try { REP = await api('mi_rep_listar'); pintarRep(); }
-  catch (e) { $('e-rep').innerHTML = ''; msg('m-est', e.message, 'bad'); }
+  catch (e) { $('e-rep').innerHTML = ''; msg('m-cas', e.message, 'bad'); }
 }
 function pintarRep() {
   const L = (REP && REP.casillas) || [], ok = L.filter(c => c.propietario && c.suplente).length;
   const etiqueta = p => p.estado === 'ACTIVO'
     ? '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#E3F4EA;color:#1E6B3A;white-space:nowrap">Aprobado</span>'
     : '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#FBF0D5;color:#8A5A00;white-space:nowrap">Por aprobar</span>';
-  const quien = (p, rol) => p ? '<div class="sub" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span>' + rol + ': <b>' + lindo(p.nombre) + '</b> · ' + lindo(p.telefono) + '</span>' + etiqueta(p) + '</div>' : '<div class="sub" style="color:#C0392B">Falta ' + rol.toLowerCase() + '</div>';
+  const etq = p => p.estado === 'ACTIVO' ? '<span class="et ok">Aprobado</span>' : '<span class="et pa">Por aprobar</span>';
+  const quien = (p, rol) => p ? '<div class="pr"><div><b>' + lindo(p.nombre) + '</b><div class="sub">' + rol + ' · ' + lindo(p.telefono) + '</div></div>' + etq(p) + '</div>' : '<div class="sub" style="color:#C0392B;margin-top:8px">Falta ' + rol.toLowerCase() + '</div>';
   $('e-rep').innerHTML = (L.length ? '<div class="sub">Casillas de tu sección: ' + L.length + ' · completas: ' + ok + '</div>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
     L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
       '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">Editar</button></div></div>').join('');
@@ -871,7 +885,7 @@ $('rp-guardar').onclick = async () => {
   const b = $('rp-guardar'); b.disabled = true; msg('m-rep', 'Guardando… puede tardar unos segundos.', 'warn');
   try {
     REP = await api('mi_rep_guardar', { casilla: { seccion: REP.secciones[0], casilla: $('rp-tipo').value, propietario: $('rp-pn').value, telPropietario: $('rp-pt').value, suplente: $('rp-sn').value, telSuplente: $('rp-st').value } });
-    msg('m-rep', ''); pintarRep(); $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); msg('m-est', 'Casilla guardada.', 'ok');
+    msg('m-rep', ''); pintarRep(); $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); msg('m-cas', 'Casilla guardada.', 'ok');
   } catch (e) { msg('m-rep', e.message, 'bad'); }
   b.disabled = false;
 };

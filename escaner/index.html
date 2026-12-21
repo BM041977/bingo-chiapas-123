@@ -79,6 +79,14 @@
   .vp .ok { flex:none; width:112px; text-align:center; font-size:13px; color:var(--ok); font-weight:700; line-height:1.3; }
   .vp .ok button { display:block; margin:2px auto 0; background:none; border:0; color:var(--mut); text-decoration:underline; font-size:12px; }
   .vp .env { display:block; font-size:11px; color:var(--warn); font-weight:600; }
+
+  /* Barra de pestañas de abajo */
+  #nav { position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  #nav button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 2px 8px; min-height:56px; font:500 12px Inter,sans-serif; color:var(--mut); background:none; border:0; border-top:3px solid transparent; cursor:pointer; }
+  #nav button.on { color:var(--navy); font-weight:700; border-top-color:var(--gold); }
+  body.con-nav main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+  .pr { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:8px; } .pr .sub { margin-top:1px; }
+  .et { flex:none; font-size:12px; padding:3px 10px; border-radius:20px; white-space:nowrap; } .et.ok { background:#E3F4EA; color:#1E6B3A; } .et.pa { background:#FBF0D5; color:#8A5A00; }
 </style>
 </head>
 <body>
@@ -115,8 +123,8 @@
     <div class="meta"><span id="m-mun"></span><span>Capturados: <b id="m-cap">0</b></span></div>
     <div id="m-yo" class="aviso hide" style="margin:-4px 0 10px"></div>
     <div id="m-llevas" class="hide" style="margin:0 0 12px;font-size:14px"></div>
-    <button class="btn ghost hide" id="b-est" style="margin:0 0 12px">Mi estructura</button>
-    <button class="btn gold hide" id="b-vot" style="margin:0 0 12px">Día D: marcar quién ya votó</button>
+    <button class="btn ghost hide" id="b-est" style="display:none">Mi estructura</button>
+    <button class="btn gold hide" id="b-vot" style="display:none">Día D</button>
     <div id="pend" class="pend hide"></div>
     <div id="m-flash"></div>
     <h2>1. Foto de la credencial</h2>
@@ -191,7 +199,13 @@
     <div id="e-pend"></div>
     <div id="e-pers"></div>
     <button class="btn gold" id="e-alta">+ Dar de alta a un promotor</button>
-    <h2 style="margin-top:22px">Representantes de casilla</h2>
+    <button class="btn ghost hide" id="e-atras">Volver</button>
+  </section>
+
+  <!-- 1e2. Casillas (coordinador) -->
+  <section id="v-cas" class="card hide">
+    <h2>Representantes de casilla</h2>
+    <div id="m-cas"></div>
     <div id="e-rep"></div>
     <div id="e-repform" class="hide">
       <b id="rp-t">Agregar casilla</b>
@@ -210,7 +224,6 @@
       <button class="btn ghost" id="rp-cancelar">Cancelar</button>
     </div>
     <button class="btn gold" id="e-repnueva">+ Agregar casilla</button>
-    <button class="btn ghost" id="e-atras">Volver</button>
   </section>
 
   <!-- 1f. Día D: mis promovidos, «Ya votó» -->
@@ -225,7 +238,7 @@
     <div id="vt-aviso"></div>
     <div id="vt-lista"></div>
     <button class="btn ghost" id="vt-act">Actualizar la lista</button>
-    <button class="btn ghost" id="vt-atras">Volver</button>
+    <button class="btn ghost hide" id="vt-atras">Volver</button>
   </section>
 
   <!-- 3. Revisión -->
@@ -263,8 +276,15 @@
     <details><summary>Texto leído</summary><pre id="raw"></pre></details>
   </section>
 
-  <p class="aviso">La foto se lee con el lector de Google y se borra al instante; sin señal se lee en el teléfono. Solo se guardan los datos que confirmes. Al usar «Tomar foto» también se guarda la ubicación del celular. Leer una credencial no verifica que la persona pueda votar.</p>
+  <p class="aviso" id="aviso-foto">La foto se lee con el lector de Google y se borra al instante; sin señal se lee en el teléfono. Solo se guardan los datos que confirmes. Al usar «Tomar foto» también se guarda la ubicación del celular. Leer una credencial no verifica que la persona pueda votar.</p>
 </main>
+<nav id="nav" class="hide" aria-label="Secciones de la App">
+  <button type="button" data-t="cap" aria-label="Capturar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Capturar</button>
+  <button type="button" data-t="pro" aria-label="Promotores"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 13.800c2.2.4 3.5 2.2 3.5 5.2"/></svg>Promotores</button>
+  <button type="button" data-t="cas" aria-label="Casillas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 14l2 2 4-4"/></svg>Casillas</button>
+  <button type="button" data-t="dia" aria-label="Día D"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg>Día D</button>
+</nav>
+
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="config.js?v=5"></script>

@@ -39,14 +39,14 @@ function rcPintar() {
     '<div class="tabs nav" id="rc-vistas" style="margin:14px 0 12px">' + [['cas', 'Casillas (' + cas.length + ')'], ['inc', 'Incompletas (' + inc.length + ')'], ['apr', 'Por aprobar (' + pend.length + ')']].map(v => '<button data-v="' + v[0] + '"' + (RC.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
   h += RC.vista === 'apr' ? rcPorAprobar(pend) : rcTabla(RC.vista === 'inc' ? inc : cas);
   $('rc-cuerpo').innerHTML = h;
-  $('rc-nueva').onclick = () => { RC.abierto = !RC.abierto; $('rc-form').hidden = !RC.abierto; if (RC.abierto) $('rc-fsec').focus(); };
+  $('rc-nueva').onclick = () => { RC.abierto = !RC.abierto; $('rc-form').hidden = !RC.abierto; $('rc-ftit').textContent = 'Agregar casilla'; if (RC.abierto) $('rc-fsec').focus(); };
   rcFormEventos();
   $('rc-cuerpo').querySelectorAll('td.rc-acc').forEach(td => td.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const sec = td.dataset.sec, cas = td.dataset.cas;
     if (b.hasAttribute('data-ed')) {
       RC.abierto = true; $('rc-form').hidden = false; $('rc-fsec').value = sec; $('rc-ftipo').value = cas; $('rc-fsec').dispatchEvent(new Event('input'));
-      $('rc-fsec').value = sec; $('rc-ftipo').dispatchEvent(new Event('input')); $('rc-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rc-pn').focus();
+      $('rc-fsec').value = sec; $('rc-ftipo').dispatchEvent(new Event('input')); $('rc-ftit').textContent = 'Editar casilla · Sección ' + sec + ' · ' + cas; $('rc-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rc-pn').focus();
     } else if (b.hasAttribute('data-qt')) {
       td.innerHTML = '<span class="sub" style="color:#C0392B">¿Quitar?</span> <button class="btn sm" data-si style="margin:0 4px">Sí</button><button class="btn sec sm" data-no style="margin:0">No</button>';
     } else if (b.hasAttribute('data-no')) { rcPintar();
@@ -110,7 +110,7 @@ function rcFiltros() {
 function rcFormulario(d) {
   const secs = d.secciones || [], tipos = d.tipos || ['Básica', 'Contigua 1', 'Contigua 2', 'Extraordinaria', 'Especial'];
   const caja = (id, ph, tel) => '<input class="txt" id="' + id + '" ' + (tel ? 'inputmode="numeric" maxlength="10" ' : 'autocomplete="off" ') + 'placeholder="' + ph + '">';
-  return '<div style="border:1px solid #dde3ec;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F7F9FC"><b>Agregar casilla</b>' +
+  return '<div style="border:1px solid #dde3ec;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F7F9FC"><b id="rc-ftit">Agregar casilla</b>' +
     '<div class="rc-g"><div><label for="rc-fsec">Sección</label><input class="txt" id="rc-fsec" list="rc-seclist" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-seclist">' + secs.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>' +
     '<div><label for="rc-ftipo">Casilla</label><input class="txt" id="rc-ftipo" list="rc-tipolist" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-tipolist">' + tipos.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div></div>' +
     '<div class="rc-g"><div><label for="rc-pn">Propietario · nombre</label>' + caja('rc-pn', 'Nombre completo') + '</div><div><label for="rc-pt">Teléfono (10 dígitos)</label>' + caja('rc-pt', '10 dígitos', 1) + '</div></div>' +

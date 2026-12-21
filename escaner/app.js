@@ -843,7 +843,10 @@ async function cargarRep() {
 }
 function pintarRep() {
   const L = (REP && REP.casillas) || [], ok = L.filter(c => c.propietario && c.suplente).length;
-  const quien = (p, rol) => p ? '<div class="sub">' + rol + ': <b>' + lindo(p.nombre) + '</b> · ' + lindo(p.telefono) + '</div>' : '<div class="sub" style="color:#C0392B">Falta ' + rol.toLowerCase() + '</div>';
+  const etiqueta = p => p.estado === 'ACTIVO'
+    ? '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#E3F4EA;color:#1E6B3A;white-space:nowrap">Aprobado</span>'
+    : '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#FBF0D5;color:#8A5A00;white-space:nowrap">Por aprobar</span>';
+  const quien = (p, rol) => p ? '<div class="sub" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><span>' + rol + ': <b>' + lindo(p.nombre) + '</b> · ' + lindo(p.telefono) + '</span>' + etiqueta(p) + '</div>' : '<div class="sub" style="color:#C0392B">Falta ' + rol.toLowerCase() + '</div>';
   $('e-rep').innerHTML = (L.length ? '<div class="sub">Casillas de tu sección: ' + L.length + ' · completas: ' + ok + '</div>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
     L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
       '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">Editar</button></div></div>').join('');

@@ -29,14 +29,15 @@ function rcPintar() {
   const cas = d.casillas || [], por = d.porCasilla || 2, total = (d.casillasMunicipio || 0) * por;
   const reg = cas.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0);
   const inc = cas.filter(c => !rcCompleta(c)), r = total ? reg / total : 0;
+  const pend = []; cas.forEach(c => [['propietario', 'Propietario'], ['suplente', 'Suplente']].forEach(k => { const p = c[k[0]]; if (p && p.estado === 'POR_APROBAR') pend.push({ seccion: c.seccion, casilla: c.casilla, cargo: k[0], rol: k[1], p }); }));
   const col = !total ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2><button class="btn sm" id="rc-nueva">+ Agregar casilla</button></div><div id="rc-form"' + (RC.abierto ? '' : ' hidden') + '>' + rcFormulario(d) + '</div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' + kpi(eqNum(d.casillasMunicipio || 0), 'Casillas del municipio') + kpi(eqNum(por), 'Representantes por casilla') + kpi(eqNum(total), 'Representantes necesarios') +
     '<div class="kpi" style="border-top:3px solid ' + col + '"><div class="n" style="color:' + col + '">' + eqNum(reg) + (total ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(total) + '</span>' : '') + '</div><div class="t">Estructura armada' + (total && reg < total ? ' · faltan ' + eqNum(total - reg) : '') + '</div>' +
     (total ? '<div class="eq-barra" style="margin:6px 0 0"><div class="m"><i style="width:' + Math.min(100, Math.round(r * 100)) + '%;background:' + col + '"></i></div></div>' : '') + '</div></div>' +
     '<div class="eq-resumen"><span>Casillas registradas por los coordinadores: <b>' + eqNum(cas.length) + '</b>' + (d.casillasMunicipio ? ' de ' + eqNum(d.casillasMunicipio) + ' · faltan <b>' + eqNum(Math.max(0, d.casillasMunicipio - cas.length)) + '</b>' : '') + '</span></div></div>' +
-    '<div class="tabs nav" id="rc-vistas" style="margin:14px 0 12px">' + [['cas', 'Casillas (' + cas.length + ')'], ['inc', 'Incompletas (' + inc.length + ')']].map(v => '<button data-v="' + v[0] + '"' + (RC.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
-  h += rcTabla(RC.vista === 'inc' ? inc : cas);
+    '<div class="tabs nav" id="rc-vistas" style="margin:14px 0 12px">' + [['cas', 'Casillas (' + cas.length + ')'], ['inc', 'Incompletas (' + inc.length + ')'], ['apr', 'Por aprobar (' + pend.length + ')']].map(v => '<button data-v="' + v[0] + '"' + (RC.vista === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>').join('') + '</div>';
+  h += RC.vista === 'apr' ? rcPorAprobar(pend) : rcTabla(RC.vista === 'inc' ? inc : cas);
   $('rc-cuerpo').innerHTML = h;
   $('rc-nueva').onclick = () => { RC.abierto = !RC.abierto; $('rc-form').hidden = !RC.abierto; if (RC.abierto) $('rc-fsec').focus(); };
   rcFormEventos();
@@ -55,6 +56,14 @@ function rcPintar() {
       catch (er) { rcPintar(); aviso($('rc-msg'), er.message, 'bad'); }
     }
   });
+  $('rc-cuerpo').querySelectorAll('a.rc-ver').forEach(a => a.onclick = e => { e.preventDefault(); const k = a.parentNode.querySelector('.rc-k'); const ver = k.textContent === '••••••'; k.textContent = ver ? k.dataset.k : '••••••'; a.textContent = ver ? 'Ocultar' : 'Ver'; });
+  $('rc-cuerpo').querySelectorAll('td.rc-apr').forEach(td => td.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const q = { seccion: td.dataset.sec, casilla: td.dataset.cas, cargo: td.dataset.cargo }, ok = b.hasAttribute('data-ok');
+    b.disabled = true;
+    try { RC.d = await rcApi(ok ? 'rep_aprobar' : 'rep_rechazar', q); rcPintar(); aviso($('rc-msg'), ok ? 'Aprobado. Ya tiene su clave.' : 'Rechazado y quitado de la casilla.', 'ok'); }
+    catch (er) { aviso($('rc-msg'), er.message, 'bad'); b.disabled = false; }
+  });
   $('rc-vistas').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { RC.vista = b.dataset.v; rcPintar(); } };
   rcFiltros();
 }
@@ -62,7 +71,8 @@ function rcTabla(L) {
   if (!L.length) return '<div class="card"><p class="sub">' + (RC.vista === 'inc' ? 'Todas las casillas registradas tienen su propietario y su suplente.' : 'Todavía no hay casillas registradas. Cada coordinador las agrega desde «Mi estructura» en la App.') + '</p></div>';
   const secs = Array.from(new Set(L.map(c => c.seccion))).sort((a, b) => a - b);
   const falta = '<span class="rol rol-mal">Falta</span>';
-  const quien = (p, sup) => p ? '<span class="chp"' + (sup ? ' style="background:#EDEFF4;color:#5b6477"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' : falta;
+  const quien = (p, sup, cargo, c) => p ? '<span class="chp"' + (sup ? ' style="background:#EDEFF4;color:#5b6477"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' +
+    (p.estado === 'POR_APROBAR' ? '<div><span class="rol rol-mal">Por aprobar</span></div>' : (p.clave ? '<div class="sub">Clave <b class="rc-k" data-k="' + esc(p.clave) + '">••••••</b> <a href="#" class="rc-ver" data-cargo="' + cargo + '" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '">Ver</a></div>' : '')) : falta;
   let h = '<div class="card tabla"><h2 style="margin:0 0 10px">Representantes de Casilla por Sección</h2><div class="eq-filtros"><div class="tabs" id="rc-fr">' +
     [['', 'Todas (' + L.length + ')'], ['sinp', 'Sin propietario (' + L.filter(c => !c.propietario).length + ')'], ['sins', 'Sin suplente (' + L.filter(c => !c.suplente).length + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<select id="rc-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
@@ -72,9 +82,14 @@ function rcTabla(L) {
     const ok = rcCompleta(c), sinp = !c.propietario, sins = !c.suplente;
     const est = ok ? '<b style="color:#1E8449">Completa</b>' : (sinp && sins ? '<b style="color:#C0392B">Sin registrar</b>' : '<b style="color:#B8890B">Falta ' + (sinp ? 'propietario' : 'suplente') + '</b>');
     h += '<tr class="eq-fila r-' + (ok ? 'p' : 'o') + '" data-sinp="' + (sinp ? 1 : '') + '" data-sins="' + (sins ? 1 : '') + '" data-sec="' + esc(c.seccion) + '" data-q="' + esc(sinAcento([c.propietario && c.propietario.nombre, c.propietario && c.propietario.telefono, c.suplente && c.suplente.nombre, c.suplente && c.suplente.telefono, c.seccion, c.casilla].filter(Boolean).join(' '))) + '">' +
-      '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false) + '</td><td>' + quien(c.suplente, true) + '</td><td>' + est + '</td><td class="rc-acc" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '"><button class="btn sec sm" data-ed style="margin:0 4px 0 0">Editar</button><button class="btn sec sm" data-qt style="margin:0">Quitar</button></td></tr>';
+      '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false, 'propietario', c) + '</td><td>' + quien(c.suplente, true, 'suplente', c) + '</td><td>' + est + '</td><td class="rc-acc" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '"><button class="btn sec sm" data-ed style="margin:0 4px 0 0">Editar</button><button class="btn sec sm" data-qt style="margin:0">Quitar</button></td></tr>';
   });
   return h + '</table></div>';
+}
+function rcPorAprobar(L) {
+  if (!L.length) return '<div class="card"><p class="sub">No hay representantes por aprobar.</p></div>';
+  return '<div class="card tabla"><h2 style="margin:0 0 4px">Representantes por aprobar</h2><p class="sub" style="margin:0 0 10px">Los registró el coordinador de la sección. Al aprobarlos se crea su clave para el Día D.</p><table><tr><th>Sección</th><th>Casilla</th><th>Cargo</th><th>Nombre</th><th>Teléfono</th><th>Acciones</th></tr>' +
+    L.map(x => '<tr class="r-o"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(x.casilla) + '</td><td>' + x.rol + '</td><td><b>' + esc(x.p.nombre) + '</b></td><td>' + esc(rcTel(x.p.telefono)) + '</td><td class="rc-apr" data-sec="' + esc(x.seccion) + '" data-cas="' + esc(x.casilla) + '" data-cargo="' + x.cargo + '"><button class="btn sm" data-ok style="margin:0 4px 0 0">Aprobar</button><button class="btn sec sm" data-no style="margin:0">Rechazar</button></td></tr>').join('') + '</table></div>';
 }
 function rcFiltros() {
   const bar = document.getElementById('rc-fr'); if (!bar) return;

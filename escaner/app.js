@@ -27,12 +27,12 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-rep'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Capturar · Promotores · Casillas · Día D; promotor = Capturar · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia' };
 function pintarNav(v) {
   const nav = $('nav'), t = NAV_VISTA[v];
-  const ve = { cap: true, pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^SEC\|/.test(S.cod || '') };
+  const ve = { cap: S.rol !== 'REPRESENTANTE', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP)\|/.test(S.cod || '') };
   const hay = !!t && Object.keys(ve).filter(k => ve[k]).length > 1;
   nav.classList.toggle('hide', !hay); document.body.classList.toggle('con-nav', hay);
   nav.querySelectorAll('button').forEach(b => { b.classList.toggle('hide', !ve[b.dataset.t]); b.classList.toggle('on', b.dataset.t === t); });
@@ -117,7 +117,7 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
 // ---------- Entrada por clave de sección + número de celular completo
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
@@ -786,14 +786,43 @@ $('b-qr').onclick = async () => {
   }
 };
 
+// ---------- Representante de casilla: entra con municipio + su clave + su teléfono (sin barra de pestañas: solo ve el Día D de su sección)
+$('rep-mun').innerHTML += MUNICIPIOS.map(m => '<option value="' + m + '">' + m.replace(/_/g, ' ') + '</option>').join('');
+$('b-rep').onclick = () => { $('rep-mun').value = MUNICIPIOS.includes($('sel-mun').value) ? $('sel-mun').value : ''; $('rep-clave').value = ''; $('rep-tel').value = ''; msg('m-rep-e', ''); show('v-rep'); };
+$('rep-atras').onclick = () => { S.cod = ''; show('v-acceso'); msg('m-rep-e', ''); };
+$('rep-clave').oninput = () => { $('rep-clave').value = $('rep-clave').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
+$('rep-tel').oninput = () => { $('rep-tel').value = $('rep-tel').value.replace(/\D/g, '').slice(0, 10); };
+function abrirDiaRep(r) {
+  S.rol = 'REPRESENTANTE'; S.yo = r.nombre; S.misSecs = [r.seccion]; $('m-mun').textContent = S.mun.replace(/_/g, ' ');
+  msg('m-rep-e', ''); $('b-vot').click();
+}
+async function entrarRep(clave, tel, auto) {
+  const mun = auto ? S.mun : $('rep-mun').value;
+  if (!mun) return msg('m-rep-e', 'Elige tu municipio.', 'bad');
+  if (!/^[A-Z0-9]{6}$/.test(clave) || !/^\d{10}$/.test(tel)) return msg('m-rep-e', 'Datos incorrectos.', 'bad');
+  S.mun = mun; S.cod = 'REP|' + clave + '|' + tel;
+  if (!auto) { $('rep-ok').disabled = true; msg('m-rep-e', 'Entrando…', 'warn'); }
+  try {
+    const r = await api('voto_rep_entrar');
+    LS.set('mun', mun); LS.set('rep_ses', { mun, cod: S.cod, r });
+    abrirDiaRep(r);
+  } catch (e) {
+    if (auto && !e.servidor) { const g = LS.get('rep_ses', null); if (g) { abrirDiaRep(g.r); flash('Sin señal: trabajando sin conexión.', 'warn'); return; } }
+    S.cod = ''; if (e.servidor) LS.set('rep_ses', null);
+    show('v-rep'); msg('m-rep-e', (e.servidor || e.caido) ? e.message : 'Sin conexión. La primera vez necesitas internet.', 'bad');
+  } finally { $('rep-ok').disabled = false; }
+}
+$('rep-ok').onclick = () => entrarRep($('rep-clave').value.trim().toUpperCase(), $('rep-tel').value.trim(), false);
+
 // ---------- Arranque
 red();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-{ const ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
+{ const gr = LS.get('rep_ses', null), ini = LS.get('ini_' + S.mun, null), ses = LS.get('ses_' + S.mun, '');
   const kQR = (q.get('k') || '').trim().toUpperCase();   // viene del QR de la sección: entra directo a «Soy» de esa sección
   if (kQR && /^[A-Z0-9]{6}$/.test(kQR) && MUNICIPIOS.includes(S.mun)) {
     history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
     $('cod').value = kQR; entrarSeccion(kQR); }
+  else if (gr && gr.cod && /^REP\|/.test(gr.cod)) { S.mun = gr.mun; const p = gr.cod.split('|'); entrarRep(p[1], p[2], true); }   // representante: vuelve a su Día D
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
   else { $('cod').value = ''; $('sel-mun').value = ''; } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
@@ -802,7 +831,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
+  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-rep'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -843,6 +872,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     else if (v === 'v-form') $('b-cancelar').click();
     else if (v === 'v-reg') $('r-atras').click();
     else if (v === 'v-soy') $('soy-atras').click();
+    else if (v === 'v-rep') $('rep-atras').click();
     else if (v === 'v-pen') $('pen-atras').click();
   });
 })();

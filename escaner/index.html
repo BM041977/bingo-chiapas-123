@@ -116,6 +116,22 @@
     <input id="op" autocomplete="name"></div>
     <button class="btn" id="b-entrar">Entrar</button>
     <div id="m-acceso"></div>
+    <button class="btn ghost" id="b-rep" style="margin-top:18px">Soy representante de casilla</button>
+  </section>
+
+  <!-- 1c. Representante de casilla: municipio + su clave + su teléfono -->
+  <section id="v-rep" class="card hide">
+    <h2>Representante de casilla</h2>
+    <p class="aviso">Entra con la clave que te dio tu candidato y tu número de celular.</p>
+    <label for="rep-mun">Municipio</label>
+    <select id="rep-mun"><option value="">Elige tu municipio…</option></select>
+    <label for="rep-clave">Tu clave</label>
+    <input id="rep-clave" type="password" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px">
+    <label for="rep-tel">Tu teléfono (10 dígitos)</label>
+    <input id="rep-tel" inputmode="numeric" maxlength="10" autocomplete="off">
+    <button class="btn" id="rep-ok">Entrar</button>
+    <div id="m-rep-e"></div>
+    <button class="btn ghost" id="rep-atras">Volver al acceso normal</button>
   </section>
 
   <!-- 2. Foto -->

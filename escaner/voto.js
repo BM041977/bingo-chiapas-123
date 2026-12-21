@@ -34,7 +34,7 @@
     const L = vista(), vot = L.filter(x => x.voto), fal = L.filter(x => !x.voto), pend = cola().length;
     const t = V.titulo || {};
     $('vt-lugar').textContent = ($('m-mun').textContent || '') + (t.seccion ? ' · Secc. ' + t.seccion : '');
-    $('vt-tit').textContent = t.rol === 'COORDINADOR' ? 'Promovidos de mi sección' : 'Mis promovidos';
+    $('vt-tit').textContent = S.rol === 'REPRESENTANTE' ? 'Votantes de mi sección' : t.rol === 'COORDINADOR' ? 'Promovidos de mi sección' : 'Mis promovidos';
     $('vt-n').textContent = vot.length; $('vt-de').textContent = 'de ' + L.length + ' ya votaron';
     $('vt-ult').textContent = vot.reduce((a, x) => x.hora > a ? x.hora : a, '') || '—';
     $('vt-bar').style.width = (L.length ? Math.round(vot.length * 100 / L.length) : 0) + '%';
@@ -43,7 +43,7 @@
     let M = V.filtro === 'f' ? fal : V.filtro === 'v' ? vot : L;
     const q = sinAc(V.q).trim(); if (q) M = M.filter(x => sinAc(x.nombre).includes(q));
     M = M.slice().sort((a, b) => V.filtro === 'v' ? (b.hora > a.hora ? 1 : b.hora < a.hora ? -1 : 0) : ((a.voto - b.voto) || (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0)));
-    $('vt-lista').innerHTML = M.length ? M.map(fila).join('') : '<p class="aviso" style="text-align:center;margin:18px 0">' + (L.length ? (V.filtro === 'f' && !q ? 'Ya votaron todos. ¡Bien!' : 'Nadie coincide.') : 'Aún no tienes promovidos capturados.') + '</p>';
+    $('vt-lista').innerHTML = M.length ? M.map(fila).join('') : '<p class="aviso" style="text-align:center;margin:18px 0">' + (L.length ? (V.filtro === 'f' && !q ? 'Ya votaron todos. ¡Bien!' : 'Nadie coincide.') : 'Aún no hay promovidos capturados en tu sección.') + '</p>';
     const av = $('vt-aviso');
     if (pend) { av.innerHTML = '<div class="pend" style="margin-top:12px">' + (enLinea() ? '⏳ Enviando ' : '📶 Sin señal: ') + pend + ' marca(s) guardada(s) en tu teléfono. ' + (enLinea() ? '' : 'Se enviarán solas cuando regrese la señal.') + '</div>'; }
     else av.innerHTML = '';
@@ -62,7 +62,7 @@
   }
 
   async function enviar() {
-    if (V.enviando || !S.cod || !/^SEC\|/.test(S.cod) || !enLinea()) return;
+    if (V.enviando || !S.cod || !/^(SEC|REP)\|/.test(S.cod) || !enLinea()) return;
     const mun = S.mun, c = cola(); if (!c.length) return;
     V.enviando = true;
     let otra = false;
@@ -98,7 +98,7 @@
   }
 
   $('b-vot').onclick = abrir;
-  $('vt-atras').onclick = () => show('v-foto');
+  $('vt-atras').onclick = () => { if (S.rol === 'REPRESENTANTE') { const b = $('b-salir-top'); if (b) b.click(); } else show('v-foto'); };   // el representante no tiene otra pantalla: Atrás pregunta si quiere salir
   $('vt-act').onclick = () => { msg('m-vot', 'Actualizando…', 'warn'); if (cola().length) enviar(); cargar().then(() => { if (!$('m-vot').textContent.includes('Sin')) msg('m-vot', ''); }); };
   $('vt-fil').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) { V.filtro = b.dataset.v; pintar(); } };
   $('vt-q').oninput = () => { V.q = $('vt-q').value; pintar(); };

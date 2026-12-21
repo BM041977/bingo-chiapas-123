@@ -901,19 +901,23 @@ async function cargarRep() {
   try { REP = await api('mi_rep_listar'); pintarRep(); }
   catch (e) { $('e-rep').innerHTML = ''; msg('m-cas', e.message, 'bad'); }
 }
+// v58: la lista de casillas de la sección sale del catálogo de 2024 (REP.catalogo) más las que el coordinador haya agregado a mano
+function casillasSec() {
+  const reg = (REP && REP.casillas) || [], sec = REP && REP.secciones ? REP.secciones[0] : '', cat = ((REP && REP.catalogo) || {})[sec] || [];
+  const L = cat.map(n => reg.find(c => c.casilla === n) || { casilla: n, propietario: null, suplente: null, delCatalogo: true });
+  reg.forEach(c => { if (!cat.includes(c.casilla)) L.push(c); });
+  return L;
+}
 function pintarRep() {
-  const L = (REP && REP.casillas) || [], ok = L.filter(c => c.propietario && c.suplente).length;
-  const etiqueta = p => p.estado === 'ACTIVO'
-    ? '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#E3F4EA;color:#1E6B3A;white-space:nowrap">Aprobado</span>'
-    : '<span style="flex:none;font-size:12px;padding:3px 10px;border-radius:20px;background:#FBF0D5;color:#8A5A00;white-space:nowrap">Por aprobar</span>';
+  const L = casillasSec(), ok = L.filter(c => c.propietario && c.suplente).length;
   const etq = p => p.estado === 'ACTIVO' ? '<span class="et ok">Aprobado</span>' : '<span class="et pa">Por aprobar</span>';
   const quien = (p, rol) => p ? '<div class="pr"><div><b>' + lindo(p.nombre) + '</b><div class="sub">' + rol + ' · ' + lindo(p.telefono) + '</div></div>' + etq(p) + '</div>' : '<div class="sub" style="color:#C0392B;margin-top:8px">Falta ' + rol.toLowerCase() + '</div>';
   const hay = L.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0), por = (REP && REP.porCasilla) || 2, nec = L.length * por, fal = Math.max(0, nec - hay);
-  $('c-tj').innerHTML = '<div><b>' + L.length + '</b><span>Casillas registradas en tu sección</span></div><div><b>' + por + '</b><span>Representantes por casilla</span></div><div><b>' + nec + '</b><span>Representantes necesarios</span></div>' +
+  $('c-tj').innerHTML = '<div><b>' + L.length + '</b><span>Casillas de tu sección</span></div><div><b>' + por + '</b><span>Representantes por casilla</span></div><div><b>' + nec + '</b><span>Representantes necesarios</span></div>' +
     '<div class="arm' + (nec && !fal ? ' ok' : '') + '"><b>' + hay + ' <small>de ' + nec + '</small></b><span>Estructura armada' + (fal ? ' · faltan ' + fal : '') + '</span></div>';
-  $('e-rep').innerHTML = (L.length ? '<h2 style="margin:4px 0 0">Casillas de la sección ' + lindo(REP.secciones[0]) + ' (' + L.length + ') · completas: ' + ok + '</h2>' : '<p class="aviso">Aún no has registrado casillas. Usa «+ Agregar casilla».</p>') +
+  $('e-rep').innerHTML = (L.length ? '<h2 style="margin:4px 0 0">Casillas de la sección ' + lindo(REP.secciones[0]) + ' (' + L.length + ') · completas: ' + ok + '</h2>' : '<p class="aviso">Tu sección no tiene casillas en la lista de 2024. Usa «+ Agregar casilla».</p>') +
     L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
-      '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">Editar</button></div></div>').join('');
+      '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">' + (c.propietario || c.suplente ? 'Editar' : 'Registrar') + '</button></div></div>').join('');
 }
 function abrirRepForm(c) {
   $('rp-t').textContent = c ? 'Casilla ' + c.casilla + ' · Sección ' + REP.secciones[0] : 'Agregar casilla · Sección ' + REP.secciones[0];
@@ -929,7 +933,7 @@ $('rp-cancelar').onclick = () => { $('e-repform').classList.add('hide'); $('e-re
 ['rp-pt', 'rp-st'].forEach(id => $(id).oninput = () => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 10); });
 $('e-rep').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-rep]'); if (!b) return;
-  abrirRepForm(REP.casillas.find(c => c.casilla === b.dataset.rep) || null);
+  abrirRepForm(casillasSec().find(c => c.casilla === b.dataset.rep) || null);
 });
 $('rp-guardar').onclick = async () => {
   const b = $('rp-guardar'); b.disabled = true; msg('m-rep', 'Guardando… puede tardar unos segundos.', 'warn');

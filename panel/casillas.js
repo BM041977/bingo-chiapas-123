@@ -2,7 +2,7 @@
 /* Pestaña «Representantes»: Estructura de Representantes de Casilla (un propietario y un suplente por casilla).
    Lee la acción rep_listar del servidor: { municipio, casillasMunicipio, porCasilla, casillas:[{seccion, casilla, propietario:{id,nombre,telefono}|null, suplente:{...}|null}] } */
 const RC = { mun: '', d: null, vista: 'cas', abierto: false, f: { t: '', sec: '', q: '' } };
-const rcTel = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 2) + '•• ••• ' + d.slice(7) : (d ? '••••' : 'sin teléfono'); };
+const rcTel = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6) : (d || 'sin teléfono'); };
 async function rcApi(accion, datos) { return api(accion, Object.assign({ clave: CLAVE, mun: RC.mun }, datos || {})); }
 
 function vistaCasillas() {
@@ -40,6 +40,21 @@ function rcPintar() {
   $('rc-cuerpo').innerHTML = h;
   $('rc-nueva').onclick = () => { RC.abierto = !RC.abierto; $('rc-form').hidden = !RC.abierto; if (RC.abierto) $('rc-fsec').focus(); };
   rcFormEventos();
+  $('rc-cuerpo').querySelectorAll('td.rc-acc').forEach(td => td.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const sec = td.dataset.sec, cas = td.dataset.cas;
+    if (b.hasAttribute('data-ed')) {
+      RC.abierto = true; $('rc-form').hidden = false; $('rc-fsec').value = sec; $('rc-ftipo').value = cas; $('rc-fsec').dispatchEvent(new Event('input'));
+      $('rc-fsec').value = sec; $('rc-ftipo').dispatchEvent(new Event('input')); $('rc-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rc-pn').focus();
+    } else if (b.hasAttribute('data-qt')) {
+      td.innerHTML = '<span class="sub" style="color:#C0392B">¿Quitar?</span> <button class="btn sm" data-si style="margin:0 4px">Sí</button><button class="btn sec sm" data-no style="margin:0">No</button>';
+    } else if (b.hasAttribute('data-no')) { rcPintar();
+    } else if (b.hasAttribute('data-si')) {
+      b.disabled = true;
+      try { RC.d = await rcApi('rep_quitar', { seccion: sec, casilla: cas }); rcPintar(); aviso($('rc-msg'), 'Casilla ' + cas + ' de la sección ' + sec + ' quitada.', 'ok'); }
+      catch (er) { rcPintar(); aviso($('rc-msg'), er.message, 'bad'); }
+    }
+  });
   $('rc-vistas').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { RC.vista = b.dataset.v; rcPintar(); } };
   rcFiltros();
 }
@@ -52,12 +67,12 @@ function rcTabla(L) {
     [['', 'Todas (' + L.length + ')'], ['sinp', 'Sin propietario (' + L.filter(c => !c.propietario).length + ')'], ['sins', 'Sin suplente (' + L.filter(c => !c.suplente).length + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<select id="rc-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
     '<input class="txt" id="rc-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre o teléfono"><span class="sub" id="rc-fn"></span></div>' +
-    '<table><tr><th>Sección</th><th>Casilla</th><th>Propietario</th><th>Suplente</th><th>Estado</th></tr>';
+    '<table><tr><th>Sección</th><th>Casilla</th><th>Propietario</th><th>Suplente</th><th>Estado</th><th>Acciones</th></tr>';
   L.forEach(c => {
     const ok = rcCompleta(c), sinp = !c.propietario, sins = !c.suplente;
     const est = ok ? '<b style="color:#1E8449">Completa</b>' : (sinp && sins ? '<b style="color:#C0392B">Sin registrar</b>' : '<b style="color:#B8890B">Falta ' + (sinp ? 'propietario' : 'suplente') + '</b>');
     h += '<tr class="eq-fila r-' + (ok ? 'p' : 'o') + '" data-sinp="' + (sinp ? 1 : '') + '" data-sins="' + (sins ? 1 : '') + '" data-sec="' + esc(c.seccion) + '" data-q="' + esc(sinAcento([c.propietario && c.propietario.nombre, c.propietario && c.propietario.telefono, c.suplente && c.suplente.nombre, c.suplente && c.suplente.telefono, c.seccion, c.casilla].filter(Boolean).join(' '))) + '">' +
-      '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false) + '</td><td>' + quien(c.suplente, true) + '</td><td>' + est + '</td></tr>';
+      '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false) + '</td><td>' + quien(c.suplente, true) + '</td><td>' + est + '</td><td class="rc-acc" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '"><button class="btn sec sm" data-ed style="margin:0 4px 0 0">Editar</button><button class="btn sec sm" data-qt style="margin:0">Quitar</button></td></tr>';
   });
   return h + '</table></div>';
 }

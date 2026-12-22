@@ -111,3 +111,15 @@
 .nv-sinfl { cursor:default; } .nv-sinfl:after { content:none; }
 .nv-nada { margin:6px 0 0; }
 @media (max-width:760px) { .nv-fm { grid-template-columns:1fr 1fr; } .nv-fm .nv-btn { grid-column:1/-1; } }
+
+/* Pestaña Mapa con el mismo estilo del Avance */
+#p-mapa { display:flex; flex-direction:column; gap:14px; }
+#p-mapa.hide { display:none; }
+#p-mapa .card, #p-mapa #mp-cuerpo > div > .card { border-radius:16px; padding:18px 20px; margin:0; }
+#p-mapa #mp-cuerpo { display:flex; flex-direction:column; gap:14px; }
+#p-mapa h2 { margin:0 0 8px; font-size:18px; color:var(--navy); }
+#p-mapa label { font-size:13px; font-weight:700; color:var(--mut); }
+#p-mapa .tabs { display:inline-flex; background:var(--soft); border-radius:10px; padding:3px; gap:0; margin-bottom:10px; }
+#p-mapa .tabs button { border:0; background:transparent; font:600 13px inherit; color:var(--mut); padding:7px 14px; border-radius:8px; cursor:pointer; }
+#p-mapa .tabs button.on { background:var(--navy); color:#fff; }
+#p-mapa .btn.sec { background:#fff; color:var(--navy); border:1px solid var(--line); border-radius:10px; font-weight:700; }

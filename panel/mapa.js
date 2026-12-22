@@ -57,10 +57,10 @@ function vistaMapa() {
   const el = $('p-mapa');
   if (el.dataset.listo) return;
   el.dataset.listo = '1';
-  el.innerHTML = '<div class="card"><h2>Mapa</h2>' +
-    (ROL === 'admin' ? '<select id="mp-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>'
-                     : '<p class="sub">' + esc(MUN) + '</p>') +
-    '<div class="fila" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div><div id="mp-msg"></div></div><div id="mp-cuerpo"></div>';
+  // Mismo encabezado que el Avance: rótulo, nombre grande y selector azul
+  el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Mapa</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Promovidos por sección electoral</div>' +
+    (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="mp-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div>' +
+    '<div class="fila" style="flex-wrap:wrap;align-self:flex-start"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div></div><div id="mp-msg"></div><div id="mp-cuerpo"></div>';
   const cargarSel = () => cargarMapa(ROL === 'admin' ? $('mp-mun').value : MUN);
   if (ROL === 'admin') $('mp-mun').onchange = cargarSel;
   $('mp-act').onclick = cargarSel;

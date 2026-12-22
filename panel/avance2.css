@@ -106,3 +106,8 @@
   .nv-sb { font-size:12px; }
   .nv-card { padding:14px; }
 }
+
+.nv-fm { grid-template-columns:64px minmax(150px,1.6fr) 1.3fr 1fr 1fr 80px; }
+.nv-sinfl { cursor:default; } .nv-sinfl:after { content:none; }
+.nv-nada { margin:6px 0 0; }
+@media (max-width:760px) { .nv-fm { grid-template-columns:1fr 1fr; } .nv-fm .nv-btn { grid-column:1/-1; } }

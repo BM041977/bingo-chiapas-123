@@ -12,7 +12,7 @@ function nvAnillo(pct, color) {
   return '<svg viewBox="0 0 120 120" class="nv-r" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#e3e8f1" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (314.2 * p / 100).toFixed(1) + ' 314.2" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#13294b">' + p + '%</text></svg>';
 }
 function nvTarjeta(ir, titulo, grande, sub, pct, color, id) {
-  return '<div class="nv-card nv-ring" data-ir="' + ir + '"' + (id ? ' id="' + id + '"' : '') + '>' + nvAnillo(pct, color) + '<div class="nv-tx"><div class="nv-lb">' + titulo + '</div><div class="nv-big">' + grande + '</div><div class="nv-sb">' + sub + '</div></div><span class="nv-ver">Ver ›</span></div>';
+  return '<div class="nv-card nv-ring"' + (ir ? ' data-ir="' + ir + '"' : ' style="cursor:default;padding-bottom:20px"') + (id ? ' id="' + id + '"' : '') + '>' + nvAnillo(pct, color) + '<div class="nv-tx"><div class="nv-lb">' + titulo + '</div><div class="nv-big">' + grande + '</div><div class="nv-sb">' + sub + '</div></div>' + (ir ? '<span class="nv-ver">Ver ›</span>' : '') + '</div>';
 }
 function nvCab(titulo, extra) { return '<div class="nv-mh"><h2>' + titulo + '</h2><div class="nv-rt">' + (extra || '') + '</div></div>'; }
 function nvOrd(k) { const o = (VISTA['nvOrd' + k] || 'asc'); return '<div class="nv-seg" data-k="' + k + '"><button data-ord="asc"' + (o === 'asc' ? ' class="on"' : '') + '>↑ Menor a mayor</button><button data-ord="desc"' + (o === 'desc' ? ' class="on"' : '') + '>↓ Mayor a menor</button></div>'; }
@@ -87,6 +87,30 @@ function nvSemanas(porDia, hoy) {
   return out.slice(-12);
 }
 
+function nvGrafica(porDia, falta, sem, hoy, t0, S) {
+  // semanas
+  const semanas = nvSemanas(porDia, hoy), necSem = nvPorSem(falta, sem) || 0, ult4 = semanas.slice(-4), ritSem = ult4.length ? Math.round(ult4.reduce((a, x) => a + x.n, 0) / ult4.length) : 0;
+  let sel = semanas.find(x => x.w === VISTA.nvSem) || semanas[semanas.length - 1];
+  let h = '';
+  h += '<div class="nv-card nv-bl" id="nv-semana">' + nvCab('Promovidos registrados por semana', '') +
+    '<div class="nv-sub">' + (falta > 0 ? 'Faltan <b>' + NF.format(falta) + '</b> promovidos ÷ <b>' + nvF(sem) + ' semanas</b> = <b>' + NF.format(necSem) + ' por semana</b>. ' + (semanas.length >= 2 ? 'Las últimas ' + ult4.length + ' semanas van en <b style="color:' + (ritSem >= necSem ? 'var(--ok)' : 'var(--bad)') + '">' + NF.format(ritSem) + ' por semana</b>. Toca una semana para ver sus días.' : '') : 'La meta ya está cubierta.') + '</div>';
+  if (semanas.length) {
+    const mx = Math.max(necSem, ...semanas.map(x => x.n), 1), H = 150;
+    h += '<div class="nv-grafica"><div class="nv-barras">' + semanas.map(x => '<div class="nv-b' + (sel && x.w === sel.w ? ' sel' : '') + '" data-sem="' + x.w + '"><span class="v">' + NF.format(x.n) + '</span><i style="height:' + Math.max(2, Math.round(x.n / mx * H)) + 'px;background:' + (necSem && x.n < necSem ? 'var(--bad)' : 'var(--navy)') + '"></i><span class="e">' + etSem(x.w) + '</span></div>').join('') + '</div>' +
+      (necSem ? '<div class="nv-necesario" style="bottom:' + (Math.round(necSem / mx * H) + 26) + 'px"><span>Necesario: ' + NF.format(necSem) + ' por semana</span></div>' : '') + '</div>' +
+      '<div class="nv-leg"><span><i style="background:var(--navy)"></i>Semana que cumple</span><span><i style="background:var(--bad)"></i>Semana por debajo de lo necesario</span></div>';
+    if (sel) {
+      const DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], mxd = Math.max(1, ...sel.dias), mejor = sel.dias.indexOf(Math.max(...sel.dias));
+      const ceros = DN.filter((x, i) => !sel.dias[i] && dUTC(iso(sel.w + i * 86400000)) <= t0);
+      h += '<div class="nv-dia"><div class="nv-dh"><b>SEMANA DEL ' + etSem(sel.w).toUpperCase() + ' · POR DÍA</b><span>' + (sel.n ? 'Día que más capturaron: <b style="color:var(--ok)">' + DN[mejor] + ' (' + NF.format(sel.dias[mejor]) + ')</b>' : 'Sin capturas esta semana') + (ceros.length && sel.n ? ' · Sin capturas: <b style="color:var(--bad)">' + ceros.join(', ') + '</b>' : '') + '</span></div><div class="nv-dbar">' +
+        sel.dias.map((v, i) => '<div><span class="v">' + NF.format(v) + '</span><i style="height:' + Math.max(3, Math.round(v / mxd * 80)) + 'px;background:' + (v && i === mejor ? 'var(--ok)' : 'var(--navy)') + '"></i><span class="e">' + DN[i] + '</span></div>').join('') + '</div></div>';
+    }
+  } else h += '<p class="sub">Aún no hay capturas con fecha' + (S ? ' en esta sección' : '') + '.</p>';
+  h += '</div>';
+
+  return h;
+}
+
 function nvTablero(r, d) {
   const hoy = hoyISO(), tD = dUTC(d.diaD), t0 = dUTC(hoy), diasF = Math.max(0, Math.ceil((tD - t0) / 86400000)), sem = diasF / 7;
   const lista = armarPromotores(r), gente = r.gente || [], ref = r.ref || 0, ms = r.metasSec || {};
@@ -104,9 +128,6 @@ function nvTablero(r, d) {
   const hayEq = gente.length > 0 && ref > 0;
   const upd = r.actualizado ? new Date(r.actualizado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
 
-  // semanas
-  const semanas = nvSemanas(porDia, hoy), necSem = nvPorSem(falta, sem) || 0, ult4 = semanas.slice(-4), ritSem = ult4.length ? Math.round(ult4.reduce((a, x) => a + x.n, 0) / ult4.length) : 0;
-  let sel = semanas.find(x => x.w === VISTA.nvSem) || semanas[semanas.length - 1];
   let h = '<div id="nv-raiz" class="nv">';
 
   // encabezado
@@ -123,22 +144,7 @@ function nvTablero(r, d) {
     nvTarjeta('equipo', 'PROMOVIDOS', NF.format(total), meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', meta ? total * 100 / meta : 0, meta && total >= meta ? 'var(--ok)' : 'var(--navy)') +
     nvTarjeta('casillas', 'REPRESENTANTES', '…', 'cargando…', 0, 'var(--navy)', 'nv-ring-rep') + '</div>';
 
-  // gráfica por semana
-  h += '<div class="nv-card nv-bl" id="nv-semana">' + nvCab('Promovidos registrados por semana', '') +
-    '<div class="nv-sub">' + (falta > 0 ? 'Faltan <b>' + NF.format(falta) + '</b> promovidos ÷ <b>' + nvF(sem) + ' semanas</b> = <b>' + NF.format(necSem) + ' por semana</b>. ' + (semanas.length >= 2 ? 'Las últimas ' + ult4.length + ' semanas van en <b style="color:' + (ritSem >= necSem ? 'var(--ok)' : 'var(--bad)') + '">' + NF.format(ritSem) + ' por semana</b>. Toca una semana para ver sus días.' : '') : 'La meta ya está cubierta.') + '</div>';
-  if (semanas.length) {
-    const mx = Math.max(necSem, ...semanas.map(x => x.n), 1), H = 150;
-    h += '<div class="nv-grafica"><div class="nv-barras">' + semanas.map(x => '<div class="nv-b' + (sel && x.w === sel.w ? ' sel' : '') + '" data-sem="' + x.w + '"><span class="v">' + NF.format(x.n) + '</span><i style="height:' + Math.max(2, Math.round(x.n / mx * H)) + 'px;background:' + (necSem && x.n < necSem ? 'var(--bad)' : 'var(--navy)') + '"></i><span class="e">' + etSem(x.w) + '</span></div>').join('') + '</div>' +
-      (necSem ? '<div class="nv-necesario" style="bottom:' + (Math.round(necSem / mx * H) + 26) + 'px"><span>Necesario: ' + NF.format(necSem) + ' por semana</span></div>' : '') + '</div>' +
-      '<div class="nv-leg"><span><i style="background:var(--navy)"></i>Semana que cumple</span><span><i style="background:var(--bad)"></i>Semana por debajo de lo necesario</span></div>';
-    if (sel) {
-      const DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], mxd = Math.max(1, ...sel.dias), mejor = sel.dias.indexOf(Math.max(...sel.dias));
-      const ceros = DN.filter((x, i) => !sel.dias[i] && dUTC(iso(sel.w + i * 86400000)) <= t0);
-      h += '<div class="nv-dia"><div class="nv-dh"><b>SEMANA DEL ' + etSem(sel.w).toUpperCase() + ' · POR DÍA</b><span>' + (sel.n ? 'Día que más capturaron: <b style="color:var(--ok)">' + DN[mejor] + ' (' + NF.format(sel.dias[mejor]) + ')</b>' : 'Sin capturas esta semana') + (ceros.length && sel.n ? ' · Sin capturas: <b style="color:var(--bad)">' + ceros.join(', ') + '</b>' : '') + '</span></div><div class="nv-dbar">' +
-        sel.dias.map((v, i) => '<div><span class="v">' + NF.format(v) + '</span><i style="height:' + Math.max(3, Math.round(v / mxd * 80)) + 'px;background:' + (v && i === mejor ? 'var(--ok)' : 'var(--navy)') + '"></i><span class="e">' + DN[i] + '</span></div>').join('') + '</div></div>';
-    }
-  } else h += '<p class="sub">Aún no hay capturas con fecha' + (S ? ' en esta sección' : '') + '.</p>';
-  h += '</div>';
+  h += nvGrafica(porDia, falta, sem, hoy, t0, S);
 
   // sección: mosaico (todas) o casillas (una sección)  +  atender hoy
   const filas = secs.map(s => { const m = ms[s] || 0, c = (r.porSeccion || {})[s] || 0, mi = lista.filter(p => p.seccion === s), u = mi.reduce((a, p) => a + suma(p.porDia || {}, restaDias(hoy, 6)), 0), a = mi.reduce((x, p) => x + suma(p.porDia || {}, restaDias(hoy, 13)), 0) - u, eq = gente.filter(g => g.seccion === s), n = m && ref ? Math.ceil(m / ref) : 0;
@@ -224,10 +230,48 @@ async function nvListaNominal(r) {
 function nvEnlazar(el, repintar) {
   const raiz = el.querySelector('#nv-raiz'); if (!raiz) return;
   const sel = raiz.querySelector('#nv-sel'); if (sel) sel.onchange = () => { VISTA.nvSec = sel.value; VISTA.nvSem = null; repintar(); window.scrollTo(0, 0); };
+  const nq = raiz.querySelector('#nv-q'); if (nq) nq.oninput = () => { VISTA.q = nq.value; const f = sinAcento(nq.value); raiz.querySelectorAll('.nv-fila[data-n]').forEach(r => { r.style.display = r.dataset.n.includes(f) ? '' : 'none'; }); };
   raiz.onclick = e => {
     const o = e.target.closest('[data-ord]'); if (o) { VISTA['nvOrd' + o.parentNode.dataset.k] = o.dataset.ord; repintar(); return; }
     const w = e.target.closest('[data-sem]'); if (w) { VISTA.nvSem = +w.dataset.sem; repintar(); return; }
+    const mu = e.target.closest('[data-mun]'); if (mu) { VISTA.mun = mu.dataset.mun; VISTA.nvSec = ''; VISTA.nvSem = null; repintar(); window.scrollTo(0, 0); if (typeof refrescarMunicipio === 'function') refrescarMunicipio(mu.dataset.mun); return; }
     const s = e.target.closest('[data-sec]'); if (s) { VISTA.nvSec = s.dataset.sec; VISTA.nvSem = null; repintar(); window.scrollTo(0, 0); return; }
     const i = e.target.closest('[data-ir]'); if (i) irA(i.dataset.ir);
   };
+}
+
+// ---------- Todos los municipios (Baldemar con la clave general)
+function nvAdmin(ms, d) {
+  const hoy = hoyISO(), t0 = dUTC(hoy), diasF = Math.max(0, Math.ceil((dUTC(d.diaD) - t0) / 86400000)), sem = diasF / 7;
+  const T = { casillas: 0, meta: 0, total: 0, porDia: {}, act: '' };
+  ms.forEach(m => { T.casillas += m.casillas; T.meta += m.meta; T.total += m.total; Object.keys(m.porDia || {}).forEach(k => T.porDia[k] = (T.porDia[k] || 0) + m.porDia[k]); if (m.actualizado && m.actualizado > T.act) T.act = m.actualizado; });
+  const falta = Math.max(0, T.meta - T.total), ritmo = suma(T.porDia, restaDias(hoy, 6)) / 7, proy = T.meta ? (T.total + ritmo * diasF) * 100 / T.meta : null;
+  const upd = T.act ? new Date(T.act).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
+  const filas = ms.map(m => { const c7 = suma(m.porDia || {}, restaDias(hoy, 6)), f = Math.max(0, m.meta - m.total); return { m, nombre: m.nombre, key: m.nombre.replace(/ /g, '_'), meta: m.meta, c: m.total, pct: m.meta ? m.total * 100 / m.meta : 0, c7, falta: f }; });
+  const iniciados = filas.filter(f => f.c > 0).length, sin7 = filas.filter(f => f.c > 0 && !f.c7).length, sinNada = filas.length - iniciados;
+  const colM = f => f.pct >= 80 ? 'var(--ok)' : f.pct >= 50 ? '#e9b949;color:#2b1f00' : f.c ? 'var(--bad)' : '#9aa5b8';
+  let h = '<div id="nv-raiz" class="nv">';
+  h += '<div class="nv-hd"><div><div class="nv-k">Avance</div><h1>Todos los municipios</h1><div class="nv-s">Datos al ' + esc(upd) + ' · ' + NF.format(T.casillas) + ' casillas · ' + NF.format(ms.length) + ' municipios</div></div>' +
+    '<div class="nv-dias"><b>' + NF.format(diasF) + '</b> días · ' + d.diaD.split('-').reverse().join('/') + '</div></div>';
+  h += '<div class="nv-rings">' +
+    nvTarjeta('', 'META', NF.format(T.meta), 'suma de las metas de los municipios' + (proy != null && T.total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null ? 0 : proy, proy == null || !T.total ? 'var(--gold)' : nvCol(proy)) +
+    nvTarjeta('', 'PROMOVIDOS', NF.format(T.total), T.meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', T.meta ? T.total * 100 / T.meta : 0, T.meta && T.total >= T.meta ? 'var(--ok)' : 'var(--navy)') +
+    nvTarjeta('', 'MUNICIPIOS CON CAPTURAS', NF.format(iniciados) + ' / ' + NF.format(ms.length), sinNada ? 'faltan ' + NF.format(sinNada) + ' por empezar' : 'todos ya empezaron', ms.length ? iniciados * 100 / ms.length : 0, iniciados >= ms.length ? 'var(--ok)' : 'var(--navy)') + '</div>';
+  h += nvGrafica(T.porDia, falta, sem, hoy, t0, '');
+  const av = [];
+  if (sin7) av.push(['var(--bad)', NF.format(sin7) + (sin7 === 1 ? ' municipio sin capturas' : ' municipios sin capturas') + ' en 7 días', 'Ya habían empezado y se detuvieron']);
+  if (sinNada) av.push(['var(--mut)', NF.format(sinNada) + (sinNada === 1 ? ' municipio no ha empezado' : ' municipios no han empezado'), 'Todavía no tienen ninguna captura']);
+  const bajos = filas.filter(f => f.c > 0 && f.meta && (f.c + f.c7 / 7 * diasF) * 100 / f.meta < 70).length;
+  if (bajos) av.push(['var(--warn)', NF.format(bajos) + (bajos === 1 ? ' municipio llegaría' : ' municipios llegarían') + ' a menos del 70 %', 'Al ritmo de la última semana']);
+  h += '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
+    av.map(a => '<div class="nv-al nv-sinfl"><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div>';
+  const asc = (VISTA.nvOrdM || 'asc') === 'asc', q = sinAcento(VISTA.q || '');
+  const o = filas.slice().sort((a, b) => ((a.meta ? a.pct : 999) - (b.meta ? b.pct : 999)) * (asc ? 1 : -1) || a.nombre.localeCompare(b.nombre, 'es'));
+  h += '<div class="nv-card nv-bl">' + nvCab('Por municipio', nvOrd('M')) + '<div class="nv-sub">Toca un municipio para ver su Avance</div>' +
+    '<input class="txt" id="nv-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar municipio" value="' + esc(VISTA.q || '') + '" style="margin-bottom:10px">' +
+    '<div class="nv-tabla"><div class="nv-th nv-fm"><span>META</span><span>MUNICIPIO</span><span>CAPTURADOS / META</span><span>POR SEMANA</span><span>ÚLTIMOS 7 DÍAS</span><span></span></div>' +
+    o.map(f => '<div class="nv-fila nv-fm" data-mun="' + esc(f.key) + '" data-n="' + esc(sinAcento(f.nombre)) + '"' + (sinAcento(f.nombre).includes(q) ? '' : ' style="display:none"') + '><span class="nv-pc" style="background:' + colM(f) + '">' + (f.meta ? Math.round(f.pct) + '%' : '—') + '</span><div class="nv-nm"><b>' + esc(f.nombre) + '</b><span>' + NF.format(f.m.casillas) + ' casillas</span></div>' +
+      '<div><small>Capturados</small><b>' + NF.format(f.c) + (f.meta ? ' / ' + NF.format(f.meta) : '') + '</b></div><div><small>Necesitan por semana</small><b>' + (f.meta ? (f.falta ? NF.format(nvPorSem(f.falta, sem)) : '✓') : '—') + '</b></div>' +
+      '<div><small>Últimos 7 días</small><b style="color:' + (f.c7 ? 'var(--navy)' : f.c ? 'var(--bad)' : 'var(--mut)') + '">' + NF.format(f.c7) + '</b></div><span class="nv-btn">Ver</span></div>').join('') + '</div></div>';
+  return h + '</div>';
 }

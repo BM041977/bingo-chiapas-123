@@ -46,8 +46,8 @@ function nvLlenarRep(el) {
   if (t) {
     const pct = R.total ? R.reg * 100 / R.total : 0;
     t.querySelector('.nv-big').textContent = NF.format(R.reg) + ' / ' + NF.format(R.total);
-    t.querySelector('.nv-sb').innerHTML = 'faltan ' + NF.format(Math.max(0, R.total - R.reg)) + ' · <b>' + (R.total - R.reg > 0 ? (nvPorSem(R.total - R.reg, sem) || 1) + ' por semana' : 'completos') + '</b>';
-    t.querySelector('svg').outerHTML = nvAnillo(pct, 'var(--navy)');
+    t.querySelector('.nv-sb').innerHTML = 'faltan ' + NF.format(Math.max(0, R.total - R.reg)) + ' · <b>' + (R.total - R.reg > 0 ? (nvPorSem(R.total - R.reg, sem) || 1) + ' por semana' : 'meta cumplida') + '</b>';
+    t.querySelector('svg').outerHTML = nvAnillo(pct, R.total && R.reg >= R.total ? 'var(--ok)' : 'var(--navy)');
   }
   const a = q('#nv-al-rep');
   if (a) {
@@ -118,9 +118,9 @@ function nvTablero(r, d) {
   // anillos
   const col = nvCol(proy);
   h += '<div class="nv-rings">' +
-    nvTarjeta('equipo', 'META', NF.format(meta), (S ? 'meta de la sección' : r.metaReal ? 'la pone el candidato' : 'meta supuesta') + (proy != null && total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null ? 0 : proy, 'var(--gold)') +
-    nvTarjeta('equipo', 'PROMOTORES', hayEq ? NF.format(act) + ' / ' + NF.format(nec) : NF.format(act), hayEq ? (nec > act ? 'faltan ' + NF.format(nec - act) + ' · <b>' + (nvPorSem(nec - act, sem) || 1) + ' por semana</b>' : 'estructura completa') : 'sin estructura registrada', nec ? act * 100 / nec : 0, 'var(--navy)') +
-    nvTarjeta('equipo', 'PROMOVIDOS', NF.format(total), meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', meta ? total * 100 / meta : 0, 'var(--navy)') +
+    nvTarjeta('equipo', 'META', NF.format(meta), (S ? 'meta de la sección' : r.metaReal ? 'la pone el candidato' : 'meta supuesta') + (proy != null && total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null ? 0 : proy, proy == null || !total ? 'var(--gold)' : nvCol(proy)) +
+    nvTarjeta('equipo', 'PROMOTORES', hayEq ? NF.format(act) + ' / ' + NF.format(nec) : NF.format(act), hayEq ? (nec > act ? 'faltan ' + NF.format(nec - act) + ' · <b>' + (nvPorSem(nec - act, sem) || 1) + ' por semana</b>' : 'estructura completa') : 'sin estructura registrada', nec ? act * 100 / nec : 0, nec && act >= nec ? 'var(--ok)' : 'var(--navy)') +
+    nvTarjeta('equipo', 'PROMOVIDOS', NF.format(total), meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', meta ? total * 100 / meta : 0, meta && total >= meta ? 'var(--ok)' : 'var(--navy)') +
     nvTarjeta('casillas', 'REPRESENTANTES', '…', 'cargando…', 0, 'var(--navy)', 'nv-ring-rep') + '</div>';
 
   // gráfica por semana

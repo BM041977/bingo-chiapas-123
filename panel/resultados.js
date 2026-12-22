@@ -14,7 +14,7 @@ function vistaResultados() {
   const el = $('p-resultados');
   if (!el.dataset.listo) {
     el.dataset.listo = '1';
-    el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Resultados de la votación</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Ayuntamiento 2027 · lo que mandó cada casilla</div>' +
+    el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Resultados de la Elección</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Ayuntamiento 2027 · lo que mandó cada casilla</div>' +
       (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="rs-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div></div>' +
       '<div id="rs-msg"></div><div id="rs-cuerpo"></div>';
     if (ROL === 'admin') $('rs-mun').onchange = () => { rsReset($('rs-mun').value); rsCargar(); };

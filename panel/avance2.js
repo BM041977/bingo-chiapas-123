@@ -135,7 +135,7 @@ function nvTablero(r, d) {
 
   // encabezado
   const nom = s => 'Sección ' + s + (coordDe(s) ? ' · ' + coordDe(s) : ' · sin coordinador');
-  h += '<div class="nv-hd"><div><div class="nv-k">Avance</div><h1>' + esc(r.nombre) + '</h1><div class="nv-s">Datos al ' + esc(upd) + ' · ' + NF.format(r.casillas) + ' casillas' + (secs.length ? ' · ' + secs.length + ' secciones' : '') + '</div>' +
+  h += '<div class="nv-hd"><div><div class="nv-k">Avance de Promoción</div><h1>' + esc(r.nombre) + '</h1><div class="nv-s">Datos al ' + esc(upd) + ' · ' + NF.format(r.casillas) + ' casillas' + (secs.length ? ' · ' + secs.length + ' secciones' : '') + '</div>' +
     (secs.length ? '<div class="nv-ver-sel">Ver: <select id="nv-sel">' + '<option value="">Todas las secciones (' + secs.length + ')</option>' + secs.map(s => '<option value="' + esc(s) + '"' + (s === S ? ' selected' : '') + '>' + esc(nom(s)) + '</option>').join('') + '</select></div>' : '') + '</div>' +
     '<div class="nv-dias"><b>' + NF.format(diasF) + '</b> días · ' + d.diaD.split('-').reverse().join('/') + '</div></div>';
 
@@ -257,7 +257,7 @@ function nvAdmin(ms, d) {
   const iniciados = filas.filter(f => f.c > 0).length, sin7 = filas.filter(f => f.c > 0 && !f.c7).length, sinNada = filas.length - iniciados;
   const colM = f => f.pct >= 80 ? 'var(--ok)' : f.pct >= 50 ? '#E6B23A;color:#2b1f00' : f.c ? 'var(--bad)' : '#A39E92';
   let h = '<div id="nv-raiz" class="nv">';
-  h += '<div class="nv-hd"><div><div class="nv-k">Avance</div><h1>Todos los municipios</h1><div class="nv-s">Datos al ' + esc(upd) + ' · ' + NF.format(T.casillas) + ' casillas · ' + NF.format(ms.length) + ' municipios</div></div>' +
+  h += '<div class="nv-hd"><div><div class="nv-k">Avance de Promoción</div><h1>Todos los municipios</h1><div class="nv-s">Datos al ' + esc(upd) + ' · ' + NF.format(T.casillas) + ' casillas · ' + NF.format(ms.length) + ' municipios</div></div>' +
     '<div class="nv-dias"><b>' + NF.format(diasF) + '</b> días · ' + d.diaD.split('-').reverse().join('/') + '</div></div>';
   h += '<div class="nv-rings">' +
     nvTarjeta('', 'META', NF.format(T.meta), 'suma de las metas de los municipios' + (proy != null && T.total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null ? 0 : proy, proy == null || !T.total ? 'var(--gold)' : nvCol(proy)) +

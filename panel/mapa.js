@@ -58,7 +58,7 @@ function vistaMapa() {
   if (el.dataset.listo) return;
   el.dataset.listo = '1';
   // Mismo encabezado que el Avance: rótulo, nombre grande y selector azul
-  el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Mapa</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Promovidos por sección electoral</div>' +
+  el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Mapa de Promovidos</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Promovidos por sección electoral</div>' +
     (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="mp-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div>' +
     '<div class="fila" style="flex-wrap:wrap;align-self:flex-start"><button class="btn sm sec" id="mp-act">Actualizar</button><span id="mp-ubicar"></span></div></div><div id="mp-msg"></div><div id="mp-cuerpo"></div>';
   const cargarSel = () => cargarMapa(ROL === 'admin' ? $('mp-mun').value : MUN);

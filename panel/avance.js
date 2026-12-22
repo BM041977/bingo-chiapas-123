@@ -172,8 +172,8 @@ async function dbListaNominal(r) {
 function avPlegables(raiz) {
   const leer = k => { try { return localStorage.getItem(k) === '1'; } catch (_) { return false; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (_) {} };
-  raiz.querySelectorAll('.db-c, .card').forEach(c => {
-    const h2 = c.querySelector(':scope > h2, :scope > .hd > h2'); if (!h2 || c.dataset.plega) return;
+  raiz.querySelectorAll('.db-c, .card, .nv-bl').forEach(c => {
+    const h2 = c.querySelector(':scope > h2, :scope > .hd > h2, :scope > .nv-mh > h2'); if (!h2 || c.dataset.plega) return;
     c.dataset.plega = '1';
     let cab = h2.parentElement;
     if (cab === c) {   // el título está suelto: se le arma una cabecera

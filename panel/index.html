@@ -158,6 +158,7 @@
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
 <link rel="stylesheet" href="avance.css?v=39">
+<link rel="stylesheet" href="avance2.css?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 </head>
 <body>
@@ -199,6 +200,7 @@
 <script src="equipo.js?v=54"></script>
 <script src="casillas.js?v=9"></script>
 <script src="avance.js?v=3"></script>
+<script src="avance2.js?v=1"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -402,6 +404,7 @@ function vistaMunicipio(r, d) {
   const hoy = hoyISO(), pct = r.meta ? Math.min(100, r.total * 100 / r.meta) : 0, falta = Math.max(0, r.meta - r.total);
   const dias = Math.max(0, Math.ceil((dUTC(d.diaD) - dUTC(hoy)) / 86400000)), ritmo = dias ? Math.ceil(falta / dias) : falta;
   const u7 = suma(r.porDia, restaDias(hoy, 6)), upd = r.actualizado ? new Date(r.actualizado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
+  if (r.nombre !== 'Todos los municipios') return nvTablero(r, d) + (r.sinFecha ? '<p class="nota">' + NF.format(r.sinFecha) + ' registro(s) se capturaron antes de que existiera la fecha de captura; cuentan en el total pero no en las gráficas por semana.</p>' : '');
   let h = tableroMunicipio(r, d) + '<div class="db-sec">Detalle</div>';
   h += '<div class="' + (armarPromotores(r).length ? 'grid2' : 'grid1') + '"><div class="card"><h2>Promoción por periodo</h2><div class="tabs" id="tabs"><button data-p="dia">Diario</button><button data-p="sem">Semanal</button><button data-p="mes">Mensual</button></div><div class="chart" id="ch-per"></div></div>';
   const todos = ordenarPromotores(armarPromotores(r), 'cap', '');
@@ -461,6 +464,7 @@ function pintar() {
   const r = DATA.admin ? (VISTA.mun && DATA.municipios[VISTA.mun] ? DATA.municipios[VISTA.mun] : sumaTodos(Object.values(DATA.municipios || {}))) : DATA.municipio;
   el.innerHTML = DATA.admin ? vistaAdmin(DATA) : vistaMunicipio(DATA.municipio, DATA);
   avPlegables(el);
+  nvEnlazar(el, () => { const y = window.scrollY; pintar(); window.scrollTo(0, y); });
   const b = $('b-volver'); if (b) b.onclick = () => { VISTA.mun = null; pintar(); window.scrollTo(0, 0); };
   el.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => { VISTA.mun = tr.dataset.m; pintar(); window.scrollTo(0, 0); refrescarMunicipio(tr.dataset.m); });
   const qi = $('q'); if (qi) { qi.oninput = () => { VISTA.q = qi.value; const f = sinAcento(qi.value); el.querySelectorAll('tr.click').forEach(tr => { tr.style.display = tr.dataset.n.includes(f) ? '' : 'none'; }); }; }

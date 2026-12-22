@@ -47,3 +47,6 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 /* Barra de abajo: nombres largos en dos renglones */
 #nav button { font-size:11px; line-height:1.15; text-align:center; padding-left:2px; padding-right:2px; }
 .vp .sb a { white-space:nowrap; }
+
+/* Globito de ayuda «i»: siempre dentro de la pantalla, arriba de la barra de abajo */
+.ii:focus::after, .ii.r:focus::after { position:fixed; left:16px; right:16px; top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); width:auto; max-width:none; font-family:Manrope,sans-serif; font-size:13px; line-height:1.4; padding:12px 14px; border-radius:12px; background:var(--navy); color:#fff; box-shadow:0 6px 20px rgba(23,19,15,.25); }

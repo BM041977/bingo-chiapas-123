@@ -922,11 +922,37 @@ function abrirRepForm(c) {
   $('rp-tipos').innerHTML = (REP.tipos || []).map(t => '<option value="' + lindo(t) + '">').join('');
   $('rp-pn').value = c && c.propietario ? c.propietario.nombre : ''; $('rp-pt').value = c && c.propietario ? c.propietario.telefono : '';
   $('rp-sn').value = c && c.suplente ? c.suplente.nombre : ''; $('rp-st').value = c && c.suplente ? c.suplente.telefono : '';
+  ['rpp', 'rps'].forEach(p => $(p + '-lect').classList.add('hide'));
   msg('m-rep', ''); $('e-repform').classList.remove('hide'); $('e-repnueva').classList.add('hide'); $('rp-tipo').focus();
   $('e-repform').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('e-repnueva').onclick = () => abrirRepForm(null);
 $('rp-cancelar').onclick = () => { $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); };
+// Casillas: la credencial del propietario y del suplente se lee igual que la del promotor (la foto no se guarda); si no se puede, se escribe a mano
+[['rpp', 'rp-pn'], ['rps', 'rp-sn']].forEach(([p, campo]) => {
+  $(p + '-cam').onclick = () => $(p + '-f1').click();
+  $(p + '-gal').onclick = () => $(p + '-f2').click();
+  $(p + '-f1').onchange = $(p + '-f2').onchange = (ev) => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    const img = new Image();
+    img.onload = () => { leerCredRep(img, p, campo); };
+    img.src = URL.createObjectURL(f);
+  };
+});
+async function leerCredRep(img, p, campo) {
+  $(p + '-lect').classList.remove('hide'); $(p + '-pg').style.width = '20%'; $(p + '-ocr').textContent = 'Leyendo la credencial…';
+  const c = lienzo(img, 0, 2000); let texto = '';
+  if (enLinea()) {
+    const b64 = c.toDataURL('image/jpeg', .9).split(',')[1];
+    try { texto = (await api('leer', { b64 })).texto || ''; } catch (e) { texto = ''; }
+  }
+  if (texto.replace(/\s/g, '').length < 30) { $(p + '-ocr').textContent = 'Leyendo con el lector del teléfono…'; texto = await ocrTelefono(c); }
+  $(p + '-pg').style.width = '100%';
+  if (!texto) { $(p + '-ocr').textContent = 'No se pudo leer. Toma otra foto o escribe el nombre a mano.'; return; }
+  const a = analizar(texto);
+  if (a.nombre) $(campo).value = a.nombre;
+  $(p + '-ocr').textContent = a.nombre ? 'Revisa el nombre y corrige lo que no se haya leído bien.' : 'No se encontró el nombre. Escríbelo a mano.';
+}
 ['rp-pt', 'rp-st'].forEach(id => $(id).oninput = () => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 10); });
 $('e-rep').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-rep]'); if (!b) return;

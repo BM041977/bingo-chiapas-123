@@ -222,10 +222,20 @@
       <b id="rp-t">Agregar casilla</b>
       <label for="rp-tipo">Casilla</label>
       <input id="rp-tipo" list="rp-tipos" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rp-tipos"></datalist>
+      <div class="sl-sec" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:18px 0 -4px;color:var(--navy)">Propietario de la casilla</div>
+      <input id="rpp-f1" type="file" accept="image/*" capture="environment" class="hide"><input id="rpp-f2" type="file" accept="image/*" class="hide">
+      <button type="button" class="btn gold" id="rpp-cam">Tomar foto de la credencial</button>
+      <button type="button" class="btn ghost" id="rpp-gal">Elegir imagen o escaneo</button>
+      <div id="rpp-lect" class="hide"><div class="bar"><i id="rpp-pg"></i></div><div id="rpp-ocr" class="aviso" style="margin-top:6px"></div></div>
       <label for="rp-pn">Propietario · nombre</label>
       <input id="rp-pn" autocapitalize="characters" autocomplete="off">
       <label for="rp-pt">Propietario · teléfono (10 dígitos)</label>
       <input id="rp-pt" type="tel" inputmode="numeric" maxlength="10">
+      <div class="sl-sec" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:18px 0 -4px;color:var(--navy)">Suplente de la casilla</div>
+      <input id="rps-f1" type="file" accept="image/*" capture="environment" class="hide"><input id="rps-f2" type="file" accept="image/*" class="hide">
+      <button type="button" class="btn gold" id="rps-cam">Tomar foto de la credencial</button>
+      <button type="button" class="btn ghost" id="rps-gal">Elegir imagen o escaneo</button>
+      <div id="rps-lect" class="hide"><div class="bar"><i id="rps-pg"></i></div><div id="rps-ocr" class="aviso" style="margin-top:6px"></div></div>
       <label for="rp-sn">Suplente · nombre</label>
       <input id="rp-sn" autocapitalize="characters" autocomplete="off">
       <label for="rp-st">Suplente · teléfono (10 dígitos)</label>
@@ -304,7 +314,7 @@
 <script src="../panel/puntos.js?v=5"></script>
 <script src="casa.js?v=3"></script>
 <script src="selector.js?v=1"></script>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 <script src="voto.js?v=1"></script>
 </body>
 </html>

@@ -263,7 +263,7 @@ $('b-salir').onclick = () => {
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura de<br>Promoción', casillas: 'Representantes<br>de Casilla', dia: 'Día D', resultados: 'Resultados', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance de<br>Promoción', mapa: 'Mapa de<br>Promovidos', equipo: 'Estructura de<br>Promoción', casillas: 'Representantes<br>de Casilla', dia: 'Día D', resultados: 'Resultados de<br>la Elección', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
   const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');

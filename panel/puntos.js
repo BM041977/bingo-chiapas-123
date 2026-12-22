@@ -116,17 +116,27 @@ function ptPintar() {
   svg.setAttribute('viewBox', PT.vb.join(' ')); svg.textContent = '';
   el('path', { d: D.mz.filter(ve).map(l => P(l) + 'Z').join(''), fill: '#E8E4DC', stroke: '#9aa7bd', 'stroke-width': u });
   el('path', { d: D.via.filter(v => ve(v[1])).map(v => P(v[1])).join(''), fill: 'none', stroke: '#d8bd5a', 'stroke-width': u });
-  el('path', { d: Object.values(D.sec).flat().map(r => P(r) + 'Z').join(''), fill: 'none', stroke: '#17130F', 'stroke-width': 1.3 * u });
-  if (PT.sel) el('path', { d: D.sec[PT.sel].map(r => P(r) + 'Z').join(''), fill: '#1565ff', 'fill-opacity': .07, stroke: '#1565ff', 'stroke-width': 6 * u, 'stroke-linejoin': 'round' });
+  const cant = {}; PT.l.forEach(o => { if (o.s) cant[o.s] = (cant[o.s] || 0) + 1; }); const cmax = Math.max(0, ...Object.keys(D.sec).map(k => cant[k] || 0));
+  const tono = k => (cant[k] && cmax) ? MP_COL[Math.max(1, Math.ceil(cant[k] / cmax * 5))] : MP_COL[0];   // mismos tonos que el mapa de secciones
+  Object.keys(D.sec).forEach(k => { if (k !== PT.sel) el('path', { d: D.sec[k].map(r => P(r) + 'Z').join(''), fill: tono(k), 'fill-opacity': cant[k] ? .26 : .16, stroke: '#F3EEE3', 'stroke-width': 3 * u, 'stroke-linejoin': 'round' }); });
+  if (PT.sel) el('path', { d: D.sec[PT.sel].map(r => P(r) + 'Z').join(''), fill: tono(PT.sel), 'fill-opacity': .26, stroke: '#17130F', 'stroke-width': 3.5 * u, 'stroke-linejoin': 'round' });
   if (u < 2) { const hechas = []; D.via.filter(v => v[0] !== 'SIN NOMBRE' && ve(v[1])).forEach(v => { for (let f = .12; f < 1; f += .25) { const p = L.en(v[1], f), q = L.en(v[1], Math.min(1, f + .02)); if (Math.abs(p[0] - mx) > W / 2 - 40 * u || Math.abs(p[1] - my) > H / 2 - 12 * u) continue; if (hechas.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < (o[2] === v[0] ? 220 : 45) * u)) continue; hechas.push([p[0], p[1], v[0]]); let a = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) * 180 / Math.PI; if (a > 90) a -= 180; if (a < -90) a += 180; el('text', { x: p[0], y: -p[1], 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#17130F', stroke: '#fff', 'stroke-width': 3 * u, 'paint-order': 'stroke', transform: 'rotate(' + a + ' ' + p[0] + ' ' + (-p[1]) + ')', style: 'font-size:' + 11 * u + 'px' }, v[0]); break; } }); }
   const puestas = [];
   Object.keys(D.lab).sort((a, b) => (b === PT.sel) - (a === PT.sel)).forEach(k => {
     let [a, b] = D.lab[k]; const sel = k === PT.sel;
     if (Math.abs(a - mx) > W / 2 - 60 * u || Math.abs(b - my) > H / 2 - 20 * u) { const c = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const p = [mx + i * W / 10, my + j * H / 10]; if (L.dentro(p, D.sec[k])) c.push(p); } if (!c.length) return; [a, b] = c[c.length >> 1]; }
-    const t = (sel ? 'SECCIÓN ' : '') + k, an = (t.length * 8 + 12) * u;
-    if (puestas.some(o => Math.abs(o[0] - a) < (o[2] + an) / 2 && Math.abs(o[1] - b) < 22 * u)) return; puestas.push([a, b, an]);
-    el('rect', { x: a - an / 2, y: -b - 11 * u, width: an, height: 22 * u, rx: 5 * u, fill: sel ? '#1565ff' : '#fff', 'fill-opacity': .9, stroke: '#17130F', 'stroke-width': u });
-    el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: sel ? '#fff' : '#17130F', style: 'font-weight:700;font-size:' + 12 * u + 'px' }, t);
+    const t = k, an = 34 * u;
+    if (puestas.some(o => Math.abs(o[0] - a) < (o[2] + an) / 2 && Math.abs(o[1] - b) < 34 * u)) return; puestas.push([a, b, an]);
+    if (sel) {
+      el('circle', { cx: a, cy: -b, r: 15 * u, fill: '#17130F', stroke: '#fff', 'stroke-width': 1.5 * u });
+      el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', style: 'font-weight:800;font-size:' + 9.5 * u + 'px' }, t);
+    } else {
+      const f = cmax ? (cant[k] || 0) / cmax : 0;
+      el('circle', { cx: a, cy: -b, r: 15 * u, fill: '#fff', stroke: '#17130F', 'stroke-width': u });
+      el('circle', { cx: a, cy: -b, r: 11.5 * u, fill: 'none', stroke: '#E8E4DC', 'stroke-width': 3.2 * u });
+      if (f > 0) el('circle', { cx: a, cy: -b, r: 11.5 * u, fill: 'none', stroke: MP_COL[4], 'stroke-width': 3.2 * u, 'stroke-linecap': 'round', 'stroke-dasharray': (72.26 * u * f).toFixed(2) + ' ' + (72.26 * u).toFixed(2), transform: 'rotate(-90 ' + a + ' ' + (-b) + ')' });
+      el('text', { x: a, y: -b, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#17130F', style: 'font-weight:800;font-size:' + 9.5 * u + 'px' }, k);
+    }
   });
   const grupos = {};
   PT.l.forEach(o => { if (o.xy && o.t !== 'var' && (!PT.sel || o.s === PT.sel)) { const k = PT_COL[o.t] + Math.round(o.xy[0] / (10 * u)) + '_' + Math.round(o.xy[1] / (10 * u)); (grupos[k] = grupos[k] || []).push(o); } });

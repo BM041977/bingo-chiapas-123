@@ -92,7 +92,7 @@ function abrir(p) {
   if (!S.mapa) {
     S.mapa = L.map('mapa');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · Cartografía INE' }).addTo(S.mapa);
-    S.pin = L.marker(c.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
+    S.pin = L.marker(c.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#C23B2B;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
     S.pin.on('dragend', marcado);   // solo se confirma un punto que la persona haya puesto
     S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); marcado(); });
   }

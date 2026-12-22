@@ -89,19 +89,19 @@
         if (ocupadas.some(o => cj[0] < o[2] + 3 && cj[2] > o[0] - 3 && cj[1] < o[3] + 3 && cj[3] > o[1] - 3)) continue;
         ocupadas.push(cj); hechos.add(clave);
         const d = document.createElement('div'); d.textContent = v[0];
-        d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
+        d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#17130F;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
         M.nombres.addLayer(L.marker(a, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d.outerHTML, iconSize: [0, 0] }) }));
         break;
       }
     });
   }
 
-  const PIN = '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>';
+  const PIN = '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#C23B2B;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>';
 
   async function montar(op, soloVer) {
     const caja = op.caja;
     caja.innerHTML = '<div class="casa"><div data-a style="font-size:13px;color:#7a5a00;background:#fff7e0;border:1px solid #e6c46a;border-radius:8px;padding:8px 10px">Abriendo el mapa…</div>' +
-      '<div data-m style="height:min(50vh,360px);border-radius:10px;border:1px solid #d5dbe6;margin-top:8px;background:#f3efe6"></div>' +
+      '<div data-m style="height:min(50vh,360px);border-radius:10px;border:1px solid #D8D0C2;margin-top:8px;background:#f3efe6"></div>' +
       '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' + (soloVer ? '' : '<button type="button" class="btn" data-u disabled style="margin:0">Usar este punto</button>') +
       '<button type="button" class="btn ghost sec" data-c style="margin:0">' + (soloVer ? 'Cerrar el mapa' : 'Cancelar') + '</button></div></div>';
     const aviso = caja.querySelector('[data-a]'), mapaEl = caja.querySelector('[data-m]'), bU = caja.querySelector('[data-u]'), bC = caja.querySelector('[data-c]');

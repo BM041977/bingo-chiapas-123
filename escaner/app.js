@@ -559,7 +559,7 @@ function rotularYa() {
       if (ocupadas.some(o => cj[0] < o[2] + 3 && cj[2] > o[0] - 3 && cj[1] < o[3] + 3 && cj[3] > o[1] - 3)) continue;
       ocupadas.push(cj); hechos.add(clave);
       const d = document.createElement('div'); d.textContent = v[0];
-      d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#1b2433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
+      d.style.cssText = 'transform:translate(-50%,-50%) rotate(' + g.toFixed(1) + 'deg);white-space:nowrap;font:600 ' + tam + 'px sans-serif;color:#17130F;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none';
       S.nombres.addLayer(L.marker(a, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d.outerHTML, iconSize: [0, 0] }) }));
       break;
     }
@@ -583,7 +583,7 @@ async function abrirMapa() {
       S.calles = L.layerGroup().addTo(S.mapa);
       S.nombres = L.layerGroup().addTo(S.mapa);
       S.mapa.on('moveend zoomend', rotularCalles);
-      S.pin = L.marker(centro.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#c0392b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
+      S.pin = L.marker(centro.ll, { draggable: true, icon: L.divIcon({ className: '', html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:#C23B2B;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 5px #0008"></div>', iconSize: [26, 26], iconAnchor: [13, 31] }) }).addTo(S.mapa);
       S.pin.on('dragend', puntoPuesto);
       S.mapa.on('click', e => { S.pin.setLatLng(e.latlng); puntoPuesto(); });
     }
@@ -854,18 +854,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
   ov.className = 'hide';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,20,40,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px';
-  ov.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0"><h2 style="margin-top:0">¿Qué quieres hacer?</h2>' +
-    '<button class="btn" id="sa-cerrar">Cerrar sesión</button>' +
-    '<button class="btn ghost" id="sa-salir">Salir sin cerrar sesión</button>' +
-    '<button class="btn ghost" id="sa-quedar">Quedarme</button></div>';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(23,19,15,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0">' +
+    '<button class="btn" id="sa-cerrar" style="margin-top:0">Cerrar sesión</button></div>';
   document.body.appendChild(ov);
   const abierto = () => !ov.classList.contains('hide');
   const cerrarDialogo = () => ov.classList.add('hide');
   const preguntar = () => ov.classList.remove('hide');
-  $('sa-quedar').onclick = cerrarDialogo;
+  ov.onclick = e => { if (e.target === ov) cerrarDialogo(); };   // tocar afuera = quedarme
   $('sa-cerrar').onclick = () => { cerrarDialogo(); $('b-salir').onclick(); };
-  $('sa-salir').onclick = () => { cerrarDialogo(); history.go(-2); };   // sale de la App; la sesión queda guardada
 
   // Botón «Salir» arriba, junto a «En línea», cuando ya se entró
   const bs = document.createElement('button');
@@ -911,7 +908,7 @@ function casillasSec() {
 function pintarRep() {
   const L = casillasSec(), ok = L.filter(c => c.propietario && c.suplente).length;
   const etq = p => p.estado === 'ACTIVO' ? '<span class="et ok">Aprobado</span>' : '<span class="et pa">Por aprobar</span>';
-  const quien = (p, rol) => p ? '<div class="pr"><div><b>' + lindo(p.nombre) + '</b><div class="sub">' + rol + ' · ' + lindo(p.telefono) + '</div></div>' + etq(p) + '</div>' : '<div class="sub" style="color:#C0392B;margin-top:8px">Falta ' + rol.toLowerCase() + '</div>';
+  const quien = (p, rol) => p ? '<div class="pr"><div><b>' + lindo(p.nombre) + '</b><div class="sub">' + rol + ' · ' + lindo(p.telefono) + '</div></div>' + etq(p) + '</div>' : '<div class="sub" style="color:#C23B2B;margin-top:8px">Falta ' + rol.toLowerCase() + '</div>';
   const hay = L.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0), por = (REP && REP.porCasilla) || 2, nec = L.length * por, fal = Math.max(0, nec - hay);
   $('c-tj').innerHTML = '<div><b>' + L.length + '</b><span>Casillas de tu sección</span></div><div><b>' + por + '</b><span>Representantes por casilla</span></div><div><b>' + nec + '</b><span>Representantes necesarios</span></div>' +
     '<div class="arm' + (nec && !fal ? ' ok' : '') + '"><b>' + hay + ' <small>de ' + nec + '</small></b><span>Estructura armada' + (fal ? ' · faltan ' + fal : '') + '</span></div>';

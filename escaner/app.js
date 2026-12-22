@@ -856,8 +856,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   const ov = document.createElement('div');
   ov.className = 'hide';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(23,19,15,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px';
-  ov.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0">' +
-    '<button class="btn" id="sa-cerrar" style="margin-top:0">Cerrar sesión</button></div>';
+  ov.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0;background:#17130F;border:0;box-shadow:none">' +
+    '<button class="btn" id="sa-cerrar" style="margin-top:0;background:#17130F;color:#fff;border:0">Cerrar sesión</button></div>';
   document.body.appendChild(ov);
   const abierto = () => !ov.classList.contains('hide');
   const cerrarDialogo = () => ov.classList.add('hide');

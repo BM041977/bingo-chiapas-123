@@ -112,13 +112,17 @@ function ptSeccion(s) {
   ptEncuadrar(pts.length ? pts : Object.values(PT.D.sec).flat(2), s ? 300 : 900); ptPendientes(); ptLista();
 }
 // Excel con lo que se está viendo (la sección elegida o todas). Lleva escrito quién lo descargó y cuándo.
-function ptExcel() {
+async function ptExcel() {
   const quien = ROL === 'admin' ? 'Baldemar' : 'Candidato de ' + (MP.mun || MUN), cuando = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' });
   const l = PT.l.filter(o => !PT.sel || o.s === PT.sel).sort((a, b) => (+a.s - +b.s) || a.p.n.localeCompare(b.p.n, 'es'));
   const filas = [[{ v: 'Promovidos · ' + (MP.mun || MUN) + ' · ' + (PT.sel ? 'sección ' + PT.sel : 'todas las secciones'), s: 2 }], [{ v: 'Uso interno · descargado por ' + quien + ' · ' + cuando + ' · contiene datos personales: no compartir ni reenviar', s: 3 }], [],
     ['Sección', 'Nombre', 'Dirección', 'Teléfono', 'Promotor', 'Ubicación', 'Nota'].map(v => ({ v, s: 1 }))];
   l.forEach(o => filas.push([o.s === '0' ? 'Pendiente' : o.s, o.p.n, o.p.d, ptTel(o.p.t) === '—' ? '' : ptTel(o.p.t), o.p.p || '', PT_TXT[o.t], o.p.sc ? 'Sin credencial · poco confiable' : '']));
+  const bx = $('pt-xls'), txt = bx ? bx.textContent : ''; if (bx) { if (bx.disabled) return; bx.disabled = true; bx.textContent = 'Anotando la descarga…'; }
+  try { await api('promovidos_descarga', { clave: CLAVE, mun: MP.mun || MUN, seccion: PT.sel, cantidad: l.length }); }   // queda en la Bitácora; si no se puede anotar, no se descarga
+  catch (e) { if (bx) { bx.disabled = false; bx.textContent = txt; } alert('No se pudo anotar la descarga, así que el archivo no se bajó. ' + (e.message || '') + ' Intenta otra vez.'); return; }
   xlsxDescargar('Promovidos ' + (MP.mun || MUN) + (PT.sel ? ' Seccion ' + PT.sel : ' Todas las secciones') + ' ' + new Date().toISOString().slice(0, 10), filas, [11, 32, 44, 15, 24, 28, 30], 'Promovidos');
+  if (bx) { bx.disabled = false; bx.textContent = txt; }
 }
 // Lista de los promovidos debajo del mapa: la sección elegida o, con «Todas», cada sección con los suyos
 function ptLista() {

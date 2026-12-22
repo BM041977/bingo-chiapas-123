@@ -50,3 +50,19 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 
 /* Globito de ayuda «i»: siempre dentro de la pantalla, arriba de la barra de abajo */
 .ii:focus::after, .ii.r:focus::after { position:fixed; left:16px; right:16px; top:auto; bottom:calc(84px + env(safe-area-inset-bottom)); width:auto; max-width:none; font-family:Manrope,sans-serif; font-size:13px; line-height:1.4; padding:12px 14px; border-radius:12px; background:var(--navy); color:#fff; box-shadow:0 6px 20px rgba(23,19,15,.25); }
+
+/* Resultados de mi casilla (representante) */
+.rs-sub { color:var(--mut); font-size:14px; } .rs-sub b { color:var(--navy); }
+.rs-sec { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:18px; margin:16px 0 2px; color:var(--navy); }
+.rs-rw { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--line); }
+.rs-rw b { display:flex; align-items:center; gap:8px; font-size:15px; color:var(--navy); }
+.rs-rw b i { width:12px; height:12px; border-radius:3px; flex:none; }
+.rs-rw input { width:96px; flex:none; text-align:right; font-size:20px; font-weight:700; padding:8px 10px; border:1px solid #D8D0C2; border-radius:10px; color:var(--navy); }
+.rs-rw input.z { color:#A39E92; font-weight:500; }
+.rs-rw input[readonly] { background:#F3EEE3; }
+.rs-tot { display:flex; justify-content:space-between; align-items:center; background:#F3EEE3; border-radius:12px; padding:12px 14px; margin-top:12px; }
+.rs-tot b { font-size:15px; } .rs-tot span { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:28px; }
+.rs-av { font-size:13px; color:#8A5A00; background:#FBF0D5; border-radius:10px; padding:9px 12px; margin-top:12px; }
+.rs-av.ok { color:#2F6F4E; background:#E4EEE8; } .rs-av.bad { color:var(--bad); background:#FDECEA; }
+.rs-foto { width:100%; border-radius:10px; border:1px solid var(--line); margin-top:10px; display:block; }
+.rs-cp { font-size:12px; color:var(--mut); text-align:center; margin-top:8px; }

@@ -1,6 +1,6 @@
 /* Guarda la app y el lector del teléfono para que abran sin señal. Las llamadas a la API nunca se guardan. */
-const V = 'escaner-bingo-v81';
-const BASE = ['./', 'index.html', 'tema.css', 'selector.js', 'app.js', 'voto.js', 'casa.js', 'config.js', 'municipios.js', '../panel/puntos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/logo.png', 'icons/icon-512.png',
+const V = 'escaner-bingo-v82';
+const BASE = ['./', 'index.html', 'tema.css', 'selector.js', 'app.js', 'voto.js', 'resultados.js', 'casa.js', 'config.js', 'municipios.js', '../panel/puntos.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/logo.png', 'icons/icon-512.png',
               'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

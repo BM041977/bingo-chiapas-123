@@ -27,20 +27,21 @@ const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Promotor · Promovidos · Representantes de casilla · Día D; promotor = Promovidos · Día D
-const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia' };
+const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia', 'v-res': 'res' };
 function pintarNav(v) {
   const nav = $('nav'), t = NAV_VISTA[v];
-  const ve = { cap: S.rol !== 'REPRESENTANTE' && S.rol !== 'MANDO', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP|MAN)\|/.test(S.cod || '') };
+  const ve = { cap: S.rol !== 'REPRESENTANTE' && S.rol !== 'MANDO', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP|MAN)\|/.test(S.cod || ''), res: S.rol === 'REPRESENTANTE' };
   const hay = !!t && Object.keys(ve).filter(k => ve[k]).length > 1;
+  const nt = nav.querySelector('.nt'); if (nt) nt.textContent = S.rol === 'REPRESENTANTE' ? 'Votantes' : 'Día D';
   nav.classList.toggle('hide', !hay); document.body.classList.toggle('con-nav', hay);
   nav.querySelectorAll('button').forEach(b => { b.classList.toggle('hide', !ve[b.dataset.t]); b.classList.toggle('on', b.dataset.t === t); });
 }
 $('nav').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-t]'); if (!b) return;
   const t = b.dataset.t;
-  if (t === 'cap') show('v-foto'); else if (t === 'pro') abrirEstructura(); else if (t === 'cas') abrirCasillas(); else if (t === 'dia') $('b-vot').click();
+  if (t === 'cap') show('v-foto'); else if (t === 'pro') abrirEstructura(); else if (t === 'cas') abrirCasillas(); else if (t === 'dia') $('b-vot').click(); else if (t === 'res') window.abrirResultados();
 });
 function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }

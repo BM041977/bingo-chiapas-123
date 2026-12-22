@@ -126,7 +126,8 @@ function nvTablero(r, d) {
   const coordDe = s => { const c = gente.find(g => g.seccion === s && g.rol === 'COORDINADOR'); return c ? c.nombre : ''; };
   const ritmo = suma(porDia, restaDias(hoy, 6)) / 7, proy = meta ? (total + ritmo * diasF) * 100 / meta : null;
   const act = gente.filter(g => !S || g.seccion === S).length;
-  const nec = S ? (meta && ref ? Math.ceil(meta / ref) : 0) : secs.reduce((a, s) => a + (ms[s] && ref ? Math.ceil(ms[s] / ref) : 0), 0);
+  const ps = r.promSec || {}, necDe = s => ps[s] || (ms[s] && ref ? Math.ceil(ms[s] / ref) : 0);
+  const nec = S ? necDe(S) : secs.reduce((a, s) => a + necDe(s), 0);
   const hayEq = gente.length > 0 && ref > 0;
   const upd = r.actualizado ? new Date(r.actualizado).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
 
@@ -149,7 +150,7 @@ function nvTablero(r, d) {
   h += nvGrafica(porDia, falta, sem, hoy, t0, S);
 
   // sección: mosaico (todas) o casillas (una sección)  +  atender hoy
-  const filas = secs.map(s => { const m = ms[s] || 0, c = (r.porSeccion || {})[s] || 0, mi = lista.filter(p => p.seccion === s), u = mi.reduce((a, p) => a + suma(p.porDia || {}, restaDias(hoy, 6)), 0), a = mi.reduce((x, p) => x + suma(p.porDia || {}, restaDias(hoy, 13)), 0) - u, eq = gente.filter(g => g.seccion === s), n = m && ref ? Math.ceil(m / ref) : 0;
+  const filas = secs.map(s => { const m = ms[s] || 0, c = (r.porSeccion || {})[s] || 0, mi = lista.filter(p => p.seccion === s), u = mi.reduce((a, p) => a + suma(p.porDia || {}, restaDias(hoy, 6)), 0), a = mi.reduce((x, p) => x + suma(p.porDia || {}, restaDias(hoy, 13)), 0) - u, eq = gente.filter(g => g.seccion === s), n = necDe(s);
     const rit = u / 7, py = m ? (c + rit * diasF) * 100 / m : null; return { s, m, c, pct: m ? c * 100 / m : 0, u, a, act: eq.length, nec: n, coord: coordDe(s), py, falta: Math.max(0, m - c) }; });
   const fCol = f => f.pct >= 80 ? 'var(--ok)' : f.pct >= 50 ? '#E6B23A;color:#2b1f00' : 'var(--bad)';
   h += '<div class="nv-mid">';

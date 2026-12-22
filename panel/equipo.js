@@ -267,14 +267,14 @@ function eqTablaSec(d, pp) {
   h += '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
     [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Estructura incompleta (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<input class="txt" id="es-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección o persona"><span class="sub" id="es-fn"></span></div>' +
-    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección: su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta). Cambia si cambias esa meta. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
+    '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección. Sale de su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta), pero el candidato puede escribirla a mano con el lápiz; si la deja vacía, vuelve a calcularse sola. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
     '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
   info.forEach(({ s, nec, inc }) => {
     const r = nec ? s.equipo / nec : 1, col = !nec ? '#888888' : r >= .8 ? '#3A9163' : r >= .5 ? '#A8741A' : '#C23B2B', n = s.promotores.length;
     h += '<tr class="es-fila" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
       (s.coordinador ? '<div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
       '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') + 
-            '</td><td class="num es-cap" data-l="Meta Promotores"><b>' + (nec ? eqNum(nec) : '—') + '</b>' +
+            '</td><td class="num es-cap" data-l="Meta Promotores"><span class="vt"><b>' + (nec ? eqNum(nec) : '—') + '</b>' + (s.promotoresManual ? '<span class="sub" title="Escrita a mano"> ·</span>' : '') + '</span><button class="lnk lap" data-lap title="Editar meta de promotores">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:70px" inputmode="numeric" data-sp="' + esc(s.seccion) + '" value="' + (s.promotoresManual ? nec : '') + '" placeholder="' + (nec || '') + '"><button class="lnk" data-spg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td><td class="num es-cap" data-l="Meta"><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar meta">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:80px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td>' +
       '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button></td></tr>';
@@ -500,6 +500,7 @@ function eqEnlazar() {
       } catch (e) { aviso($('k-msg'), 'Este navegador no deja armar la tarjeta.', 'bad'); }
     };
   }
+  $$('button[data-spg]').forEach(b => b.onclick = () => { const s = b.dataset.spg, i = document.querySelector('input[data-sp="' + s + '"]'); eqHacer('equipo_meta_promotores', { seccion: s, valor: i.value }, 'Meta de promotores de la sección ' + s + (i.value.trim() ? ' guardada.' : ' vuelve a calcularse sola.'), 'eq-sec-msg'); });
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });
   const peN = EQ.editando && EQ.d.promotores.find(x => x.id === EQ.editando && x.rol);
   if ($('eq-form') && peN) {

@@ -399,3 +399,11 @@ table.rs-hm tr.rs-tt td { border-top:2px solid #17130F; font-weight:800; backgro
 .rs-bar em { min-width:44px; } .rs-bar > span { white-space:nowrap; } .rs-bar.g1 > span { font-weight:800; color:#17130F; }
 .rs-bar small { display:inline-block; margin-left:6px; font-size:10px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:.04em; }
 .rs-falta { margin-top:10px; padding-top:8px; border-top:1px dashed #D9D3C6; font-size:13px; color:#A8741A; } .rs-falta b { color:#17130F; }
+
+/* Pie del mapa de secciones: selector, total y leyenda */
+.mp-pie { display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; margin-top:10px; }
+#mp-tot { font-size:13px; color:#4A453D; } #mp-tot b { color:#17130F; font-family:Fraunces,Georgia,serif; font-size:16px; }
+.mp-ley { display:grid; gap:8px; margin-top:12px; font-size:12px; color:#4A453D; }
+.mp-t { display:inline-flex; align-items:center; } .mp-t i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; } .mp-ley b { color:#17130F; margin-left:4px; }
+.mp-barra { display:inline-flex; margin-right:8px; } .mp-barra i { width:20px; height:10px; margin:0; border-radius:0; } .mp-barra i:first-child { border-radius:5px 0 0 5px; } .mp-barra i:last-child { border-radius:0 5px 5px 0; }
+.mp-fila { display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; }

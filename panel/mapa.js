@@ -102,7 +102,7 @@ function armarMapa() {
   let h = '';
   h += '<div class="card"><label for="mp-q" style="margin-top:0">Buscar persona (nombre o domicilio) o sección</label><input class="txt" id="mp-q" type="search" autocomplete="off" spellcheck="false"><div id="mp-res"></div></div>';
   h += '<div class="card"><h2>Mapa de secciones electorales</h2><div class="tabs" id="mp-modo"><button data-m="n" class="on">Cantidad</button><button data-m="p">% de lista nominal</button></div>';
-  if (dib.length) h += '<div class="rs-chips" id="mp-chips"></div><div id="mp-svg"></div><div class="fila" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><select id="mp-sec" style="max-width:240px"><option value="">Ir a una sección…</option>' + dib.slice().sort((a, b) => a - b).map(x => '<option>' + x + '</option>').join('') + '</select></div><div id="mp-ley" class="nota" style="margin-top:10px"></div>';
+  if (dib.length) h += '<div id="mp-svg"></div><div class="mp-pie"><select id="mp-sec" style="max-width:240px"><option value="">Ir a una sección…</option>' + dib.slice().sort((a, b) => a - b).map(x => '<option>' + x + '</option>').join('') + '</select><div id="mp-tot"></div></div><div id="mp-ley" class="mp-ley"></div>';
   if (sin.length) h += '<div class="msg warn">' + NF.format(sin.length) + ' sección(es) aún no tienen dibujo en el mapa: ' + sin.join(', ') + '.</div>';
   const pend = MP.fuera.filter(p => !p.s).length, ajenos = MP.fuera.length - pend;
   if (pend) h += '<div class="msg warn">' + NF.format(pend) + ' promovido(s) con sección pendiente: se ubican en «Ubicar en el mapa». El buscador los encuentra.</div>';
@@ -156,8 +156,8 @@ function ponerVB(v) {
   svg.setAttribute('viewBox', v.join(' '));
   const r = svg.getBoundingClientRect(), u = Math.max(v[2] / (r.width || 600), v[3] / (r.height || 500));   // unidades del mapa por pixel
   svg.querySelectorAll('g[data-rs]').forEach(g => {
-    const c = MP.caja[g.dataset.rs], ver = (c[2] - c[0]) / u > 62 && (c[3] - c[1]) / u > 62;
-    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + g.dataset.cy + ') scale(' + u + ')'); g.style.display = ver ? '' : 'none'; g.dataset.ver = ver ? '1' : '';
+    const c = MP.caja[g.dataset.rs], ver = true, k = Math.max(.6, Math.min(1, Math.min((c[2] - c[0]), (c[3] - c[1])) / u / 44));
+    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + g.dataset.cy + ') scale(' + (u * k) + ')'); g.style.display = ver ? '' : 'none'; g.dataset.ver = ver ? '1' : '';
   });
   svg.querySelectorAll('text[data-s]').forEach(t => {
     const c = MP.caja[t.dataset.s], g = svg.querySelector('g[data-rs="' + t.dataset.s + '"]');
@@ -178,16 +178,18 @@ function pintarColores() {
     p.firstChild.textContent = 'Sección ' + s + ': ' + mpN(s) + ' promovidos (' + mpTxtPct(mpPct(s)) + ')';
     if (s === MP.sel) p.parentNode.insertBefore(p, svg.querySelector('g[data-rs],text[data-s]'));
   });
-  const ch = $('mp-chips');
-  if (ch) {
-    const sc = Object.keys(MP.geo).filter(s => MP.geo[s].g.length), con = sc.filter(s => mpN(s) > 0).length, tot = sc.reduce((a, s) => a + mpN(s), 0);
-    ch.innerHTML = '<span class="rs-chip"><i style="background:' + MP_COL[4] + '"></i><b>' + NF.format(tot) + '</b> ' + (tot === 1 ? 'promovido' : 'promovidos') + '</span><span class="rs-chip"><i style="background:' + MP_COL[3] + '"></i><b>' + NF.format(con) + '</b> ' + (con === 1 ? 'sección con promovidos' : 'secciones con promovidos') + '</span><span class="rs-chip"><i style="background:' + MP_COL[0] + '"></i>Sin promovidos <b>' + NF.format(sc.length - con) + '</b></span>';
-  }
-  if (!mx) { $('mp-ley').textContent = 'Todavía no hay promovidos capturados en este municipio.'; return; }
+  if (!mx) { $('mp-ley').textContent = 'Todavía no hay promovidos capturados en este municipio.'; $('mp-tot').textContent = ''; return; }
   const f = v => MP.modo === 'n' ? NF.format(Math.floor(v)) : mpTxtPct(v);
   // En cantidades solo se muestran los tonos que pueden aparecer (con pocos promovidos no se repite "hasta 1")
   const rango = i => { if (MP.modo !== 'n') return 'hasta ' + f(mx * i / 5); const a = Math.floor(mx * (i - 1) / 5) + 1, b = Math.floor(mx * i / 5); return b < a ? '' : a === b ? NF.format(a) : NF.format(a) + ' a ' + NF.format(b); };
-  $('mp-ley').innerHTML = MP_COL.map((c, i) => { const t = i === 0 ? 'sin promovidos' : rango(i); return t ? '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border-radius:3px;vertical-align:-2px"></i> ' + t + '</span>' : ''; }).join('');
+  const sc = Object.keys(MP.geo).filter(x => MP.geo[x].g.length), sin = sc.filter(x => !mpVal(x)).length;
+  const tot = sc.reduce((a, x) => a + mpN(x), 0), con = sc.filter(x => mpN(x) > 0).length;
+  $('mp-tot').innerHTML = '<b>' + NF.format(tot) + '</b> ' + (tot === 1 ? 'promovido' : 'promovidos') + ' en <b>' + NF.format(con) + '</b> ' + (con === 1 ? 'sección' : 'secciones');
+  const pieza = c => '<i style="background:' + c + '"></i>';
+  const anillo = '<svg width="18" height="18" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff" stroke="#17130F" stroke-width="1.5"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#E8E4DC" stroke-width="5"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="' + MP_COL[4] + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="39 78.5" transform="rotate(-90 20 20)"/></svg>';
+  $('mp-ley').innerHTML = '<div class="mp-fila"><span class="mp-t">' + pieza(MP_COL[0]) + 'Sin promovidos <b>' + NF.format(sin) + '</b></span>' +
+    '<span class="mp-t"><span class="mp-barra">' + MP_COL.slice(1).map(pieza).join('') + '</span>' + (MP.modo === 'n' ? 'Más oscuro = más promovidos' : 'Más oscuro = más % de la lista nominal') + '</span></div>' +
+    '<div class="mp-fila"><span class="mp-t">' + anillo + '<span style="margin-left:6px">Anillo = avance frente a la sección con más promovidos</span></span></div>';
 }
 function listaPersonas(l, conSeccion) {
   return '<div class="tabla"><table><tr>' + (conSeccion ? '<th>Secc.</th>' : '') + '<th>Nombre y domicilio</th><th>Promotor</th></tr>' +

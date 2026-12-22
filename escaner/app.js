@@ -626,7 +626,7 @@ function revisar() {
   const s = $('f-sec').value.replace(/\D/g, '');
   $('w-sec').textContent = S.sin ? '' : !s ? 'Escribe la sección.' : (S.secs.includes(String(+s)) ? '' : 'Esta sección no es de este municipio.');
   const tel = $('f-tel').value.replace(/\D/g, '');
-  $('w-tel').textContent = tel && tel.length !== 10 ? 'Revisa: son 10 dígitos.' : '';
+  $('w-tel').textContent = !tel ? 'Sin teléfono será difícil ubicarlo después. Pide el suyo o el de un familiar que viva en la misma casa.' : (tel.length !== 10 ? 'Revisa: son 10 dígitos (o déjalo vacío).' : '');
   $('w-nom').textContent = $('f-nom').value.trim().split(/\s+/).length < 3 ? 'Escribe primero los apellidos y luego el nombre.' : '';
 }
 $('f-tel').addEventListener('input', () => {
@@ -648,7 +648,7 @@ function registro(forzar) {
 function validar(r) {
   if (!r.sinCredencial && (!r.seccion || !S.secs.includes(r.seccion))) return 'Revisa la sección: no es de este municipio.';
   if (r.nombre.length < 5) return 'Falta el nombre completo.';
-  if (r.telefono.length !== 10) return 'El teléfono debe tener 10 dígitos.';
+  if (r.telefono && r.telefono.length !== 10) return 'El teléfono debe tener 10 dígitos (o déjalo vacío).';
   if (!r.operador) return 'Falta el nombre del capturista.';
   return '';
 }

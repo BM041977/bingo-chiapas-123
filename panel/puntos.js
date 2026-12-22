@@ -111,17 +111,28 @@ function ptSeccion(s) {
   const pts = s ? PT.D.sec[s].flat() : PT.l.filter(o => o.xy).map(o => o.xy);
   ptEncuadrar(pts.length ? pts : Object.values(PT.D.sec).flat(2), s ? 300 : 900); ptPendientes(); ptLista();
 }
+// Excel con lo que se está viendo (la sección elegida o todas). Lleva escrito quién lo descargó y cuándo.
+function ptExcel() {
+  const quien = ROL === 'admin' ? 'Baldemar' : 'Candidato de ' + (MP.mun || MUN), cuando = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' });
+  const l = PT.l.filter(o => !PT.sel || o.s === PT.sel).sort((a, b) => (+a.s - +b.s) || a.p.n.localeCompare(b.p.n, 'es'));
+  const filas = [[{ v: 'Promovidos · ' + (MP.mun || MUN) + ' · ' + (PT.sel ? 'sección ' + PT.sel : 'todas las secciones'), s: 2 }], [{ v: 'Uso interno · descargado por ' + quien + ' · ' + cuando + ' · contiene datos personales: no compartir ni reenviar', s: 3 }], [],
+    ['Sección', 'Nombre', 'Dirección', 'Teléfono', 'Promotor', 'Ubicación', 'Nota'].map(v => ({ v, s: 1 }))];
+  l.forEach(o => filas.push([o.s === '0' ? 'Pendiente' : o.s, o.p.n, o.p.d, ptTel(o.p.t) === '—' ? '' : ptTel(o.p.t), o.p.p || '', PT_TXT[o.t], o.p.sc ? 'Sin credencial · poco confiable' : '']));
+  xlsxDescargar('Promovidos ' + (MP.mun || MUN) + (PT.sel ? ' Seccion ' + PT.sel : ' Todas las secciones') + ' ' + new Date().toISOString().slice(0, 10), filas, [11, 32, 44, 15, 24, 28, 30], 'Promovidos');
+}
 // Lista de los promovidos debajo del mapa: la sección elegida o, con «Todas», cada sección con los suyos
 function ptLista() {
   const el = $('pt-lista'); if (!el) return;
   const ord = (a, b) => a.p.n.localeCompare(b.p.n, 'es');
   const bloque = (s, l, h) => { const g = MP && MP.geo && MP.geo[s]; return '<' + h + ' class="pt-lt">' + (s === '0' ? 'Sección pendiente' : 'Sección ' + esc(s)) + '</' + h + '><p class="sub">' + NF.format(l.length) + ' promovidos' + (g ? ' · ' + mpTxtPct(mpPct(s)) + ' de ' + NF.format(g.ln) + ' en lista nominal' : '') + '</p>' + ptTabla(l.sort(ord)); };
-  if (PT.sel) { const l = PT.l.filter(o => o.s === PT.sel); el.innerHTML = l.length ? bloque(PT.sel, l, 'h3') : '<p class="sub">Esta sección todavía no tiene promovidos capturados.</p>'; }
+  const btn = '<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn sm sec" id="pt-xls" style="margin:0">⬇ Descargar Excel' + (PT.sel ? ' de la sección ' + esc(PT.sel) : ' de todas las secciones') + '</button></div>';
+  if (PT.sel) { const l = PT.l.filter(o => o.s === PT.sel); el.innerHTML = l.length ? btn + bloque(PT.sel, l, 'h3') : '<p class="sub">Esta sección todavía no tiene promovidos capturados.</p>'; }
   else {
     const por = {}; PT.l.forEach(o => (por[o.s] = por[o.s] || []).push(o));
     const ks = Object.keys(por).sort((a, b) => a - b);
-    el.innerHTML = ks.length ? '<h3 class="pt-lt">Todos los promovidos · ' + NF.format(PT.l.length) + '</h3>' + ks.map(k => bloque(k, por[k], 'h4')).join('') : '<p class="sub">Todavía no hay promovidos capturados.</p>';
+    el.innerHTML = ks.length ? btn + '<h3 class="pt-lt">Todos los promovidos · ' + NF.format(PT.l.length) + '</h3>' + ks.map(k => bloque(k, por[k], 'h4')).join('') : '<p class="sub">Todavía no hay promovidos capturados.</p>';
   }
+  const bx = $('pt-xls'); if (bx) bx.onclick = ptExcel;
   el.onclick = e => { const r = e.target.closest('[data-i]'); if (!r) return; const o = PT.l[+r.dataset.i]; PT.per = o; const pts = o.otros || (o.xy ? [o.xy] : (PT.D.sec[o.s] ? PT.D.sec[o.s].flat() : null)); if (pts) ptEncuadrar(pts, 300); ptInfo([o]); $('pt-svg').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 function ptEncuadrar(pts, min) {

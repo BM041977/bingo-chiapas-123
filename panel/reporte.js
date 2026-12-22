@@ -31,7 +31,7 @@ function reporteDia(r) {
   H.bloque('<h2>Corte de la votación</h2><p>Al corte consultado el <b>' + esc(hora) + '</b>, en <b>' + esc(nombre) + '</b> han votado <b>' + NF.format(vot) + '</b> de <b>' + NF.format(esp) + '</b> personas del voto duro esperado, un avance de <b>' + pct + '%</b>.</p>');
   H.bloque('<div class="kpis rp-4">' + kpi(NF.format(n.ok), 'Secciones en verde') + kpi(NF.format(n.med), 'En amarillo') + kpi(NF.format(n.bajo), 'En rojo') + kpi(NF.format(n.sin), 'Sin padrón') + '</div>');
   const svg = $('dd-svg');
-  if (svg) { const v = DDM.vb.slice(), volver = reporteMedir(svg, 520); ddVB(DDM.vb0); reporteCopiar(H, svg, 520, 'Mapa por sección', 'Verde: 67% o más. Amarillo: de 34% a 66%. Rojo: menos de 34%. Gris: sin padrón. V = porcentaje del voto duro esperado que ya votó.'); volver(); ddVB(v); }
+  if (svg) { const v = DDM.vb.slice(), sel0 = DDM.sel, volver = reporteMedir(svg, 520); DDM.sel = ''; ddResalta(); ddVB(DDM.vb0); reporteCopiar(H, svg, 520, 'Mapa por sección', 'Verde: 67% o más. Amarillo: de 34% a 66%. Rojo: menos de 34%. Gris: sin padrón. V = porcentaje del voto duro esperado que ya votó.'); volver(); DDM.sel = sel0; ddResalta(); ddVB(v); }
   H.otra();
   H.tabla('Avance por sección', ['Sección', 'Voto duro esperado', 'Han votado', 'Avance'], r.secciones.map(s => ['<i class="rp-luz ' + cls(s) + '"></i> ' + esc(s.seccion), s.esperado ? NF.format(s.esperado) : '—', s.esperado ? NF.format(s.votaron) : '—', s.esperado ? (s.avance * 100).toFixed(1) + '%' : '—']));
   H.numerar();

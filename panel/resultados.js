@@ -167,7 +167,7 @@ async function rsMapa(L) {
     if (g) { usados[col] = 1; ganadas[g.n] = (ganadas[g.n] || 0) + 1; } if (!con) sinRep++; else if (incompleto) parcial++;
     const cx = ((mayor[0] + mayor[2]) / 2).toFixed(1), cy = ((mayor[1] + mayor[3]) / 2).toFixed(1), claro = !g;
     p += '<path data-s="' + s + '" d="' + dd + '" fill="' + (incompleto ? 'url(#rs-ray' + col.slice(1) + ')' : col) + '" fill-rule="evenodd" stroke="#F3EEE3" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="cursor:pointer"></path>';
-    if (z) { const f = z.env / z.n; t += '<g data-rs="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" style="pointer-events:none"><circle r="21" fill="#fff" stroke="#17130F" stroke-width="1"/><circle r="16.5" fill="none" stroke="#E8E4DC" stroke-width="4.5"/>' + (f > 0 ? '<circle r="16.5" fill="none" stroke="' + col + '" stroke-width="4.5" stroke-linecap="' + (f >= 1 ? 'butt' : 'round') + '" stroke-dasharray="' + (103.7 * f).toFixed(1) + ' 103.7" transform="rotate(-90)"/>' : '') + '<text y="3.6" text-anchor="middle" fill="#17130F" font-size="10.5" font-weight="800">' + s + '</text></g>'; }
+    { const f = z ? z.env / z.n : 0; t += '<g data-rs="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" style="pointer-events:none"><circle r="21" fill="#fff" stroke="#17130F" stroke-width="1"/><circle r="16.5" fill="none" stroke="#E8E4DC" stroke-width="4.5"/>' + (f > 0 ? '<circle r="16.5" fill="none" stroke="' + col + '" stroke-width="4.5" stroke-linecap="' + (f >= 1 ? 'butt' : 'round') + '" stroke-dasharray="' + (103.7 * f).toFixed(1) + ' 103.7" transform="rotate(-90)"/>' : '') + '<text y="3.6" text-anchor="middle" fill="#17130F" font-size="10.5" font-weight="800">' + s + '</text></g>'; }
     t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="' + (claro ? '#17130F' : '#fff') + '" stroke="' + (claro ? 'none' : 'rgba(23,19,15,.55)') + '" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '">' + s + '</tspan>' + '' + '</text>';
   });
   const defs = '<defs>' + Object.keys(usados).map(c => { const h = c.slice(1); return '<pattern id="rs-ray' + h + '" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="' + c + '"/><rect width="3.5" height="9" fill="#fff" fill-opacity=".38"/></pattern>'; }).join('') + '</defs>';
@@ -209,15 +209,9 @@ function rsVB(v) {
   const svg = $('rs-svg'); if (!svg) return;
   RS.vb = v.slice(); svg.setAttribute('viewBox', v.join(' '));
   const r = svg.getBoundingClientRect(), u = Math.max(v[2] / (r.width || 600), v[3] / (r.height || 500));
-  svg.querySelectorAll('g[data-rs]').forEach(g => {
-    const c = RS.caja[g.dataset.rs], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u, ver = an > 62 && al > 62;
-    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + (parseFloat(g.dataset.cy) - 8 * u) + ') scale(' + u + ')');
-    g.style.display = ver ? '' : 'none';
+  svg.querySelectorAll('g[data-rs]').forEach(g => {   // anillo en todas las secciones; más chico en las pequeñas para no taparlas (igual que la pantalla Mapa)
+    const c = RS.caja[g.dataset.rs], k = Math.max(.6, Math.min(1, Math.min((c[2] - c[0]), (c[3] - c[1])) / u / 44));
+    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + g.dataset.cy + ') scale(' + (u * k) + ')'); g.style.display = '';
   });
-  svg.querySelectorAll('text[data-s]').forEach(t => {
-    const c = RS.caja[t.dataset.s], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u, g = svg.querySelector('g[data-rs="' + t.dataset.s + '"]'), anillo = g && g.style.display !== 'none';
-    t.style.fontSize = 12 * u + 'px'; t.setAttribute('stroke-width', 3 * u);
-    t.style.display = !anillo && an > 28 && al > 14 ? '' : 'none';
-    if (t.children[1]) t.children[1].style.display = an > 56 && al > 30 ? '' : 'none';
-  });
+  svg.querySelectorAll('text[data-s]').forEach(t => { t.style.display = 'none'; });   // el número va dentro del anillo
 }

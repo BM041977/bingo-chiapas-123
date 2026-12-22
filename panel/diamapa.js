@@ -1,10 +1,10 @@
 'use strict';
 /* Día D: mapa por sección con el porcentaje de participación. Solo cifras por sección, sin personas ni domicilios. */
-const DDM = { mun: '', geo: null, vb: null, vb0: null };
+const DDM = { mun: '', geo: null, vb: null, vb0: null, sel: '' };
 const DDM_AZ = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#1F3F6E'];   // mismos azules que la pantalla Mapa
 const ddAzul = (v) => (!v || !v.esperado) ? '#CFC9BD' : !v.votaron ? DDM_AZ[0] : DDM_AZ[Math.min(5, Math.max(1, Math.ceil(v.avance * 5)))];
 const DDM_COL = { ok: '#3A9163', med: '#E6B23A', bajo: '#C23B2B', sin: '#CFC9BD' };   // verde, amarillo y rojo de semáforo
-function ddMapaReset() { DD.ultimo = null; DDM.mun = ''; DDM.geo = DDM.vb = DDM.vb0 = null; }
+function ddMapaReset() { DD.ultimo = null; DDM.mun = ''; DDM.sel = ''; DDM.geo = DDM.vb = DDM.vb0 = null; }
 
 async function ddMapa(mun, r, cls) {
   DD.ultimo = r; DD.de = mun;
@@ -12,7 +12,7 @@ async function ddMapa(mun, r, cls) {
   if (DDM.mun !== mun || !DDM.geo) {
     try {
       const x = await fetch('geo/' + encodeURIComponent(mun.replace(/ /g, '_')) + '.json'); if (!x.ok) throw new Error();
-      const g = await x.json(); DDM.mun = mun; DDM.geo = g; DDM.vb = DDM.vb0 = null;
+      const g = await x.json(); DDM.mun = mun; DDM.geo = g; DDM.vb = DDM.vb0 = null; DDM.sel = '';
     } catch (e) { if (caja.isConnected) caja.innerHTML = ''; return; }
   }
   if (!caja.isConnected) return;                 // ya se volvió a pintar
@@ -34,9 +34,10 @@ async function ddMapa(mun, r, cls) {
     DDM.caja[s] = mayor;
     const v = datos[s], con = v && v.esperado, k = con ? cls(v) : 'sin', pc = con ? Math.round(v.avance * 100) + '%' : '—';
     const cx = ((mayor[0] + mayor[2]) / 2).toFixed(1), cy = ((mayor[1] + mayor[3]) / 2).toFixed(1);
-    p += '<path data-s="' + s + '" d="' + d + '" fill="' + DDM_COL[k] + '" fill-rule="evenodd" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Sección ' + s + ': ' + (con ? pc + ' (' + NF.format(v.votaron) + ' de ' + NF.format(v.esperado) + ')' : 'sin padrón capturado') + '</title></path>';
-    if (con) { const f = Math.max(0, Math.min(1, v.avance)); t += '<g data-rs="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" style="pointer-events:none"><circle r="21" fill="#fff" stroke="#17130F" stroke-width="1"/><circle r="16.5" fill="none" stroke="#E8E4DC" stroke-width="4.5"/><circle r="16.5" fill="none" stroke="' + DDM_COL[k] + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + (103.7 * f).toFixed(1) + ' 103.7" transform="rotate(-90)"/></g>'; }
-    t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#17130F" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '"' + (con ? ' fill="#17130F" stroke="none" font-size="0.9em"' : '') + '>' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="' + (con ? '2.3em' : '1.15em') + '">V ' + pc + '</tspan>' : '') + '</text>';
+    p += '<path data-s="' + s + '" d="' + d + '" fill="' + DDM_COL[k] + '" fill-rule="evenodd" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="cursor:pointer"><title>Sección ' + s + ': ' + (con ? pc + ' (' + NF.format(v.votaron) + ' de ' + NF.format(v.esperado) + ')' : 'sin padrón capturado') + '</title></path>';
+    const f = con ? Math.max(0, Math.min(1, v.avance)) : 0;
+    t += '<g data-rs="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" style="pointer-events:none"><circle r="21" fill="#fff" stroke="#17130F" stroke-width="1"/><circle r="16.5" fill="none" stroke="#E8E4DC" stroke-width="4.5"/>' + (f > 0 ? '<circle r="16.5" fill="none" stroke="' + DDM_COL[k] + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + (103.7 * f).toFixed(1) + ' 103.7" transform="rotate(-90)"/>' : '') + '<text y="3.6" text-anchor="middle" fill="#17130F" font-size="10.5" font-weight="800">' + s + '</text></g>';
+    if (con) t += '<text data-v="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#17130F" style="pointer-events:none;paint-order:stroke;font-weight:700">V ' + pc + '</text>';
   });
   const punto = (c, tx) => '<span style="display:inline-block;margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';vertical-align:-2px"></i> ' + tx + '</span>';
   caja.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa por sección</h2><button class="btn sm sec" id="dd-ver">Ocultar mapa ▴</button></div><div id="dd-mapa-in"><label for="dd-sec" style="margin-top:0">Acercar a una sección</label><select id="dd-sec"><option value="">Todo el municipio</option>' + dib.slice().sort((a, b) => a - b).map(s => '<option>' + s + '</option>').join('') + '</select>' +
@@ -50,28 +51,41 @@ async function ddMapa(mun, r, cls) {
   ver();
   const zoomDD = f => { const [x, y, w, h] = DDM.vb; ddVB([x + w * (1 - f) / 2, y + h * (1 - f) / 2, w * f, h * f]); };
   $('dd-mas').onclick = () => zoomDD(.6); $('dd-menos').onclick = () => zoomDD(1 / .6); $('dd-todo').onclick = () => { $('dd-sec').value = ''; ddVB(DDM.vb0); };
-  $('dd-sec').onchange = () => { const c = DDM.caja[$('dd-sec').value]; if (!c) return ddVB(DDM.vb0); const w = Math.max((c[2] - c[0]) * 1.8, 8), h = Math.max((c[3] - c[1]) * 1.8, 8); ddVB([(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]); };
-  let ini = null;
-  svg.onpointerdown = e => { ini = { x: e.clientX, y: e.clientY, vb: DDM.vb.slice(), k: 1 / svg.getScreenCTM().a }; svg.setPointerCapture(e.pointerId); };
-  svg.onpointermove = e => { if (ini) ddVB([ini.vb[0] - (e.clientX - ini.x) * ini.k, ini.vb[1] - (e.clientY - ini.y) * ini.k, ini.vb[2], ini.vb[3]]); };
-  svg.onpointerup = svg.onpointercancel = () => { ini = null; };
+  $('dd-sec').onchange = () => { const v = $('dd-sec').value; if (v) ddSel(v, true); else ddVB(DDM.vb0); };
+  let ini = null, movio = false;
+  svg.onpointerdown = e => { ini = { x: e.clientX, y: e.clientY, vb: DDM.vb.slice(), k: 1 / svg.getScreenCTM().a, s: e.target.getAttribute('data-s') }; movio = false; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = e => {
+    if (!ini) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 6) movio = true;
+    if (movio) ddVB([ini.vb[0] - dx * ini.k, ini.vb[1] - dy * ini.k, ini.vb[2], ini.vb[3]]);
+  };
+  svg.onpointerup = () => { if (ini && !movio && ini.s) ddSel(ini.s); ini = null; };
+  svg.onpointercancel = () => { ini = null; };
+  if (DDM.sel && DDM.caja[DDM.sel]) { $('dd-sec').value = DDM.sel; ddResalta(); }
+}
+function ddSel(s, mover) {                       // sección elegida: contorno negro y, desde el selector, acercamiento (igual que la pantalla Mapa)
+  DDM.sel = s; const c = DDM.caja && DDM.caja[s];
+  if ($('dd-sec')) $('dd-sec').value = s;
+  if (mover && c) { const w = Math.max((c[2] - c[0]) * 2, 40), h = Math.max((c[3] - c[1]) * 2, 40); ddVB([(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]); }
+  ddResalta();
+}
+function ddResalta() {
+  const svg = $('dd-svg'); if (!svg) return;
+  svg.querySelectorAll('path[data-s]').forEach(p => {
+    const on = p.dataset.s === DDM.sel;
+    p.setAttribute('stroke', on ? '#17130F' : '#fff'); p.setAttribute('stroke-width', on ? 3 : 1.5);
+    if (on) p.parentNode.insertBefore(p, svg.querySelector('g[data-rs],text[data-v]'));
+  });
 }
 function ddVB(v) {                               // el acercamiento se conserva cuando se actualiza cada minuto
   const svg = $('dd-svg'); if (!svg) return;
   DDM.vb = v.slice(); svg.setAttribute('viewBox', v.join(' '));
   const r = svg.getBoundingClientRect(), u = Math.max(v[2] / (r.width || 600), v[3] / (r.height || 500));
   svg.querySelectorAll('g[data-rs]').forEach(g => {
-    const c = DDM.caja[g.dataset.rs], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u;
-    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + (parseFloat(g.dataset.cy) - 4.5 * u) + ') scale(' + u + ')');
-    const ver = an > 46 && al > 46; g.style.display = ver ? '' : 'none';
-    const t0 = svg.querySelector('text[data-s="' + g.dataset.rs + '"] tspan');
-    if (t0) { t0.setAttribute('fill', ver ? '#17130F' : '#fff'); t0.setAttribute('stroke', ver ? 'none' : '#17130F'); t0.setAttribute('font-size', ver ? '0.9em' : '1em'); }
-  });
-  svg.querySelectorAll('text').forEach(t => {
-    const c = DDM.caja[t.dataset.s], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u;
-    t.style.fontSize = 12 * u + 'px'; t.setAttribute('stroke-width', 3 * u);
-    t.style.display = an > 28 && al > 14 ? '' : 'none';
-    if (t.children[1]) t.children[1].style.display = an > 46 && al > 30 ? '' : 'none';
+    const s = g.dataset.rs, c = DDM.caja[s], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u, k = Math.max(.6, Math.min(1, Math.min(an, al) / 44));
+    const vt = svg.querySelector('text[data-v="' + s + '"]'), verV = !!vt && an > 46 && al > 30;
+    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + (parseFloat(g.dataset.cy) - (verV ? 4.5 * u : 0)) + ') scale(' + (u * k) + ')');
+    if (vt) { vt.style.fontSize = 12 * u + 'px'; vt.setAttribute('stroke-width', 3 * u); vt.setAttribute('y', (parseFloat(vt.dataset.cy) + 27 * u).toFixed(2)); vt.style.display = verV ? '' : 'none'; }
   });
 }
 

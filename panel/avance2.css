@@ -357,3 +357,20 @@ select option { font-weight:500; }
 .eq-rings .nv-lb { font-size:10.5px; }
 .eq-rings .ant { font-size:11px; color:var(--bronce,#8A6140); font-weight:700; margin-top:2px; }
 @media (max-width:900px){ .eq-rings { grid-template-columns:1fr 1fr; } }
+
+/* Resultados de la votación */
+#p-resultados { max-width:980px; margin-left:auto; margin-right:auto; }
+#p-resultados .tabs { border-radius:10px; } #p-resultados .tabs button { border-radius:8px; font-weight:600; }
+#p-resultados .btn.sec { background:#fff; color:var(--navy); border:1px solid var(--line); border-radius:10px; font-weight:700; text-decoration:none; }
+.rs-det > td { background:#F4F1EA; }
+.rs-g { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; }
+.rs-c { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; }
+.rs-c b { font-size:17px; color:var(--navy); } .rs-c input.txt { width:80px; text-align:right; margin:0; padding:6px 8px; }
+.rs-pie { display:flex; flex-wrap:wrap; gap:6px 22px; margin-top:10px; font-size:13px; color:var(--mut); } .rs-pie b { color:var(--navy); }
+table.rs-hm { font-size:12px; min-width:900px; }
+table.rs-hm th { padding:6px 4px; font-size:10px; line-height:1.15; vertical-align:bottom; }
+table.rs-hm th i { display:block; height:4px; border-radius:2px; margin-bottom:4px; }
+table.rs-hm td { padding:7px 4px; } table.rs-hm td.n, table.rs-hm th.n { text-align:center; }
+table.rs-hm td.g { color:#fff; font-weight:800; border-radius:6px; } table.rs-hm td.t { font-weight:800; color:#17130F; background:#F4F1EA; }
+table.rs-hm tr.rs-env { cursor:pointer; } table.rs-hm tr.rs-env:hover td:not(.g):not(.t) { background:#FAF8F3; }
+table.rs-hm tr.rs-tt td { border-top:2px solid #17130F; font-weight:800; background:#F4F1EA; } table.rs-hm tr.fa td { opacity:.85; }

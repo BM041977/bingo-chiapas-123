@@ -21,7 +21,7 @@
   @media (max-width:560px) { header { gap:8px; padding-left:10px; padding-right:10px; } header b { font-size:19px; } header .sp { gap:6px; } header button { padding:6px 9px; font-size:12px; } }
   @media (max-width:380px) { header b { font-size:16px; } }
   main { max-width:1360px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
-  #p-dia, #p-mapa, #p-equipo, #p-accesos, #p-ajustes, #v-login, .tabs.nav { max-width:980px; margin-left:auto; margin-right:auto; }
+  #p-dia, #p-mapa, #p-equipo, #p-resultados, #p-accesos, #p-ajustes, #v-login, .tabs.nav { max-width:980px; margin-left:auto; margin-right:auto; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
   h1 { font-size:22px; margin:2px 0 2px; color:var(--navy); }
   h2 { font-size:16px; margin:0 0 12px; color:var(--navy); }
@@ -158,7 +158,7 @@
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
 <link rel="stylesheet" href="avance.css?v=41">
-<link rel="stylesheet" href="avance2.css?v=27">
+<link rel="stylesheet" href="avance2.css?v=29">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 </head>
 <body>
@@ -185,6 +185,7 @@
     <div id="p-mapa" class="hide"></div>
     <div id="p-equipo" class="hide"></div>
     <div id="p-casillas" class="hide"></div>
+    <div id="p-resultados" class="hide"></div>
     <div id="p-accesos" class="hide"></div>
     <div id="p-ajustes" class="hide"></div>
   </section>
@@ -199,6 +200,7 @@
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=60"></script>
 <script src="casillas.js?v=13"></script>
+<script src="resultados.js?v=3"></script>
 <script src="avance.js?v=5"></script>
 <script src="avance2.js?v=19"></script>
 <script>
@@ -255,14 +257,14 @@ $('b-rep').onclick = () => imprimirReporte();
 $('b-salir').onclick = () => {
   SS.set('p_adm', ''); LS.set('p_mun', ''); LS.set('p_clave', '');
   pararDD(); pararVivo(); pararMapa(); mapaReset(); ddMapaReset(); DATA = null; CLAVE = ''; ROL = ''; MUN = ''; $('clave').value = ''; $('mun').value = '';
-  ['p-dia', 'p-equipo', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
+  ['p-dia', 'p-equipo', 'p-resultados', 'p-accesos', 'p-ajustes'].forEach(id => { $(id).innerHTML = ''; delete $(id).dataset.listo; });
   $('v-app').classList.add('hide'); $('b-salir').classList.add('hide'); $('b-rep').classList.add('hide'); $('v-login').classList.remove('hide');
 };
 
 // ---------- pestañas (solo la administración general ve todas)
-const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura de<br>Promoción', casillas: 'Representantes<br>de Casilla', dia: 'Día D', accesos: 'Accesos', ajustes: 'Ajustes' };
+const TABS = { avance: 'Avance', mapa: 'Mapa', equipo: 'Estructura de<br>Promoción', casillas: 'Representantes<br>de Casilla', dia: 'Día D', resultados: 'Resultados', accesos: 'Accesos', ajustes: 'Ajustes' };
 function armarNav() {
-  const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'casillas', 'dia'];
+  const ks = ROL === 'admin' ? ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados', 'accesos', 'ajustes'] : ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados'];
   $('nav').innerHTML = ks.map(k => '<button data-t="' + k + '">' + TABS[k] + '</button>').join('');
   $('nav').classList.toggle('hide', !ks.length);
   $('nav').querySelectorAll('button').forEach(b => b.onclick = () => irA(b.dataset.t));
@@ -301,13 +303,14 @@ async function revisarVivo() {
 function irA(t) {
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
+  ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
   window.scrollTo(0, 0);
   if (t === 'avance') { pintar(); if (ROL === 'admin' && !VISTA.mun) cargar(CLAVE, '').then(d => { if (DATA && !VISTA.mun) { DATA = d; pintar(); } }).catch(() => {}); }
   else if (t === 'mapa') vistaMapa();
   else if (t === 'equipo') vistaEquipo();
   else if (t === 'casillas') vistaCasillas();
   else if (t === 'dia') vistaDia();
+  else if (t === 'resultados') vistaResultados();
   else if (t === 'accesos') vistaAccesos();
   else if (t === 'ajustes') vistaAjustes();
 }

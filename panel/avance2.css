@@ -172,7 +172,7 @@ header { background:#F3EEE3 !important; }
 .nv-dias b { color:#A87B53; }
 .nv-t1, .nv-th, .nv-card .nv-k { letter-spacing:.12em; }
 .nv-b.sel i { outline-color:#A87B53; }
-.tabs.nav button.on, .nv-ver-sel select, .nv-th { background:#17130F; }
+.tabs.nav button.on, .nv-th { background:#17130F; }
 .nv-ver, .nv-ver2 { color:#A87B53; }
 
 /* Bloque crema oscuro: Promovidos por semana */
@@ -196,3 +196,12 @@ header { background:#F3EEE3 !important; }
 /* Títulos de tarjeta, todos en serifa */
 .nv-mh h2, .nv-card h2, #p-mapa h2, #p-equipo h2, #p-casillas h2, #p-dia h2, #p-accesos h2, #p-ajustes h2, .ad-c h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; }
 .nv-t { border:1px solid rgba(23,19,15,.06); }
+
+/* Selectores: caja blanca con línea y foco bronce, igual en todas las pantallas */
+.nv-ver-sel select { background:#fff; color:#17130F; border:1px solid #D8D0C2; font-weight:700; border-radius:10px; }
+.nv-ver-sel select:focus { outline:none; border-color:#A87B53; box-shadow:0 0 0 3px rgba(168,123,83,.2); }
+
+/* TODOS los selectores iguales */
+select { background:#fff !important; color:#17130F !important; border:1px solid #D8D0C2 !important; border-radius:10px !important; font-family:Manrope,system-ui,sans-serif; font-size:15px; font-weight:700; padding:11px 14px; cursor:pointer; }
+select:focus { outline:none !important; border-color:#A87B53 !important; box-shadow:0 0 0 3px rgba(168,123,83,.2); }
+select option { font-weight:500; }

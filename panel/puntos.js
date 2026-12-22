@@ -82,8 +82,8 @@ function puntosINE(D, mun, gente, el) {
     '<div class="rs-chips">' + PT_LEY.map(punto).join('') + '<span class="rs-chip"><i style="background:#CFC9BD"></i>Sin punto <b>' + NF.format(n('no') + n('sec') + n('pend')) + '</b></span></div>' +
     '<div id="pt-mapa"><div class="rs-mbox"><svg id="pt-svg" width="100%" style="display:block;height:min(70vh,560px);touch-action:none" role="img" aria-label="Mapa de promovidos"></svg>' +
     '<div class="rs-ctl"><button id="pt-mas" aria-label="Acercar">＋</button><button id="pt-menos" aria-label="Alejar">－</button><button id="pt-todo" aria-label="Ver todos" style="font-size:11px;font-weight:700">Todos</button></div></div>' +
-    '<div class="fila" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><select id="pt-sec" aria-label="Sección" style="max-width:240px"><option value="">Ir a una sección…</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select></div>' +
-    '<div id="pt-info" class="rs-mdet"><span class="sub">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</span></div></div></div>' +
+    '<div class="fila" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><select id="pt-sec" aria-label="Sección" style="max-width:240px"><option value="">Todas</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select></div>' +
+    '<div id="pt-info" class="rs-mdet"><span class="sub">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</span></div><div id="pt-lista"></div></div></div>' +
     '<div class="card"><h2>Por revisar</h2><div id="pt-pend"></div></div>';
   $('pt-sec').onchange = () => ptSeccion($('pt-sec').value);
   $('pt-mas').onclick = () => ptZoom(.65); $('pt-menos').onclick = () => ptZoom(1 / .65); $('pt-todo').onclick = () => ptSeccion('');
@@ -92,15 +92,37 @@ function puntosINE(D, mun, gente, el) {
   $('pt-ver').onclick = () => { window.PT_OCULTO = !window.PT_OCULTO; ver(); };
   ver();
 }
+// Tabla común de promovidos: punto de ubicación + nombre | dirección | teléfono | promotor (y, en «Por revisar», sección y motivo)
+const ptTel = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6) : (d || '—'); };
+function ptTabla(os, conSec, conMotivo) {
+  const anchos = conSec || conMotivo ? [7, 22, 28, 12, 15, 16] : [28, 36, 14, 22];
+  return '<div class="tabla"><table class="pt-t"><colgroup>' + (conSec || conMotivo ? anchos : anchos).map(w => '<col style="width:' + w + '%">').join('') + '</colgroup><tr>' + (conSec ? '<th>Secc.</th>' : '') + '<th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Promotor</th>' + (conMotivo ? '<th>Motivo</th>' : '') + '</tr>' +
+    os.map(o => '<tr class="click" data-i="' + PT.l.indexOf(o) + '">' + (conSec ? '<td>' + esc(o.p.s || '—') + '</td>' : '') +
+      '<td><i class="pt-dot" title="' + esc(PT_TXT[o.t]) + '" style="background:' + (PT_COL[o.t] || '#CFC9BD') + '"></i>' + esc(o.p.n) + (o.p.sc ? '<div class="sub"><b>Sin credencial · poco confiable</b></div>' : '') + '</td>' +
+      '<td>' + esc(o.p.d) + '</td><td style="white-space:nowrap">' + esc(ptTel(o.p.t)) + '</td><td>' + esc(o.p.p || '—') + '</td>' + (conMotivo ? '<td class="sub">' + PT_TXT[o.t] + '</td>' : '') + '</tr>').join('') + '</table></div>';
+}
 function ptPendientes() {
   const l = PT.l.filter(o => (o.t === 'var' || o.t === 'no' || o.t === 'sec' || o.t === 'pend') && (!PT.sel || o.s === PT.sel));
-  $('pt-pend').innerHTML = l.length ? '<div class="tabla"><table><tr><th>Secc.</th><th>Nombre y domicilio</th><th>Motivo</th></tr>' + l.slice(0, 200).map(o => '<tr class="click" data-i="' + PT.l.indexOf(o) + '"><td>' + esc(o.p.s || '—') + '</td><td>' + esc(o.p.n) + (o.p.sc ? '<div class="sub">Sin credencial · poco confiable</div>' : '') + '<div class="sub">' + esc(o.p.d) + '</div></td><td>' + PT_TXT[o.t] + '</td></tr>').join('') + '</table></div>' + (l.length > 200 ? '<p class="nota">Se muestran 200 de ' + NF.format(l.length) + '. Filtra por sección.</p>' : '') : '<p class="sub">No hay nada por revisar.</p>';
+  $('pt-pend').innerHTML = l.length ? ptTabla(l.slice(0, 200), true, true) + (l.length > 200 ? '<p class="nota">Se muestran 200 de ' + NF.format(l.length) + '. Filtra por sección.</p>' : '') : '<p class="sub">No hay nada por revisar.</p>';
   $('pt-pend').querySelectorAll('[data-i]').forEach(r => r.onclick = () => { const o = PT.l[+r.dataset.i]; if (o.t === 'sec' || o.t === 'pend') return; PT.per = o; ptEncuadrar(o.otros || PT.D.sec[o.s].flat(), 300); ptInfo([o]); $('pt-svg').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 }
 function ptSeccion(s) {
   PT.sel = s; PT.per = null; $('pt-sec').value = s;
   const pts = s ? PT.D.sec[s].flat() : PT.l.filter(o => o.xy).map(o => o.xy);
-  ptEncuadrar(pts.length ? pts : Object.values(PT.D.sec).flat(2), s ? 300 : 900); ptPendientes();
+  ptEncuadrar(pts.length ? pts : Object.values(PT.D.sec).flat(2), s ? 300 : 900); ptPendientes(); ptLista();
+}
+// Lista de los promovidos debajo del mapa: la sección elegida o, con «Todas», cada sección con los suyos
+function ptLista() {
+  const el = $('pt-lista'); if (!el) return;
+  const ord = (a, b) => a.p.n.localeCompare(b.p.n, 'es');
+  const bloque = (s, l, h) => { const g = MP && MP.geo && MP.geo[s]; return '<' + h + ' class="pt-lt">' + (s === '0' ? 'Sección pendiente' : 'Sección ' + esc(s)) + '</' + h + '><p class="sub">' + NF.format(l.length) + ' promovidos' + (g ? ' · ' + mpTxtPct(mpPct(s)) + ' de ' + NF.format(g.ln) + ' en lista nominal' : '') + '</p>' + ptTabla(l.sort(ord)); };
+  if (PT.sel) { const l = PT.l.filter(o => o.s === PT.sel); el.innerHTML = l.length ? bloque(PT.sel, l, 'h3') : '<p class="sub">Esta sección todavía no tiene promovidos capturados.</p>'; }
+  else {
+    const por = {}; PT.l.forEach(o => (por[o.s] = por[o.s] || []).push(o));
+    const ks = Object.keys(por).sort((a, b) => a - b);
+    el.innerHTML = ks.length ? '<h3 class="pt-lt">Todos los promovidos · ' + NF.format(PT.l.length) + '</h3>' + ks.map(k => bloque(k, por[k], 'h4')).join('') : '<p class="sub">Todavía no hay promovidos capturados.</p>';
+  }
+  el.onclick = e => { const r = e.target.closest('[data-i]'); if (!r) return; const o = PT.l[+r.dataset.i]; PT.per = o; const pts = o.otros || (o.xy ? [o.xy] : (PT.D.sec[o.s] ? PT.D.sec[o.s].flat() : null)); if (pts) ptEncuadrar(pts, 300); ptInfo([o]); $('pt-svg').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 function ptEncuadrar(pts, min) {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; pts.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });

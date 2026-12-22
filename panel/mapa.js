@@ -36,7 +36,7 @@ function ponerPuntos(ine, mun, gente) {
 }
 // Vuelve a dibujar con los datos nuevos sin perder lo que la persona estaba viendo
 function redibujarMapa(gente) {
-  const y = window.scrollY, m = MP, p = PT, q = $('mp-q').value, conFicha = !!$('mp-ficha').innerHTML;
+  const y = window.scrollY, m = MP, p = PT, q = $('mp-q').value, conFicha = !!MP.sel;
   const info = $('pt-info') ? $('pt-info').innerHTML : '';
   MP = Object.assign({}, m, agrupar(m.geo, gente), { todos: gente });
   PT = null; reporteQuitar(); armarMapa();
@@ -197,14 +197,11 @@ function listaPersonas(l, conSeccion) {
 }
 function ficha(s, mover) {
   MP.sel = s;
-  const l = (MP.porSec[s] || []).slice().sort((a, b) => a.n.localeCompare(b.n, 'es'));
-  $('mp-ficha').innerHTML = '<div class="card"><h2>Sección ' + esc(s) + '</h2><p class="sub">' + NF.format(l.length) + ' promovidos · ' + mpTxtPct(mpPct(s)) + ' de ' + NF.format(MP.geo[s].ln) + ' en lista nominal</p>' +
-    (l.length ? listaPersonas(l) : '<p class="sub">Esta sección todavía no tiene promovidos capturados.</p>') + '</div>';
   const c = MP.caja && MP.caja[s];
   if (mover && c) { const w = Math.max((c[2] - c[0]) * 2, 40), h = Math.max((c[3] - c[1]) * 2, 40); ponerVB([(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]); }
   pintarColores();
 }
-function irASeccion(s) { ficha(s, true); $('mp-ficha').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+function irASeccion(s) { ficha(s, true); }
 function buscarMapa() {
   const q = sinAcento($('mp-q').value), el = $('mp-res');
   if (q.length < 3) { el.innerHTML = ''; return; }

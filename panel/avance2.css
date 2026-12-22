@@ -407,3 +407,9 @@ table.rs-hm tr.rs-tt td { border-top:2px solid #17130F; font-weight:800; backgro
 .mp-t { display:inline-flex; align-items:center; } .mp-t i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; } .mp-ley b { color:#17130F; margin-left:4px; }
 .mp-barra { display:inline-flex; margin-right:8px; } .mp-barra i { width:20px; height:10px; margin:0; border-radius:0; } .mp-barra i:first-child { border-radius:5px 0 0 5px; } .mp-barra i:last-child { border-radius:0 5px 5px 0; }
 .mp-fila { display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; }
+.pt-lt { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:18px; margin:18px 0 2px; }
+.pt-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px; box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px #E8E4DC; }
+h4.pt-lt { font-size:16px; margin-top:22px; }
+.pt-t td { vertical-align:top; }
+.pt-t { table-layout:fixed; width:100%; }
+.pt-t th, .pt-t td { text-align:left; overflow-wrap:anywhere; padding-left:8px; padding-right:8px; }

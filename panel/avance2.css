@@ -350,3 +350,10 @@ select option { font-weight:500; }
 .aj-zona { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
 .aj-zona b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; color:var(--navy); margin-bottom:6px; }
 .aj-zona button { font-weight:700; }
+.eq-rings { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.eq-rings .nv-ring { gap:12px; padding:16px 14px 20px; }
+.eq-rings .nv-r { width:72px; height:72px; flex:none; }
+.eq-rings .nv-big { font-size:30px; }
+.eq-rings .nv-lb { font-size:10.5px; }
+.eq-rings .ant { font-size:11px; color:var(--bronce,#8A6140); font-weight:700; margin-top:2px; }
+@media (max-width:900px){ .eq-rings { grid-template-columns:1fr 1fr; } }

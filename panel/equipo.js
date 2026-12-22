@@ -42,6 +42,10 @@ async function eqHacer(accion, datos, okMsg, msgId) {
   catch (e) { aviso($(msgId || 'eq-msg'), e.message, 'bad'); return null; }
 }
 
+function eqRing(id, titulo, grande, v, sub, pct) {      // tarjeta con anillo; con id la usa el simulador de metas
+  let h = nvTarjeta('', titulo, grande, sub, pct, '', id).replace('class="nv-big"', 'class="nv-big n"');
+  return id ? h.replace('id="' + id + '"', 'id="' + id + '" data-v="' + (+v || 0) + '"') : h;
+}
 function eqPintar() {
   const d = EQ.d; if (!d) return;
   const act = d.promotores.filter(p => p.estado === 'ACTIVO'), pend = d.promotores.filter(p => p.estado === 'PENDIENTE'), baja = d.promotores.filter(p => p.estado === 'BAJA' || p.estado === 'RECHAZADO');
@@ -49,11 +53,11 @@ function eqPintar() {
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
   const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#888888' : rEq >= .8 ? '#3A9163' : rEq >= .5 ? '#A8741A' : '#C23B2B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Promoción · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
-    '<div class="kpis eq4" style="margin:10px 0 6px">' +
-    kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
-    kpiV('k-pp', pp ? eqNum(pp) : '—', 'Promovidos por promotor') +
-    kpiV('k-nec', pp ? eqNum(nec) : '—', 'Promotores necesarios') +
-    '<div class="kpi" style="border-top:3px solid ' + colEq + '"><div class="n" style="color:' + colEq + '">' + eqNum(act.length) + (pp ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(nec) + '</span>' : '') + '</div><div class="t">Estructura armada' + (pp && act.length < nec ? ' · faltan ' + eqNum(nec - act.length) : '') + '</div>' + (pp ? '<div class="eq-barra" style="margin:6px 0 0"><div class="m"><i style="width:' + Math.min(100, Math.round(rEq * 100)) + '%;background:' + colEq + '"></i></div></div>' : '') + '</div>' +
+    '<div class="nv-rings eq-rings" style="margin:10px 0 6px">' +
+    eqRing('k-meta', 'META DEL MUNICIPIO', eqNum(d.metaMunicipio), d.metaMunicipio, 'repartida entre secciones: ' + eqNum(d.sumaMetasSecciones), d.metaMunicipio ? Math.min(100, d.sumaMetasSecciones * 100 / d.metaMunicipio) : 0) +
+    eqRing('k-pp', 'PROMOVIDOS POR PROMOTOR', pp ? eqNum(pp) : '—', pp, 'lo que le toca a cada uno', null) +
+    eqRing('k-nec', 'PROMOTORES NECESARIOS', pp ? eqNum(nec) : '—', nec, 'meta entre promovidos por promotor', null) +
+    eqRing('', 'ESTRUCTURA ARMADA', eqNum(act.length) + (pp ? ' / ' + eqNum(nec) : ''), 0, pp ? (act.length < nec ? 'faltan ' + eqNum(nec - act.length) : 'estructura completa') : 'sin promovidos por promotor', pp && nec ? Math.min(100, act.length * 100 / nec) : 0) +
     '</div>' +
     '<div class="eq-resumen"><span>Metas repartidas entre las secciones: <b>' + eqNum(d.sumaMetasSecciones) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir <b>' + eqNum(Math.max(0, d.metaMunicipio - d.sumaMetasSecciones)) + '</b>' : '') + '</span><button class="lnk" id="eq-ajustes-b">Editar</button></div>' +
     '<div id="eq-ajustes" hidden><div class="fila" style="flex-wrap:wrap;gap:12px">' +
@@ -243,7 +247,7 @@ function eqSimularKpis() {
     const antes = +k.dataset.v, cambia = nuevo[id] !== antes;
     k.querySelector('.n').textContent = eqNum(nuevo[id]);
     k.classList.toggle('sim', cambia);
-    let z = k.querySelector('.ant'); if (!z) { z = document.createElement('div'); z.className = 'ant'; k.appendChild(z); }
+    let z = k.querySelector('.ant'); if (!z) { z = document.createElement('div'); z.className = 'ant'; (k.querySelector('.nv-tx') || k).appendChild(z); }
     const x = nuevo[id] - antes;
     z.textContent = !cambia ? '' : 'Antes: ' + eqNum(antes) + ' (' + (x > 0 ? '+' : '−') + eqNum(Math.abs(x)) + ')';
   });

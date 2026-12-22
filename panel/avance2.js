@@ -9,11 +9,12 @@ const nvCol = (p) => p == null ? 'var(--mut)' : p >= 100 ? 'var(--ok)' : p >= 70
 const nvPorSem = (falta, sem) => falta <= 0 ? 0 : Math.ceil(falta / Math.max(sem, 1));
 
 function nvAnillo(pct, color) {
+  if (pct === null) return '<svg viewBox="0 0 120 120" class="nv-r" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#E8E4DC" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="#D9C3AA" stroke-width="14"/></svg>';
   const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
   return '<svg viewBox="0 0 120 120" class="nv-r" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#E8E4DC" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (314.2 * p / 100).toFixed(1) + ' 314.2" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#17130F">' + p + '%</text></svg>';
 }
 function nvTarjeta(ir, titulo, grande, sub, pct, color, id, fijo) {
-  return '<div class="nv-card nv-ring"' + (ir ? ' data-ir="' + ir + '"' : ' style="cursor:default;padding-bottom:20px"') + (id ? ' id="' + id + '"' : '') + '>' + nvAnillo(pct, fijo || nvSem(pct)) + '<div class="nv-tx"><div class="nv-lb">' + titulo + '</div><div class="nv-big">' + grande + '</div><div class="nv-sb">' + sub + '</div></div>' + (ir ? '<span class="nv-ver">Ver ›</span>' : '') + '</div>';
+  return '<div class="nv-card nv-ring"' + (ir ? ' data-ir="' + ir + '"' : ' style="cursor:default;padding-bottom:20px"') + (id ? ' id="' + id + '"' : '') + '>' + nvAnillo(pct, fijo || (pct === null ? '' : nvSem(pct))) + '<div class="nv-tx"><div class="nv-lb">' + titulo + '</div><div class="nv-big">' + grande + '</div><div class="nv-sb">' + sub + '</div></div>' + (ir ? '<span class="nv-ver">Ver ›</span>' : '') + '</div>';
 }
 function nvCab(titulo, extra) { return '<div class="nv-mh"><h2>' + titulo + '</h2><div class="nv-rt">' + (extra || '') + '</div></div>'; }
 function nvOrd(k) { const o = (VISTA['nvOrd' + k] || 'asc'); return '<div class="nv-seg" data-k="' + k + '"><button data-ord="asc"' + (o === 'asc' ? ' class="on"' : '') + '>↑ Menor a mayor</button><button data-ord="desc"' + (o === 'desc' ? ' class="on"' : '') + '>↓ Mayor a menor</button></div>'; }

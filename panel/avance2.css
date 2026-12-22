@@ -413,3 +413,8 @@ h4.pt-lt { font-size:16px; margin-top:22px; }
 .pt-t td { vertical-align:top; }
 .pt-t { table-layout:fixed; width:100%; }
 .pt-t th, .pt-t td { text-align:left; overflow-wrap:anywhere; padding-left:8px; padding-right:8px; }
+
+/* Día D: filas de la tabla que seleccionan la sección en el mapa */
+.dd-fila { cursor:pointer; }
+.dd-fila:hover td { background:#F7F3EA; }
+.dd-fila.sel td { background:#EFE7D6; box-shadow:inset 3px 0 0 #17130F; }

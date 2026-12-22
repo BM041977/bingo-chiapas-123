@@ -82,11 +82,19 @@ function rsPintar() {
   const sum = (i) => L.reduce((a, x) => a + (x.f ? x.f.v[i] : 0), 0);
   h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n">' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr></table></div>';
   $('rs-cuerpo').innerHTML = h;
-  $('rs-cuerpo').querySelectorAll('tr.rs-env').forEach(tr => tr.onclick = () => { RS.abierto = RS.abierto === tr.dataset.k ? '' : tr.dataset.k; RS.edita = ''; rsPintar(); });
+  $('rs-cuerpo').querySelectorAll('tr.rs-env').forEach(tr => tr.onclick = () => { RS.abierto = RS.abierto === tr.dataset.k ? '' : tr.dataset.k; RS.edita = ''; rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); });
+  $('rs-cuerpo').querySelectorAll('tr.fa').forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); }; });
   rsDetalleEventos(L); rsFiltros();
   $('rs-vermapa').onclick = () => { RS.mapa = !RS.mapa; rsPintar(); };
   if (RS.mapa) rsMapa(L);
 }
+/** Al tocar una fila de la tabla se elige esa sección en el mapa y el mapa se acerca a ella. */
+function rsElegir(s) {
+  RS.selSec = s; const c = RS.caja && RS.caja[s];
+  if (c) { const w = Math.max((c[2] - c[0]) * 1.8, 8), h = Math.max((c[3] - c[1]) * 1.8, 8); RS.vb = [(c[0] + c[2]) / 2 - w / 2, (c[1] + c[3]) / 2 - h / 2, w, h]; }
+  const sel = $('rs-sec'); if (sel) sel.value = s;
+}
+function rsVerMapa() { const m = $('rs-mapa-in'); if (RS.mapa && m && m.getBoundingClientRect().top < 0) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function rsDetalle(x) {
   const d = RS.d, f = x.f, ed = RS.edita === rsClave(x.seccion, x.casilla), admin = ROL === 'admin';
   let h = ed ? '<div class="rs-g">' : '';
@@ -190,7 +198,7 @@ async function rsMapa(L) {
   svg.onpointermove = e => { if (!ini) return; ini.mov = Math.max(ini.mov, Math.abs(e.clientX - ini.x) + Math.abs(e.clientY - ini.y)); if (ini.mov > 5) rsVB([ini.vb[0] - (e.clientX - ini.x) * ini.k, ini.vb[1] - (e.clientY - ini.y) * ini.k, ini.vb[2], ini.vb[3]]); };
   svg.onpointerup = e => { const toque = ini && ini.mov <= 5; ini = null; if (!toque) return; const el = document.elementFromPoint(e.clientX, e.clientY), pa = el && el.closest ? el.closest('path[data-s]') : null; if (pa) rsSecDet(pa.dataset.s); };
   svg.onpointercancel = () => { ini = null; };
-  if (RS.selSec) rsSecDet(RS.selSec);
+  if (RS.selSec) { if ($('rs-sec')) $('rs-sec').value = RS.selSec; rsSecDet(RS.selSec); }
 }
 /** Detalle de la sección tocada: los 3 partidos con más votos y cuántas casillas ya reportaron. */
 function rsSecDet(s) {

@@ -85,7 +85,7 @@ function puntosINE(D, mun, gente, el) {
     '<div class="fila" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><select id="pt-sec" aria-label="Sección" style="max-width:240px"><option value="">Todas</option>' + Object.keys(D.sec).sort((a, b) => a - b).map(s => '<option value="' + s + '">' + s + ' (' + l.filter(o => o.s === s).length + ')</option>').join('') + '</select></div>' +
     '<div id="pt-info" class="rs-mdet"><span class="sub">Toca un punto para ver quién es, o cualquier lugar para saber su sección.</span></div><div id="pt-lista"></div></div></div>' +
     '<div class="card"><h2>Por revisar</h2><div id="pt-pend"></div></div>';
-  $('pt-sec').onchange = () => ptSeccion($('pt-sec').value);
+  $('pt-sec').onchange = () => { const v = $('pt-sec').value; ptSeccion(v); if (v && typeof MP !== 'undefined' && MP && MP.geo && MP.geo[v] && MP.sel !== v) ficha(v); };
   $('pt-mas').onclick = () => ptZoom(.65); $('pt-menos').onclick = () => ptZoom(1 / .65); $('pt-todo').onclick = () => ptSeccion('');
   ptEventos(); ptPendientes(); ptSeccion('');
   const ver = () => { $('pt-mapa').style.display = window.PT_OCULTO ? 'none' : ''; $('pt-ver').textContent = window.PT_OCULTO ? 'Mostrar mapa ▾' : 'Ocultar mapa ▴'; };

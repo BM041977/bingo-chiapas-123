@@ -70,6 +70,7 @@ function ddSel(s, mover) {                       // sección elegida: contorno n
   ddResalta();
 }
 function ddResalta() {
+  document.querySelectorAll('#dd-tab tr[data-s]').forEach(tr => tr.classList.toggle('sel', tr.dataset.s === DDM.sel));
   const svg = $('dd-svg'); if (!svg) return;
   svg.querySelectorAll('path[data-s]').forEach(p => {
     const on = p.dataset.s === DDM.sel;

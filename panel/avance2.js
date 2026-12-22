@@ -158,6 +158,8 @@ function nvTablero(r, d) {
   filas.filter(f => (!S || f.s === S) && ant(f)).sort((x, y) => (y.a - y.u) - (x.a - x.u)).slice(0, S ? 1 : 2).forEach(f => av.push(['var(--bad)', (S ? 'Se enfrió esta sección' : 'Sección ' + esc(f.s) + ' se enfrió'), 'De ' + f.a + ' a ' + f.u + ' capturas por semana', S ? '' : f.s]));
   const sinCoord = filas.filter(f => (!S || f.s === S) && f.m && !f.coord);
   if (sinCoord.length) av.push(['var(--bad)', sinCoord.length === 1 ? (S ? 'Esta sección no tiene coordinador' : '1 sección sin coordinador') : sinCoord.length + ' secciones sin coordinador', sinCoord.length === 1 ? (S ? 'Asigna uno en Estructura de Promoción' : 'Sección ' + esc(sinCoord[0].s)) : 'Secciones ' + sinCoord.slice(0, 4).map(f => esc(f.s)).join(', '), 'equipo']);
+  const sm = o => o ? Object.keys(o).reduce((a, k) => a + ((!S || k === S) ? o[k] : 0), 0) : 0, porAp = sm(r.porAprobar), bajasMes = sm(r.bajasMes);
+  if (porAp) av.push(['var(--warn)', NF.format(porAp) + (porAp === 1 ? ' registro por aprobar' : ' registros por aprobar'), 'Personas que se registraron y esperan tu visto bueno', 'equipo']);
   const frios = miLista.filter(p => p.capturados > 0).map(p => { const k = Object.keys(p.porDia || {}).sort(); const u = k.length ? k[k.length - 1] : ''; return { p, dias: u ? Math.round((t0 - dUTC(u)) / 86400000) : 99 }; }).filter(x => x.dias >= 7);
   if (frios.length) av.push(['var(--bad)', NF.format(frios.length) + (frios.length === 1 ? ' persona sin capturar' : ' personas sin capturar'), 'En 7 días o más', '']);
   const sinCap = hayEq ? miLista.filter(p => p.rol && !p.capturados).length : 0;
@@ -191,8 +193,7 @@ function nvTablero(r, d) {
   // por promotor
   if (miLista.length) {
     const asc = (VISTA.nvOrdP || 'asc') === 'asc', rows = miLista.filter(p => p.rol || p.capturados).map(p => ({ p, av: p.ref ? p.capturados / p.ref : 0 })).sort((a, b) => (a.av - b.av) * (asc ? 1 : -1) || a.p.nombre.localeCompare(b.p.nombre, 'es'));
-    const bajasP = gente.filter(g => g.estado === 'BAJA').length;
-    h += '<div class="nv-card nv-bl">' + nvCab('Por promotor', nvOrd('P')) + '<div class="nv-sub">' + NF.format(gente.filter(g => !S || g.seccion === S).length) + ' integrantes de la estructura' + (S ? ' en esta sección' : '') + '</div>' +
+    h += '<div class="nv-card nv-bl">' + nvCab('Por promotor', nvOrd('P')) + '<div class="nv-sub">' + NF.format(gente.filter(g => !S || g.seccion === S).length) + ' integrantes de la estructura' + (S ? ' en esta sección' : '') + (bajasMes ? ' · ' + NF.format(bajasMes) + (bajasMes === 1 ? ' baja este mes' : ' bajas este mes') : '') + '</div>' +
       '<div class="nv-tabla"><div class="nv-th nv-fp"><span>PROMOTOR</span><span>AVANCE</span><span>ÚLTIMA CAPTURA</span><span>SIN CREDENCIAL</span></div>' +
       rows.slice(0, 30).map(x => { const p = x.p, ua = Object.keys(p.porDia || {}).sort().pop(), dd = ua ? Math.round((t0 - dUTC(ua)) / 86400000) : null, a = Math.min(100, x.av * 100), c = !p.ref ? 'var(--mut)' : a >= 70 ? 'var(--ok)' : 'var(--bad)', fa = p.ref ? Math.max(0, p.ref - p.capturados) : 0, sn = r.porPromotorSin ? (p.capturados ? (r.porPromotorSin[p.k] || 0) * 100 / p.capturados : 0) : null;
         return '<div class="nv-fila nv-fp"><div class="nv-nm"><b>' + esc(p.nombre) + (p.rol === 'COORDINADOR' ? ' <small>(coord.)</small>' : '') + '</b><span>' + (p.seccion ? 'Sección ' + esc(p.seccion) : esc(p.secciones || '')) + '</span></div>' +

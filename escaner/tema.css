@@ -43,3 +43,6 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 .sl-op { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:14px 4px; font:600 16px Manrope,sans-serif; color:var(--navy); cursor:pointer; }
 .sl-op.on { color:var(--gold); font-weight:800; }
 .sl-op.on::after { content:'  ✓'; }
+
+/* Barra de abajo: nombres largos en dos renglones */
+#nav button { font-size:11px; line-height:1.15; text-align:center; padding-left:2px; padding-right:2px; }

@@ -28,7 +28,7 @@ const enLinea = () => navigator.onLine !== false;
 // ---------- utilidades de pantalla
 function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
 function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
-// Barra de pestañas de abajo: coordinador = Capturar · Promotores · Casillas · Día D; promotor = Capturar · Día D
+// Barra de pestañas de abajo: coordinador = Promotor · Promovidos · Representantes de casilla · Día D; promotor = Promovidos · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia' };
 function pintarNav(v) {
   const nav = $('nav'), t = NAV_VISTA[v];

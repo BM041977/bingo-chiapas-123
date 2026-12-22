@@ -38,10 +38,10 @@
 .nv-b .v { font-size:12px; font-weight:700; color:var(--navy); } .nv-b .e { font-size:11px; color:var(--mut); }
 .nv-necesario { position:absolute; left:0; right:0; border-top:2px dashed var(--gold); pointer-events:none; }
 .nv-necesario span { position:absolute; right:0; top:-17px; background:#fff; padding:0 6px; font-size:11px; font-weight:700; color:#8a6d00; }
-.nv-dia { margin-top:16px; background:#f4f6fa; border-radius:14px; padding:14px 16px; }
+.nv-dia { margin-top:16px; background:#F4F1EA; border-radius:14px; padding:14px 16px; }
 .nv-dh { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin-bottom:8px; font-size:14px; color:var(--navy); }
 .nv-dh b:first-child { font-size:13px; letter-spacing:.06em; }
-.nv-dbar { display:flex; gap:10px; align-items:flex-end; height:130px; border-bottom:1px solid #d5dcea; }
+.nv-dbar { display:flex; gap:10px; align-items:flex-end; height:130px; border-bottom:1px solid #DDD8CE; }
 .nv-dbar > div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
 .nv-dbar i { display:block; width:100%; max-width:54px; border-radius:6px 6px 0 0; }
 .nv-dbar .v { font-size:18px; font-weight:800; color:var(--navy); } .nv-dbar .e { font-size:12px; color:var(--mut); font-weight:600; }
@@ -62,10 +62,10 @@
 
 .nv-cap { display:flex; gap:20px; flex-wrap:wrap; }
 .nv-clau { flex:2 1 380px; cursor:pointer; }
-.nv-caja { flex:1 1 280px; background:#f4f6fa; border-radius:14px; padding:14px 16px; }
+.nv-caja { flex:1 1 280px; background:#F4F1EA; border-radius:14px; padding:14px 16px; }
 .nv-t1 { font-size:13px; font-weight:700; letter-spacing:.06em; color:var(--navy); margin-bottom:8px; }
 .nv-etq { font-size:13px; color:var(--mut); margin-bottom:4px; }
-.nv-barra { height:12px; background:#e3e8f1; border-radius:6px; overflow:hidden; margin-bottom:6px; }
+.nv-barra { height:12px; background:#E8E4DC; border-radius:6px; overflow:hidden; margin-bottom:6px; }
 .nv-barra i { display:block; height:100%; border-radius:6px; }
 .nv-barra.ch { height:9px; margin-bottom:4px; }
 .nv-fr { font-size:14px; color:var(--navy); margin-top:10px; } .nv-fr b { font-size:18px; }
@@ -123,3 +123,76 @@
 #p-mapa .tabs button { border:0; background:transparent; font:600 13px inherit; color:var(--mut); padding:7px 14px; border-radius:8px; cursor:pointer; }
 #p-mapa .tabs button.on { background:var(--navy); color:#fff; }
 #p-mapa .btn.sec { background:#fff; color:var(--navy); border:1px solid var(--line); border-radius:10px; font-weight:700; }
+
+/* Cabecera clara y tarjetas parejas en todas las pestañas */
+#p-equipo, #p-casillas, #p-dia { display:flex; flex-direction:column; gap:14px; }
+#p-equipo.hide, #p-casillas.hide, #p-dia.hide, #p-accesos.hide, #p-ajustes.hide { display:none; }
+#p-equipo > div, #p-casillas > div { margin-top:0; }
+#p-equipo .card, #p-casillas .card, #p-dia .card, #p-accesos .card, #p-ajustes .card { border-radius:16px; padding:18px 20px; margin:0; }
+#p-equipo h2, #p-casillas h2, #p-dia h2, #p-accesos h2, #p-ajustes h2, .ad-c h2 { font-size:18px; color:var(--navy); }
+#p-equipo label, #p-casillas label { font-size:13px; font-weight:700; color:var(--mut); }
+#p-equipo .tabs, #p-casillas .tabs, #p-dia .tabs { border-radius:10px; }
+#p-equipo .tabs button, #p-casillas .tabs button, #p-dia .tabs button { border-radius:8px; font-weight:600; }
+#p-equipo .btn.sec, #p-casillas .btn.sec, #p-dia .btn.sec { background:#fff; color:var(--navy); border:1px solid var(--line); border-radius:10px; font-weight:700; }
+/* Accesos y Ajustes: encabezado claro como el del Avance */
+.ad-top { background:transparent !important; color:var(--navy) !important; border-radius:0; padding:0 !important; }
+.ad-top .k { color:var(--gold) !important; font-size:12px !important; font-weight:700; letter-spacing:.1em; }
+.ad-top h1 { color:var(--navy) !important; font-size:28px; margin:2px 0 2px; }
+.ad-top .ch span { background:#fff !important; border:1px solid var(--line); color:var(--mut); }
+.ad-top input.txt { border:1px solid var(--line) !important; }
+/* Día D: encabezado claro */
+.dd-hero { background:#fff !important; color:var(--navy) !important; border:1px solid var(--line); box-shadow:none !important; }
+.dd-hero h1 { color:var(--navy) !important; font-size:28px; }
+.dd-hero .k { color:#8a6d00 !important; }
+.dd-hero .s, .dd-hero .big span { color:var(--mut) !important; } .dd-hero .s .lnk { color:var(--navy) !important; }
+.dd-hero .bar { background:#E8E4DC !important; }
+.dd-hero .big em { color:var(--navy) !important; }
+/* Todas las pestañas con el mismo ancho que el Avance */
+#p-dia, #p-mapa, #p-equipo, #p-accesos, #p-ajustes { max-width:none !important; margin-left:0 !important; margin-right:0 !important; }
+#p-mapa #mp-svg { max-width:980px; margin-left:auto; margin-right:auto; }
+
+/* Paleta y letra de baldemarmazaleon.com: crema, negro suave, Manrope y Fraunces */
+html, body, button, input, select, textarea { font-family:Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+header { background:var(--bg) !important; color:var(--tx) !important; border-bottom:1px solid var(--line); }
+header b { background:none !important; -webkit-text-fill-color:var(--navy) !important; color:var(--navy) !important; font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px !important; letter-spacing:0 !important; }
+header button { background:#fff !important; color:var(--navy) !important; border:1px solid var(--line) !important; }
+header button:hover { background:var(--soft) !important; }
+.nv-hd h1, .ad-top h1, .dd-hero h1, #v-login h1, #v-login h2 { font-family:Fraunces,Georgia,serif; font-weight:700; letter-spacing:0; }
+.nv-big, .nv-dias b, .dd-hero .big b { font-family:Manrope,sans-serif; }
+.nv-k, .ad-top .k, .dd-hero .k { color:#888 !important; }
+.nv-ver-sel select { border-radius:10px; }
+.tabs.nav button.on { background:var(--navy); }
+
+/* Identidad web: bronce + negro cálido + cifras en serifa */
+.nv-k, .ad-top .k, .dd-hero .k { color:#A87B53 !important; letter-spacing:.14em; }
+header { background:#F3EEE3 !important; }
+.nv-hd h1, .ad-top h1, .dd-hero h1 { font-weight:600; }
+.nv-big, .nv-dias b, .dd-hero .big, .dd-hero .big em, .nv-fila b { font-family:Fraunces,Georgia,serif; font-weight:600; }
+.nv-big { font-size:36px; }
+.nv-dias b { color:#A87B53; }
+.nv-t1, .nv-th, .nv-card .nv-k { letter-spacing:.12em; }
+.nv-b.sel i { outline-color:#A87B53; }
+.tabs.nav button.on, .nv-ver-sel select, .nv-th { background:#17130F; }
+.nv-ver, .nv-ver2 { color:#A87B53; }
+
+/* Bloque crema oscuro: Promovidos por semana */
+#nv-semana { background:#EAE5DA; border-color:#EAE5DA; }
+#nv-semana h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; }
+#nv-semana .nv-barras { border-bottom-color:#CFC7B8; }
+#nv-semana .nv-necesario { border-top-color:#A87B53; }
+#nv-semana .nv-necesario span { background:#EAE5DA; color:#7A5530; }
+#nv-semana .nv-b.sel i { outline-color:#A87B53; }
+#nv-semana .nv-dia { background:#F6F3EC; }
+#nv-semana .nv-dbar { border-bottom-color:#DDD6C8; }
+#nv-semana .nv-btn, #nv-semana button { background:#fff; border:1px solid #D8D0C2; }
+
+/* Ajustes finales de identidad */
+.nv-k, .ad-top .k, .dd-hero .k, .nv-card .nv-k, .nv-t1 { color:#8A6140 !important; }
+.nv-dias b { font-size:56px; line-height:1; color:#A87B53; }
+.nv-ver, .nv-ver2 { color:#8A6140; }
+.nv-hd h1 { font-size:34px; }
+@media (max-width:640px) { .nv-dias b { font-size:40px; } .nv-hd h1 { font-size:28px; } }
+
+/* Títulos de tarjeta, todos en serifa */
+.nv-mh h2, .nv-card h2, #p-mapa h2, #p-equipo h2, #p-casillas h2, #p-dia h2, #p-accesos h2, #p-ajustes h2, .ad-c h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; }
+.nv-t { border:1px solid rgba(23,19,15,.06); }

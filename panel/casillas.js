@@ -9,7 +9,7 @@ function vistaCasillas() {
   const el = $('p-casillas');
   if (!el.dataset.listo) {
     el.dataset.listo = '1';
-    el.innerHTML = (ROL === 'admin' ? '<div class="card"><label for="rc-mun" style="margin-top:0">Municipio</label><select id="rc-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') +
+    el.innerHTML = (function () { return '<div class="nv-hd"><div><div class="nv-k">Representantes de Casilla</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Propietarios y suplentes por casilla</div>' + (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="rc-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div></div>'; })() +
       '<div id="rc-msg"></div><div id="rc-cuerpo"></div>';
     if (ROL === 'admin') $('rc-mun').onchange = () => { rcReset($('rc-mun').value); rcCargar(); };
   }
@@ -30,7 +30,7 @@ function rcPintar() {
   const reg = cas.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0);
   const inc = cas.filter(c => !rcCompleta(c)), r = total ? reg / total : 0;
   const pend = []; cas.forEach(c => [['propietario', 'Propietario'], ['suplente', 'Suplente']].forEach(k => { const p = c[k[0]]; if (p && p.estado === 'POR_APROBAR') pend.push({ seccion: c.seccion, casilla: c.casilla, cargo: k[0], rol: k[1], p }); }));
-  const col = !total ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
+  const col = !total ? '#888888' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2><button class="btn sm" id="rc-nueva">+ Agregar casilla</button></div><div id="rc-form"' + (RC.abierto ? '' : ' hidden') + '>' + rcFormulario(d) + '</div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' + kpi(eqNum(d.casillasMunicipio || 0), 'Casillas del municipio') + kpi(eqNum(por), 'Representantes por casilla') + kpi(eqNum(total), 'Representantes necesarios') +
     '<div class="kpi" style="border-top:3px solid ' + col + '"><div class="n" style="color:' + col + '">' + eqNum(reg) + (total ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(total) + '</span>' : '') + '</div><div class="t">Estructura armada' + (total && reg < total ? ' · faltan ' + eqNum(total - reg) : '') + '</div>' +
@@ -71,7 +71,7 @@ function rcTabla(L) {
   if (!L.length) return '<div class="card"><p class="sub">' + (RC.vista === 'inc' ? 'Todas las casillas registradas tienen su propietario y su suplente.' : 'Todavía no hay casillas registradas. Cada coordinador las agrega desde «Mi estructura» en la App.') + '</p></div>';
   const secs = Array.from(new Set(L.map(c => c.seccion))).sort((a, b) => a - b);
   const falta = '<span class="rol rol-mal">Falta</span>';
-  const quien = (p, sup, cargo, c) => p ? '<span class="chp"' + (sup ? ' style="background:#EDEFF4;color:#5b6477"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' +
+  const quien = (p, sup, cargo, c) => p ? '<span class="chp"' + (sup ? ' style="background:#EDE9E0;color:#5A5A5A"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' +
     (p.estado === 'POR_APROBAR' ? '<div><span class="rol rol-mal">Por aprobar</span></div>' : (p.clave ? '<div class="sub">Clave <b class="rc-k" data-k="' + esc(p.clave) + '">••••••</b> <a href="#" class="rc-ver" data-cargo="' + cargo + '" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '">Ver</a></div>' : '')) : falta;
   let h = '<div class="card tabla"><h2 style="margin:0 0 10px">Representantes de Casilla por Sección</h2><div class="eq-filtros"><div class="tabs" id="rc-fr">' +
     [['', 'Todas (' + L.length + ')'], ['sinp', 'Sin propietario (' + L.filter(c => !c.propietario).length + ')'], ['sins', 'Sin suplente (' + L.filter(c => !c.suplente).length + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
@@ -110,7 +110,7 @@ function rcFiltros() {
 function rcFormulario(d) {
   const secs = d.secciones || [], tipos = d.tipos || ['Básica', 'Contigua 1', 'Contigua 2', 'Extraordinaria', 'Especial'];
   const caja = (id, ph, tel) => '<input class="txt" id="' + id + '" ' + (tel ? 'inputmode="numeric" maxlength="10" ' : 'autocomplete="off" ') + 'placeholder="' + ph + '">';
-  return '<div style="border:1px solid #dde3ec;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F7F9FC"><b id="rc-ftit">Agregar casilla</b>' +
+  return '<div style="border:1px solid #E8E4DC;border-radius:12px;padding:14px;margin:10px 0 4px;background:#F4F1EA"><b id="rc-ftit">Agregar casilla</b>' +
     '<div class="rc-g"><div><label for="rc-fsec">Sección</label><input class="txt" id="rc-fsec" list="rc-seclist" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-seclist">' + secs.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div>' +
     '<div><label for="rc-ftipo">Casilla</label><input class="txt" id="rc-ftipo" list="rc-tipolist" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rc-tipolist">' + tipos.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div></div>' +
     '<div class="rc-g"><div><label for="rc-pn">Propietario · nombre</label>' + caja('rc-pn', 'Nombre completo') + '</div><div><label for="rc-pt">Teléfono (10 dígitos)</label>' + caja('rc-pt', '10 dígitos', 1) + '</div></div>' +

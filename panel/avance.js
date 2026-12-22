@@ -1,6 +1,6 @@
 'use strict';
 /* Tablero de avance del municipio. Todo sale de lo que ya devuelve el servidor (capturas por día, metas por sección, equipo, GPS y credencial). */
-const DB = { OK: '#2E7D4F', WARN: '#B26A00', BAD: '#C0392B', NAVY: '#1F2A44', GRAY: '#5B6578' };
+const DB = { OK: '#2E7D4F', WARN: '#B26A00', BAD: '#C0392B', NAVY: '#17130F', GRAY: '#5A5A5A' };
 const dbF1 = x => (Math.round(x * 10) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const dbDia = ms => { const d = new Date(ms); return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()]; };
 const dbDiaA = ms => { const d = new Date(ms); return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
@@ -33,18 +33,18 @@ function dbLinea(r, d, hoy, ritmo, dias) {
   for (let t = ini; t <= t0; t += 86400000) { acc += r.porDia[iso(t)] || 0; pts.push([X(t), Y(acc)]); }
   const l = pts[pts.length - 1];
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-height:340px" role="img" aria-label="Capturados acumulados contra la meta">';
-  [0, .25, .5, .75, 1].forEach(f => { const y = Y(r.meta * f); s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="#E8ECF3"/><text x="' + (pl - 6) + '" y="' + (y + 3) + '" font-size="10" text-anchor="end" fill="#5B6578">' + NF.format(Math.round(r.meta * f)) + '</text>'; });
-  s += '<polygon points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + ' ' + l[0].toFixed(1) + ',' + Y(0) + ' ' + pts[0][0].toFixed(1) + ',' + Y(0) + '" fill="#1F2A44" fill-opacity=".08"/>';
-  if (tD > ini) s += '<polyline points="' + X(ini).toFixed(1) + ',' + Y(0) + ' ' + X(tD).toFixed(1) + ',' + Y(r.meta).toFixed(1) + '" fill="none" stroke="#8A94A6" stroke-width="2" stroke-dasharray="2 4"/>';
+  [0, .25, .5, .75, 1].forEach(f => { const y = Y(r.meta * f); s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="#E8E4DC"/><text x="' + (pl - 6) + '" y="' + (y + 3) + '" font-size="10" text-anchor="end" fill="#5A5A5A">' + NF.format(Math.round(r.meta * f)) + '</text>'; });
+  s += '<polygon points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + ' ' + l[0].toFixed(1) + ',' + Y(0) + ' ' + pts[0][0].toFixed(1) + ',' + Y(0) + '" fill="#17130F" fill-opacity=".08"/>';
+  if (tD > ini) s += '<polyline points="' + X(ini).toFixed(1) + ',' + Y(0) + ' ' + X(tD).toFixed(1) + ',' + Y(r.meta).toFixed(1) + '" fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="2 4"/>';
   const xe = eta && eta <= tD ? eta : tD;
   if (falta > 0 && ritmo > 0) s += '<polyline points="' + l[0].toFixed(1) + ',' + l[1].toFixed(1) + ' ' + X(xe).toFixed(1) + ',' + Y(fProy).toFixed(1) + '" fill="none" stroke="#B8890B" stroke-width="2.5" stroke-dasharray="7 5"/>';
-  s += '<polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="#1F2A44" stroke-width="3" stroke-linejoin="round"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="5" fill="#1F2A44"/>';
-  s += '<text x="' + Math.max(pl + 4, l[0] - 8) + '" y="' + (l[1] - 10) + '" font-size="11" font-weight="700" fill="#1F2A44" text-anchor="' + (l[0] > W - 120 ? 'end' : 'start') + '">' + NF.format(r.total) + ' hoy</text>';
+  s += '<polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="#17130F" stroke-width="3" stroke-linejoin="round"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="5" fill="#17130F"/>';
+  s += '<text x="' + Math.max(pl + 4, l[0] - 8) + '" y="' + (l[1] - 10) + '" font-size="11" font-weight="700" fill="#17130F" text-anchor="' + (l[0] > W - 120 ? 'end' : 'start') + '">' + NF.format(r.total) + ' hoy</text>';
   s += '<text x="' + (W - pr) + '" y="12" font-size="11" font-weight="700" fill="#8A6D0B" text-anchor="end">Meta ' + NF.format(r.meta) + (eta && eta <= tD ? ' · se cumple el ' + dbDia(eta) : '') + '</text>';
   if (eta && eta <= tD) s += '<circle cx="' + X(eta).toFixed(1) + '" cy="' + Y(r.meta).toFixed(1) + '" r="5" fill="#B8890B"/>';
-  const et = (t, x, a) => '<text x="' + x + '" y="' + (H - 8) + '" font-size="10" fill="#5B6578" text-anchor="' + a + '">' + (a === 'end' ? dbDiaA(t) : dbDia(t)) + '</text>';
+  const et = (t, x, a) => '<text x="' + x + '" y="' + (H - 8) + '" font-size="10" fill="#5A5A5A" text-anchor="' + a + '">' + (a === 'end' ? dbDiaA(t) : dbDia(t)) + '</text>';
   s += et(ini, pl, 'start') + et(tD, W - pr, 'end');
-  if (X(t0) > pl + 50 && X(t0) < W - pr - 90) s += '<text x="' + X(t0).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#5B6578" text-anchor="middle">hoy</text>';
+  if (X(t0) > pl + 50 && X(t0) < W - pr - 90) s += '<text x="' + X(t0).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#5A5A5A" text-anchor="middle">hoy</text>';
   if (eta && eta < tD && X(eta) < W - pr - 100 && X(eta) > X(t0) + 40) s += '<text x="' + X(eta).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#8A6D0B" text-anchor="middle">' + dbDia(eta) + '</text>';
   return s + '</svg>';
 }
@@ -116,7 +116,7 @@ function tableroMunicipio(r, d) {
   h += '<div class="db-tiles">' + t + '</div>';
 
   // Línea + avisos
-  h += '<div class="db-row"><div class="db-c ' + (av.length || hayEq ? 'db-w5' : '') + '" style="' + (av.length || hayEq ? '' : 'flex:1 1 100%;') + 'display:flex;flex-direction:column;justify-content:space-between;gap:6px"><div class="hd"><h2>¿Vamos a llegar? Avance acumulado contra la meta</h2><div class="db-leg"><span><i style="display:inline-block;width:14px;height:3px;background:#1F2A44;vertical-align:middle;margin-right:5px"></i>Capturados</span><span><i style="display:inline-block;width:14px;border-top:3px dashed #B8890B;vertical-align:middle;margin-right:5px"></i>Al ritmo de hoy</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #8A94A6;vertical-align:middle;margin-right:5px"></i>Ritmo necesario</span></div></div>' +
+  h += '<div class="db-row"><div class="db-c ' + (av.length || hayEq ? 'db-w5' : '') + '" style="' + (av.length || hayEq ? '' : 'flex:1 1 100%;') + 'display:flex;flex-direction:column;justify-content:space-between;gap:6px"><div class="hd"><h2>¿Vamos a llegar? Avance acumulado contra la meta</h2><div class="db-leg"><span><i style="display:inline-block;width:14px;height:3px;background:#17130F;vertical-align:middle;margin-right:5px"></i>Capturados</span><span><i style="display:inline-block;width:14px;border-top:3px dashed #B8890B;vertical-align:middle;margin-right:5px"></i>Al ritmo de hoy</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #888888;vertical-align:middle;margin-right:5px"></i>Ritmo necesario</span></div></div>' +
     dbLinea(r, d, hoy, ritmo, dias) + '<div class="db-pills">' +
     (falta > 0 && r.total ? '<div style="background:' + (bien ? '#EAF5EE;color:#1E5C3A' : '#FCF3DC;color:#6B4400') + '"><b>' + (bien ? 'Van adelante del ritmo.' : 'Van abajo del ritmo.') + '</b> Llevan ' + dbF1(ritmo) + ' por día y se necesitan ' + dbF1(nec) + '.</div>' : '') +
     (eta != null ? '<div style="background:#FCF3DC;color:#6B4400">' + (antes >= 0 ? '<b>Cumplen ' + NF.format(antes) + ' días antes</b> de la elección si mantienen el ritmo.' : '<b>Les faltarían ' + NF.format(-antes) + ' días</b> para la meta si mantienen el ritmo.') + '</div>' : '') + '</div></div>' +
@@ -143,7 +143,7 @@ function tableroMunicipio(r, d) {
     const sem = []; for (let i = 7; i >= 0; i--) sem.push(lunes(hoy) - i * 7 * 86400000);
     const cel = filas.slice().sort((a, b) => a.s.localeCompare(b.s, undefined, { numeric: true })).map(f => ({ f, v: sem.map(w => { let n = 0; f.mi.forEach(p => Object.keys(p.porDia || {}).forEach(k => { if (lunes(k) === w) n += p.porDia[k]; })); return n; }) }));
     const mxc = Math.max(1, ...cel.map(c => Math.max(...c.v)));
-    h += '<div class="db-row"><div class="db-c db-w5"><div class="hd"><h2>Mapa de calor: capturas por sección y semana</h2><span class="sub">Menos <i style="display:inline-block;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#EEF1F7,#1F2A44);vertical-align:middle"></i> Más</span></div><div class="db-heat" style="grid-template-columns:44px repeat(8,1fr)"><div></div>' + sem.map(w => '<div class="h">' + dbDia(w) + '</div>').join('');
+    h += '<div class="db-row"><div class="db-c db-w5"><div class="hd"><h2>Mapa de calor: capturas por sección y semana</h2><span class="sub">Menos <i style="display:inline-block;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#F1EEE6,#17130F);vertical-align:middle"></i> Más</span></div><div class="db-heat" style="grid-template-columns:44px repeat(8,1fr)"><div></div>' + sem.map(w => '<div class="h">' + dbDia(w) + '</div>').join('');
     cel.forEach(c => { h += '<div class="s">' + esc(c.f.s) + '</div>' + c.v.map(v => { const k = Math.min(1, v / mxc); return '<div style="background:rgb(' + Math.round(238 - k * 207) + ',' + Math.round(241 - k * 199) + ',' + Math.round(247 - k * 179) + ');color:' + (k > .45 ? '#fff' : '#3A4560') + '">' + v + '</div>'; }).join(''); });
     h += '</div><div class="nt">Cada columna es una semana (la fecha es su lunes). Una fila que se aclara hacia la derecha es una sección que se enfría. Cuenta lo que capturó la estructura de cada sección.</div></div>' +
       '<div class="db-c db-w2" style="display:flex;flex-direction:column;gap:6px"><div class="hd"><h2>Estructura que falta por sección</h2><span class="sub">activos / necesarios</span></div>' +

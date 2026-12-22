@@ -17,7 +17,7 @@ function vistaEquipo() {
   const el = $('p-equipo');
   if (!el.dataset.listo) {
     el.dataset.listo = '1';
-    el.innerHTML = (ROL === 'admin' ? '<div class="card"><label for="eq-mun" style="margin-top:0">Municipio</label><select id="eq-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') +
+    el.innerHTML = (function () { return '<div class="nv-hd"><div><div class="nv-k">Estructura de Promoción</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Promotores, coordinadores y metas por sección</div>' + (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="eq-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div></div>'; })() +
       '<div id="eq-msg"></div><div id="eq-cuerpo"></div>';
     if (ROL === 'admin') $('eq-mun').onchange = () => { eqReset($('eq-mun').value); eqCargar(); };
   }
@@ -47,7 +47,7 @@ function eqPintar() {
   const act = d.promotores.filter(p => p.estado === 'ACTIVO'), pend = d.promotores.filter(p => p.estado === 'PENDIENTE'), baja = d.promotores.filter(p => p.estado === 'BAJA' || p.estado === 'RECHAZADO');
   if (EQ.claveSec) { const s = d.secciones.find(x => x.seccion === EQ.claveSec.seccion); EQ.claveSec = s ? { seccion: s.seccion, clave: s.clave } : null; }
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
-  const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#8A94A6' : rEq >= 1 ? '#1E8449' : rEq >= .7 ? '#B8890B' : '#C0392B';
+  const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#888888' : rEq >= 1 ? '#1E8449' : rEq >= .7 ? '#B8890B' : '#C0392B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Promoción · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' +
     kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
@@ -58,7 +58,7 @@ function eqPintar() {
     '<div class="eq-resumen"><span>Metas repartidas entre las secciones: <b>' + eqNum(d.sumaMetasSecciones) + '</b> de ' + eqNum(d.metaMunicipio) + (d.metaMunicipio ? ' · faltan por repartir <b>' + eqNum(Math.max(0, d.metaMunicipio - d.sumaMetasSecciones)) + '</b>' : '') + '</span><button class="lnk" id="eq-ajustes-b">Editar</button></div>' +
     '<div id="eq-ajustes" hidden><div class="fila" style="flex-wrap:wrap;gap:12px">' +
     '<div style="flex:1;min-width:200px"><label for="eq-meta">Meta del municipio</label><div class="fila"><input class="txt" id="eq-meta" inputmode="numeric" value="' + eqCaja(d.metaMunicipio) + '"><button class="btn sec sm" id="eq-meta-g">Guardar</button></div></div>' +
-    '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor (de 10 a 50)</label><div class="nota" style="font-size:12px;color:#5b6477;margin:0 0 4px">Solo para calcular cuántos promotores necesitas. No limita el registro de promovidos.</div><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' + '</div>' +
+    '<div style="flex:1;min-width:200px"><label for="eq-pp">Promovidos por promotor (de 10 a 50)</label><div class="nota" style="font-size:12px;color:#5A5A5A;margin:0 0 4px">Solo para calcular cuántos promotores necesitas. No limita el registro de promovidos.</div><div class="fila"><input class="txt" id="eq-pp" inputmode="numeric" value="' + eqCaja(pp) + '"><button class="btn sec sm" id="eq-pp-g">Guardar</button></div></div></div>' + '</div>' +
     '<div id="eq-ajuste-msg"></div>' +
     '';
   h += '</div>';
@@ -102,7 +102,7 @@ function eqPlegables() {
 
 /** Casa de la persona (solo la ve el Panel): enlace en su renglón y el mapa debajo cuando se abre. */
 const eqCasaLink = (p) => p.lat && p.lng ? ' · <button class="lnk" data-casa="' + esc(p.id) + '">📍 ' + (EQ.verCasa === p.id ? 'Ocultar casa' : 'Ver casa') + '</button>' : '';
-const eqCasaFila = (p, n) => EQ.verCasa === p.id && p.lat && p.lng ? '<tr><td colspan="' + n + '" style="background:#fafbfd"><div id="eq-casa-ver"></div></td></tr>' : '';
+const eqCasaFila = (p, n) => EQ.verCasa === p.id && p.lat && p.lng ? '<tr><td colspan="' + n + '" style="background:#FAF8F3"><div id="eq-casa-ver"></div></td></tr>' : '';
 const eqRolChip = (r) => '<span class="rol ' + (r === 'COORDINADOR' ? 'rol-c' : r === 'PROMOTOR' ? 'rol-p' : 'rol-o') + '">' + esc(eqRolTxt(r)) + '</span>';
 const eqRolTxt = (r) => r === 'COORDINADOR' ? 'Coordinador Seccional' : r === 'PROMOTOR' ? 'Promotor' : 'Clave propia';
 // Barra de filtros (cargo, sección, buscador) y atributos de fila: la usan Activos, Pendientes y Bajas
@@ -126,7 +126,7 @@ function eqTablaProm(L, bajas) {
       (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + eqCasaLink(p) + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
       '</td><td style="white-space:nowrap">' +
       (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button> <button class="lnk baja" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
-    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="3" style="background:#fafbfd">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
+    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="3" style="background:#FAF8F3">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
     h += eqCasaFila(p, 3);
   });
   return h + '</table></div>';
@@ -260,7 +260,7 @@ function eqTablaSec(d, pp) {
     '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección: su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta). Cambia si cambias esa meta. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
     '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
   info.forEach(({ s, nec, inc }) => {
-    const r = nec ? s.equipo / nec : 1, col = !nec ? '#8A94A6' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
+    const r = nec ? s.equipo / nec : 1, col = !nec ? '#888888' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
     h += '<tr class="es-fila" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
       (s.coordinador ? '<div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
       '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') + 
@@ -469,16 +469,16 @@ function eqEnlazar() {
       const c = EQ.claveSec, mun = EQ.d.municipio;
       try {
         const { svg } = eqQrSvg(c), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-        const NAVY = '#13294b', GOLD = '#c9a227', F = 'Inter, Arial, sans-serif';
-        try { await document.fonts.load('700 40px Inter'); await document.fonts.load('400 40px Inter'); } catch (e) { }
+        const NAVY = '#17130F', GOLD = '#9A9488', F = 'Manrope, Arial, sans-serif';
+        try { await document.fonts.load('700 40px Manrope'); await document.fonts.load('400 40px Manrope'); } catch (e) { }
         const rr = (x, y, w, h, r, fill, stroke, lw) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };
         const t = (txt2, y, px, wt, col) => { g.font = wt + ' ' + px + 'px ' + F; g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt2, W / 2, y); };
-        g.fillStyle = '#E9EDF4'; g.fillRect(0, 0, W, H); rr(60, 60, 960, 1230, 40, '#fff');
+        g.fillStyle = '#E8E4DC'; g.fillRect(0, 0, W, H); rr(60, 60, 960, 1230, 40, '#fff');
         g.save(); rr(60, 60, 960, 1230, 40); g.clip(); g.fillStyle = NAVY; g.fillRect(60, 60, 960, 276); g.fillStyle = GOLD; g.fillRect(60, 326, 960, 10); g.restore();
         t('ESCÁNER BINGO', 170, 76, 700, GOLD); t(mun, 255, 44, 400, '#fff'); t('Sección ' + c.seccion, 440, 64, 700, NAVY);
         const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="460" height="460"')); });
         rr(290, 490, 500, 500, 24, '#fff', GOLD, 6); g.drawImage(img, 310, 510, 460, 460);
-        t('Tu clave de sección', 1050, 34, 400, '#5a6478'); t(c.clave, 1125, 72, 700, NAVY);
+        t('Tu clave de sección', 1050, 34, 400, '#5A5A5A'); t(c.clave, 1125, 72, 700, NAVY);
         t('Escanea el QR o usa la liga del mensaje', 1205, 36, 700, NAVY); t('Solo para tu estructura. No la compartas.', 1255, 28, 400, '#78829a');
         const blob = await new Promise(r => cv.toBlob(r, 'image/png')), f = new File([blob], 'Bingo seccion ' + c.seccion + '.png', { type: 'image/png' });
         if (kMovil && navigator.canShare && navigator.canShare({ files: [f] })) {
@@ -556,7 +556,7 @@ function eqEnlazar() {
 }
 
 const eqTipoMov = (a) => /baja|rechaz|elimin|borr/i.test(a || '') ? 'baja' : /aprob|reactiv/i.test(a || '') ? 'ok' : /alta|regist|nuevo|agreg/i.test(a || '') ? 'alta' : 'cambio';
-const eqColMov = (a) => ({ baja: '#C0392B', ok: '#1E8449', alta: '#3B8FCB', cambio: '#8A94A6' })[eqTipoMov(a)];
+const eqColMov = (a) => ({ baja: '#C0392B', ok: '#1E8449', alta: '#3B8FCB', cambio: '#888888' })[eqTipoMov(a)];
 const eqDiaTxt = (f) => { const d = String(f || '').slice(0, 10), hoy = hoyISO(); if (d === hoy) return 'Hoy'; if (d === restaDias(hoy, 1)) return 'Ayer'; const m = d.split('-'); return m.length === 3 ? (+m[2]) + ' de ' + ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m[1] - 1] : d; };
 async function eqBitacora() {
   try {

@@ -1,7 +1,7 @@
 'use strict';
 /* Día D: mapa por sección con el porcentaje de participación. Solo cifras por sección, sin personas ni domicilios. */
 const DDM = { mun: '', geo: null, vb: null, vb0: null };
-const DDM_COL = { ok: '#16a53f', med: '#ffd000', bajo: '#e51c1c', sin: '#b8bec8' };   // verde, amarillo y rojo de semáforo
+const DDM_COL = { ok: '#16a53f', med: '#ffd000', bajo: '#e51c1c', sin: '#CFC9BD' };   // verde, amarillo y rojo de semáforo
 function ddMapaReset() { DD.ultimo = null; DDM.mun = ''; DDM.geo = DDM.vb = DDM.vb0 = null; }
 
 async function ddMapa(mun, r, cls) {
@@ -33,7 +33,7 @@ async function ddMapa(mun, r, cls) {
     const v = datos[s], con = v && v.esperado, k = con ? cls(v) : 'sin', pc = con ? Math.round(v.avance * 100) + '%' : '—';
     const cx = ((mayor[0] + mayor[2]) / 2).toFixed(1), cy = ((mayor[1] + mayor[3]) / 2).toFixed(1);
     p += '<path data-s="' + s + '" d="' + d + '" fill="' + DDM_COL[k] + '" fill-rule="evenodd" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Sección ' + s + ': ' + (con ? pc + ' (' + NF.format(v.votaron) + ' de ' + NF.format(v.esperado) + ')' : 'sin padrón capturado') + '</title></path>';
-    t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#13294b" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '">' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="1.15em">V ' + pc + '</tspan>' : '') + '</text>';
+    t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#17130F" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '">' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="1.15em">V ' + pc + '</tspan>' : '') + '</text>';
   });
   const punto = (k, tx) => '<span style="display:inline-block;margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + DDM_COL[k] + ';vertical-align:-2px"></i> ' + tx + '</span>';
   caja.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa por sección</h2><button class="btn sm sec" id="dd-ver">Ocultar mapa ▴</button></div><div id="dd-mapa-in"><label for="dd-sec" style="margin-top:0">Acercar a una sección</label><select id="dd-sec"><option value="">Todo el municipio</option>' + dib.slice().sort((a, b) => a - b).map(s => '<option>' + s + '</option>').join('') + '</select>' +

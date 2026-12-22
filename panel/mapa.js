@@ -1,7 +1,7 @@
 'use strict';
 /* Mapa de promovidos por sección. Usa las funciones del Panel (api, esc, aviso, NF, sinAcento). */
 let MP = null;
-const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#13294b'];
+const MP_COL = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#1F3F6E'];
 
 // ---------- El mapa se actualiza solo: cada 5 s mira si el municipio tiene algo nuevo (consulta ligera)
 let MPV = null, MGEN = 0, MEN = 0, MSEQ = 0, MAPL = 0;   // MGEN: cambia al salir; MEN: consultas en camino; MSEQ/MAPL: orden de las consultas
@@ -130,7 +130,7 @@ function dibujarMapa(dib) {
       if (!mayor || (c[2] - c[0]) * (c[3] - c[1]) > (mayor[2] - mayor[0]) * (mayor[3] - mayor[1])) mayor = c;
     });
     MP.caja[s] = mayor;
-    p += '<path data-s="' + s + '" d="' + d + '" fill-rule="evenodd" stroke="#64708a" stroke-width="1" vector-effect="non-scaling-stroke" style="cursor:pointer"><title></title></path>';
+    p += '<path data-s="' + s + '" d="' + d + '" fill-rule="evenodd" stroke="#5A5A5A" stroke-width="1" vector-effect="non-scaling-stroke" style="cursor:pointer"><title></title></path>';
     t += '<text data-s="' + s + '" x="' + ((mayor[0] + mayor[2]) / 2).toFixed(1) + '" y="' + ((mayor[1] + mayor[3]) / 2).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none;paint-order:stroke" stroke="#fff">' + s + '</text>';
   });
   $('mp-svg').innerHTML = '<svg width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Mapa de secciones">' + p + t + '</svg>';
@@ -166,14 +166,14 @@ function pintarColores() {
   svg.querySelectorAll('path').forEach(p => {
     const s = p.dataset.s;
     p.setAttribute('fill', mpColor(s, mx));
-    p.setAttribute('stroke', s === MP.sel ? '#c9a227' : '#64708a'); p.setAttribute('stroke-width', s === MP.sel ? 4 : 1);
+    p.setAttribute('stroke', s === MP.sel ? '#9A9488' : '#5A5A5A'); p.setAttribute('stroke-width', s === MP.sel ? 4 : 1);
     p.firstChild.textContent = 'Sección ' + s + ': ' + mpN(s) + ' promovidos (' + mpTxtPct(mpPct(s)) + ')';
   });
   if (!mx) { $('mp-ley').textContent = 'Todavía no hay promovidos capturados en este municipio.'; return; }
   const f = v => MP.modo === 'n' ? NF.format(Math.floor(v)) : mpTxtPct(v);
   // En cantidades solo se muestran los tonos que pueden aparecer (con pocos promovidos no se repite "hasta 1")
   const rango = i => { if (MP.modo !== 'n') return 'hasta ' + f(mx * i / 5); const a = Math.floor(mx * (i - 1) / 5) + 1, b = Math.floor(mx * i / 5); return b < a ? '' : a === b ? NF.format(a) : NF.format(a) + ' a ' + NF.format(b); };
-  $('mp-ley').innerHTML = MP_COL.map((c, i) => { const t = i === 0 ? 'sin promovidos' : rango(i); return t ? '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border:1px solid #64708a;vertical-align:-2px"></i> ' + t + '</span>' : ''; }).join('');
+  $('mp-ley').innerHTML = MP_COL.map((c, i) => { const t = i === 0 ? 'sin promovidos' : rango(i); return t ? '<span style="display:inline-block;margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';border:1px solid #5A5A5A;vertical-align:-2px"></i> ' + t + '</span>' : ''; }).join('');
 }
 function listaPersonas(l, conSeccion) {
   return '<div class="tabla"><table><tr>' + (conSeccion ? '<th>Secc.</th>' : '') + '<th>Nombre y domicilio</th><th>Promotor</th></tr>' +

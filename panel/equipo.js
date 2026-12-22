@@ -47,7 +47,7 @@ function eqPintar() {
   const act = d.promotores.filter(p => p.estado === 'ACTIVO'), pend = d.promotores.filter(p => p.estado === 'PENDIENTE'), baja = d.promotores.filter(p => p.estado === 'BAJA' || p.estado === 'RECHAZADO');
   if (EQ.claveSec) { const s = d.secciones.find(x => x.seccion === EQ.claveSec.seccion); EQ.claveSec = s ? { seccion: s.seccion, clave: s.clave } : null; }
   const pp = d.porPromotor || 0, nec = d.promotoresNecesarios, kpiV = (id, n, t) => kpi(n, t).replace('<div class="kpi">', '<div class="kpi" id="' + id + '" data-v="' + (+String(n).replace(/\D/g, '') || 0) + '">');
-  const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#888888' : rEq >= 1 ? '#1E8449' : rEq >= .7 ? '#B8890B' : '#C0392B';
+  const rEq = nec ? act.length / nec : 1, colEq = !pp ? '#888888' : rEq >= .8 ? '#3A9163' : rEq >= .5 ? '#A8741A' : '#C23B2B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Promoción · ' + esc(d.municipio) + '</h2><button class="btn sm" id="eq-nuevo">+ Agregar</button></div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' +
     kpiV('k-meta', eqNum(d.metaMunicipio), 'Meta de promovidos del municipio') +
@@ -119,15 +119,18 @@ const eqFilaAttr = (p) => ' class="eq-fila r-' + (p.rol === 'COORDINADOR' ? 'c' 
 function eqTablaProm(L, bajas) {
   if (!L.length) return '<div class="card"><p class="sub">' + (bajas ? 'Nadie ha sido dado de baja.' : 'Todavía no hay personas. Usa «+ Agregar».') + '</p></div>';
   let h = '<div class="card tabla">' + (bajas ? '' : '<h2 style="margin:0 0 10px">Coordinadores y Promotores de Sección</h2>') + eqBarraFiltros(L) +
-    '<table><tr><th>Nombre</th><th>Sección</th><th></th></tr>';
+    '<table class="eq-t5"><tr><th>Nombre</th><th>Cargo</th><th>Teléfono</th><th>Sección</th><th></th></tr>';
   L.forEach(p => {
-    const nuevo = !!p.rol;
-    h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b><div class="sub">' + eqRolChip(p.rol) + ' · ' + esc(p.telefono || 'sin teléfono') +
-      (bajas ? ' · ' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') : '') + eqCasaLink(p) + '</div></td><td>' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') +
-      '</td><td style="white-space:nowrap">' +
+    const nuevo = !!p.rol, casa = p.lat && p.lng ? '<button class="lnk" data-casa="' + esc(p.id) + '">📍 ' + (EQ.verCasa === p.id ? 'Ocultar casa' : 'Ver casa') + '</button>' : '';
+    h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b>' +
+      (bajas ? '<div class="sub">' + (p.estado === 'RECHAZADO' ? 'rechazado' : 'baja ' + esc(p.baja || '')) + (p.motivo ? ' · ' + esc(p.motivo) : '') + '</div>' : '') + '</td>' +
+      '<td data-l="Cargo">' + eqRolChip(p.rol) + '</td>' +
+      '<td data-l="Teléfono">' + esc(p.telefono || 'sin teléfono') + (casa ? '<div class="sub">' + casa + '</div>' : '') + '</td>' +
+      '<td data-l="Sección">' + (p.secciones.length ? esc(p.secciones.join(', ')) : '<span class="sub">sin sección</span>') + '</td>' +
+      '<td class="eq-acc" style="white-space:nowrap">' +
       (bajas ? (p.estado === 'BAJA' ? '<button class="lnk" data-re="' + esc(p.id) + '">Reactivar</button>' : '') : nuevo ? '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button> <button class="lnk baja" data-bj="' + esc(p.id) + '">Dar de baja</button>' : '<button class="lnk" data-ed="' + esc(p.id) + '">Editar</button>') + '</td></tr>';
-    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="3" style="background:#FAF8F3">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
-    h += eqCasaFila(p, 3);
+    if (EQ.editando === p.id && !bajas) h += '<tr><td colspan="5" style="background:#FAF8F3">' + (nuevo ? eqFormEditar(p) : eqFormulario(p)) + '</td></tr>';
+    h += eqCasaFila(p, 5);
   });
   return h + '</table></div>';
 }
@@ -169,10 +172,13 @@ function eqFiltrosSec() {
 
 function eqTablaPend(L) {
   if (!L.length) return '<div class="card"><p class="sub">No hay registros por aprobar.</p></div>';
-  let h = '<div class="card tabla"><p class="sub" style="margin:0 0 8px">Se registraron solos con la clave de su sección. Mientras no los apruebes no pueden entrar. El coordinador seccional aprueba a sus promotores; tú, a los coordinadores.</p><div id="eq-pen-msg"></div>' + eqBarraFiltros(L) + '<table><tr><th>Persona</th><th>Sección</th><th>Registrado</th><th></th></tr>';
+  let h = '<div class="card tabla"><p class="sub" style="margin:0 0 8px">Se registraron solos con la clave de su sección. Mientras no los apruebes no pueden entrar. El coordinador seccional aprueba a sus promotores; tú, a los coordinadores.</p><div id="eq-pen-msg"></div>' + eqBarraFiltros(L) + '<table class="eq-t6"><tr><th>Nombre</th><th>Cargo</th><th>Teléfono</th><th>Sección</th><th>Registrado</th><th></th></tr>';
   L.forEach(p => {
-    h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b><div class="sub">' + eqRolChip(p.rol) + ' · ' + esc(p.telefono || 'sin teléfono') + (p.seccionCred ? ' · credencial de la sección ' + esc(p.seccionCred) : '') + eqCasaLink(p) + '</div></td><td>' + esc(p.secciones.join(', ')) +
-      '</td><td class="sub">' + esc(p.alta) + '</td><td style="white-space:nowrap"><button class="btn sm" style="margin:0 6px 0 0" data-ap="' + esc(p.id) + '">Aprobar</button><button class="lnk mal" data-rz="' + esc(p.id) + '">Rechazar</button></td></tr>' + eqCasaFila(p, 4);
+    const casa = p.lat && p.lng ? '<button class="lnk" data-casa="' + esc(p.id) + '">📍 ' + (EQ.verCasa === p.id ? 'Ocultar casa' : 'Ver casa') + '</button>' : '';
+    h += '<tr' + eqFilaAttr(p) + '><td><b>' + esc(p.nombre) + '</b>' + (p.seccionCred ? '<div class="sub">credencial de la sección ' + esc(p.seccionCred) + '</div>' : '') + '</td>' +
+      '<td data-l="Cargo">' + eqRolChip(p.rol) + '</td><td data-l="Teléfono">' + esc(p.telefono || 'sin teléfono') + (casa ? '<div class="sub">' + casa + '</div>' : '') + '</td>' +
+      '<td data-l="Sección">' + esc(p.secciones.join(', ')) + '</td><td class="sub" data-l="Registrado">' + esc(p.alta) + '</td>' +
+      '<td class="eq-acc" style="white-space:nowrap"><button class="btn sm" style="margin:0 6px 0 0" data-ap="' + esc(p.id) + '">Aprobar</button><button class="lnk mal" data-rz="' + esc(p.id) + '">Rechazar</button></td></tr>' + eqCasaFila(p, 6);
   });
   return h + '</table></div>';
 }
@@ -260,7 +266,7 @@ function eqTablaSec(d, pp) {
     '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección: su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta). Cambia si cambias esa meta. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
     '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
   info.forEach(({ s, nec, inc }) => {
-    const r = nec ? s.equipo / nec : 1, col = !nec ? '#888888' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B', n = s.promotores.length;
+    const r = nec ? s.equipo / nec : 1, col = !nec ? '#888888' : r >= .8 ? '#3A9163' : r >= .5 ? '#A8741A' : '#C23B2B', n = s.promotores.length;
     h += '<tr class="es-fila" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
       (s.coordinador ? '<div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
       '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') + 

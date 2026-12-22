@@ -205,3 +205,23 @@ header { background:#F3EEE3 !important; }
 select { background:#fff !important; color:#17130F !important; border:1px solid #D8D0C2 !important; border-radius:10px !important; font-family:Manrope,system-ui,sans-serif; font-size:15px; font-weight:700; padding:11px 14px; cursor:pointer; }
 select:focus { outline:none !important; border-color:#A87B53 !important; box-shadow:0 0 0 3px rgba(168,123,83,.2); }
 select option { font-weight:500; }
+
+/* Estructura de Promoción: columnas repartidas en todo el ancho */
+.eq-resumen { justify-content:space-between; }
+@media (min-width:701px) {
+  #eq-cuerpo .card.tabla table.eq-t5 { table-layout:fixed; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(1) { width:32%; } #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(2) { width:17%; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(3) { width:19%; } #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(4) { width:14%; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(5) { width:18%; }
+  #eq-cuerpo .card.tabla table.eq-t6 { table-layout:fixed; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(1) { width:26%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(2) { width:15%; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(3) { width:17%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(4) { width:11%; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(5) { width:13%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(6) { width:18%; }
+  #eq-cuerpo table.eq-t5 td.eq-acc, #eq-cuerpo table.eq-t6 td.eq-acc, #eq-cuerpo table.eq-t5 th:last-child, #eq-cuerpo table.eq-t6 th:last-child { text-align:right; }
+  #eq-cuerpo table.eq-t5 td, #eq-cuerpo table.eq-t6 td { vertical-align:middle; }
+}
+#eq-cuerpo > .card:first-child > .fila h2 { flex:1; }
+#eq-cuerpo .kpi .n { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:28px; }
+#eq-cuerpo .kpi { border:1px solid #E8E4DC; border-radius:14px; }
+#eq-cuerpo .tabs.nav { margin:14px 0 !important; }
+@media (max-width:640px) { #eq-cuerpo > .card:first-child > .fila { flex-wrap:wrap; gap:8px; } #eq-cuerpo > .card:first-child > .fila h2 { flex-basis:100%; font-size:20px; } }

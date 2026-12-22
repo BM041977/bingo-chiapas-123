@@ -249,6 +249,7 @@ function nvAdmin(ms, d) {
   const falta = Math.max(0, T.meta - T.total), ritmo = suma(T.porDia, restaDias(hoy, 6)) / 7, proy = T.meta ? (T.total + ritmo * diasF) * 100 / T.meta : null;
   const upd = T.act ? new Date(T.act).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }) : '';
   const filas = ms.map(m => { const c7 = suma(m.porDia || {}, restaDias(hoy, 6)), f = Math.max(0, m.meta - m.total); return { m, nombre: m.nombre, key: m.nombre.replace(/ /g, '_'), meta: m.meta, c: m.total, pct: m.meta ? m.total * 100 / m.meta : 0, c7, falta: f }; });
+  const repNec = T.casillas * 2, repReg = ms.reduce((a, m) => a + (m.reps || 0), 0);
   const iniciados = filas.filter(f => f.c > 0).length, sin7 = filas.filter(f => f.c > 0 && !f.c7).length, sinNada = filas.length - iniciados;
   const colM = f => f.pct >= 80 ? 'var(--ok)' : f.pct >= 50 ? '#E6B23A;color:#2b1f00' : f.c ? 'var(--bad)' : '#A39E92';
   let h = '<div id="nv-raiz" class="nv">';
@@ -257,6 +258,7 @@ function nvAdmin(ms, d) {
   h += '<div class="nv-rings">' +
     nvTarjeta('', 'META', NF.format(T.meta), 'suma de las metas de los municipios' + (proy != null && T.total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null ? 0 : proy, proy == null || !T.total ? 'var(--gold)' : nvCol(proy)) +
     nvTarjeta('', 'PROMOVIDOS', NF.format(T.total), T.meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', T.meta ? T.total * 100 / T.meta : 0, T.meta && T.total >= T.meta ? 'var(--ok)' : 'var(--ok)') +
+    nvTarjeta('', 'REPRESENTANTES', NF.format(repReg) + ' / ' + NF.format(repNec), repNec > repReg ? 'faltan ' + NF.format(repNec - repReg) + ' · 2 por casilla' : 'meta cumplida', repNec ? repReg * 100 / repNec : 0, 'var(--ok)') +
     nvTarjeta('', 'MUNICIPIOS CON CAPTURAS', NF.format(iniciados) + ' / ' + NF.format(ms.length), sinNada ? 'faltan ' + NF.format(sinNada) + ' por empezar' : 'todos ya empezaron', ms.length ? iniciados * 100 / ms.length : 0, iniciados >= ms.length ? 'var(--ok)' : 'var(--ok)') + '</div>';
   h += nvGrafica(T.porDia, falta, sem, hoy, t0, '');
   const av = [];

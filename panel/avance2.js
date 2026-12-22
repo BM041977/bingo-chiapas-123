@@ -102,7 +102,7 @@ function nvGrafica(porDia, falta, sem, hoy, t0, S) {
       (necSem ? '<div class="nv-necesario" style="bottom:' + (Math.round(necSem / mx * H) + 26) + 'px"><span>Necesario: ' + NF.format(necSem) + ' por semana</span></div>' : '') + '</div>' +
       '<div class="nv-leg"><span><i style="background:var(--ok)"></i>Semana que cumple</span><span><i style="background:var(--bad)"></i>Semana por debajo de lo necesario</span></div>';
     if (sel) {
-      const DN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], mxd = Math.max(1, ...sel.dias), mejor = sel.dias.indexOf(Math.max(...sel.dias));
+      const DN = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], mxd = Math.max(1, ...sel.dias), mejor = sel.dias.indexOf(Math.max(...sel.dias));
       const ceros = DN.filter((x, i) => !sel.dias[i] && dUTC(iso(sel.w + i * 86400000)) <= t0);
       h += '<div class="nv-dia"><div class="nv-dh"><b>SEMANA DEL ' + etSem(sel.w).toUpperCase() + ' · POR DÍA</b><span>' + (sel.n ? 'Día que más capturaron: <b style="color:var(--ok)">' + DN[mejor] + ' (' + NF.format(sel.dias[mejor]) + ')</b>' : 'Sin capturas esta semana') + (ceros.length && sel.n ? ' · Sin capturas: <b style="color:var(--bad)">' + ceros.join(', ') + '</b>' : '') + '</span></div><div class="nv-dbar">' +
         sel.dias.map((v, i) => '<div><span class="v">' + NF.format(v) + '</span><i style="height:' + Math.max(3, Math.round(v / mxd * 80)) + 'px;background:' + (v && i === mejor ? 'var(--ok)' : '#B5D9C3') + '"></i><span class="e">' + DN[i] + '</span></div>').join('') + '</div></div>';

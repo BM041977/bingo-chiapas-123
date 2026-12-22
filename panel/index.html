@@ -199,8 +199,8 @@
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=60"></script>
 <script src="casillas.js?v=13"></script>
-<script src="avance.js?v=4"></script>
-<script src="avance2.js?v=17"></script>
+<script src="avance.js?v=5"></script>
+<script src="avance2.js?v=18"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -316,7 +316,7 @@ iniciarLogin();
 // ---------- fechas y agrupación
 function dUTC(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }
 function iso(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
-function lunes(s) { const ms = dUTC(s), dow = (new Date(ms).getUTCDay() + 6) % 7; return ms - dow * 86400000; }
+function lunes(s) { const ms = dUTC(s), dow = new Date(ms).getUTCDay(); /* la semana empieza en domingo */ return ms - dow * 86400000; }
 function etSem(ms) { const d = new Date(ms); return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()]; }
 function hoyMX() { return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' })); }
 function hoyISO() { const h = hoyMX(); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); }

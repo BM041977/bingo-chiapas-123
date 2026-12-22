@@ -562,7 +562,7 @@ function eqEnlazar() {
 }
 
 const eqTipoMov = (a) => /baja|rechaz|elimin|borr/i.test(a || '') ? 'baja' : /aprob|reactiv/i.test(a || '') ? 'ok' : /alta|regist|nuevo|agreg/i.test(a || '') ? 'alta' : 'cambio';
-const eqColMov = (a) => ({ baja: '#C0392B', ok: '#1E8449', alta: '#3B8FCB', cambio: '#888888' })[eqTipoMov(a)];
+const eqColMov = (a) => ({ baja: '#C23B2B', ok: '#3A9163', alta: '#A87B53', cambio: '#888888' })[eqTipoMov(a)];
 const eqDiaTxt = (f) => { const d = String(f || '').slice(0, 10), hoy = hoyISO(); if (d === hoy) return 'Hoy'; if (d === restaDias(hoy, 1)) return 'Ayer'; const m = d.split('-'); return m.length === 3 ? (+m[2]) + ' de ' + ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m[1] - 1] : d; };
 async function eqBitacora() {
   try {

@@ -68,7 +68,7 @@ function ubicarPersona(L, D, p) {
 }
 
 let PT = null;
-const PT_COL = { man: '#1e8449', gps: '#1e8449', ok: '#2471a3', calle: '#2471a3', var: '#d68910' };
+const PT_COL = { man: '#3A9163', gps: '#3A9163', ok: '#2471a3', calle: '#2471a3', var: '#A8741A' };
 const PT_LEY = [['Ubicación precisa', ['man', 'gps']], ['Aproximada por dirección', ['ok', 'calle']], ['Por revisar', ['var']]];
 const PT_TXT = { man: 'Punto movido a mano', gps: 'GPS de la foto', ok: 'Calle y número (aproximado)', calle: 'Solo la calle', var: 'Número repetido: por revisar', no: 'No encontré la calle', sec: 'Sección que no es del municipio', pend: 'Sección pendiente' };
 

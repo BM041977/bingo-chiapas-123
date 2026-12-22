@@ -336,3 +336,17 @@ select option { font-weight:500; }
 .dd-top2 { margin-top:12px; }
 #dd-tab table td:first-child b, #dd-tab table td.num b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:17px; color:var(--navy); }
 #p-dia input.txt, #p-mapa input.txt { color:var(--navy); font-family:Manrope,sans-serif; }
+
+/* Accesos y Ajustes: mismas tarjetas, letras y colores que Avance y Mapa */
+.ac-l, .ad-c { border:1px solid var(--line); box-shadow:none; border-radius:16px; }
+.ac-h { font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--mut); }
+.ac-r { border-top:1px solid var(--line); }
+.ac-r > b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:18px; color:var(--navy); }
+.cd { background:var(--soft); color:var(--navy); }
+.cd.v { background:#F3EEE3; }
+.ac-r .bt button { font-weight:700; border-radius:10px; }
+.ac-nota { border-top:1px solid var(--line); }
+.aj-fecha { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:34px; color:var(--navy); letter-spacing:0; }
+.aj-zona { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+.aj-zona b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; color:var(--navy); margin-bottom:6px; }
+.aj-zona button { font-weight:700; }

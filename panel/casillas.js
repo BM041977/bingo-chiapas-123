@@ -30,7 +30,7 @@ function rcPintar() {
   const reg = cas.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0);
   const inc = cas.filter(c => !rcCompleta(c)), r = total ? reg / total : 0;
   const pend = []; cas.forEach(c => [['propietario', 'Propietario'], ['suplente', 'Suplente']].forEach(k => { const p = c[k[0]]; if (p && p.estado === 'POR_APROBAR') pend.push({ seccion: c.seccion, casilla: c.casilla, cargo: k[0], rol: k[1], p }); }));
-  const col = !total ? '#888888' : r >= 1 ? '#1E8449' : r >= .7 ? '#B8890B' : '#C0392B';
+  const col = !total ? '#888888' : r >= .8 ? '#3A9163' : r >= .5 ? '#A8741A' : '#C23B2B';
   let h = '<div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Estructura de Representantes de Casilla · ' + esc(d.municipio || RC.mun) + '</h2><button class="btn sm" id="rc-nueva">+ Agregar casilla</button></div><div id="rc-form"' + (RC.abierto ? '' : ' hidden') + '>' + rcFormulario(d) + '</div>' +
     '<div class="kpis eq4" style="margin:10px 0 6px">' + kpi(eqNum(d.casillasMunicipio || 0), 'Casillas del municipio') + kpi(eqNum(por), 'Representantes por casilla') + kpi(eqNum(total), 'Representantes necesarios') +
     '<div class="kpi" style="border-top:3px solid ' + col + '"><div class="n" style="color:' + col + '">' + eqNum(reg) + (total ? ' <span style="font-size:15px;font-weight:600">de ' + eqNum(total) + '</span>' : '') + '</div><div class="t">Estructura armada' + (total && reg < total ? ' · faltan ' + eqNum(total - reg) : '') + '</div>' +
@@ -48,7 +48,7 @@ function rcPintar() {
       RC.abierto = true; $('rc-form').hidden = false; $('rc-fsec').value = sec; $('rc-ftipo').value = cas; $('rc-fsec').dispatchEvent(new Event('input'));
       $('rc-fsec').value = sec; $('rc-ftipo').dispatchEvent(new Event('input')); $('rc-ftit').textContent = 'Editar casilla · Sección ' + sec + ' · ' + cas; $('rc-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rc-pn').focus();
     } else if (b.hasAttribute('data-qt')) {
-      td.innerHTML = '<span class="sub" style="color:#C0392B">¿Quitar?</span> <button class="btn sm" data-si style="margin:0 4px">Sí</button><button class="btn sec sm" data-no style="margin:0">No</button>';
+      td.innerHTML = '<span class="sub" style="color:#C23B2B">¿Quitar?</span> <button class="btn sm" data-si style="margin:0 4px">Sí</button><button class="btn sec sm" data-no style="margin:0">No</button>';
     } else if (b.hasAttribute('data-no')) { rcPintar();
     } else if (b.hasAttribute('data-si')) {
       b.disabled = true;
@@ -80,7 +80,7 @@ function rcTabla(L) {
     '<table><tr><th>Sección</th><th>Casilla</th><th>Propietario</th><th>Suplente</th><th>Estado</th><th>Acciones</th></tr>';
   L.forEach(c => {
     const ok = rcCompleta(c), sinp = !c.propietario, sins = !c.suplente;
-    const est = ok ? '<b style="color:#1E8449">Completa</b>' : (sinp && sins ? '<b style="color:#C0392B">Sin registrar</b>' : '<b style="color:#B8890B">Falta ' + (sinp ? 'propietario' : 'suplente') + '</b>');
+    const est = ok ? '<b style="color:#3A9163">Completa</b>' : (sinp && sins ? '<b style="color:#C23B2B">Sin registrar</b>' : '<b style="color:#A8741A">Falta ' + (sinp ? 'propietario' : 'suplente') + '</b>');
     h += '<tr class="eq-fila r-' + (ok ? 'p' : 'o') + '" data-sinp="' + (sinp ? 1 : '') + '" data-sins="' + (sins ? 1 : '') + '" data-sec="' + esc(c.seccion) + '" data-q="' + esc(sinAcento([c.propietario && c.propietario.nombre, c.propietario && c.propietario.telefono, c.suplente && c.suplente.nombre, c.suplente && c.suplente.telefono, c.seccion, c.casilla].filter(Boolean).join(' '))) + '">' +
       '<td><b>' + esc(c.seccion) + '</b></td><td>' + esc(c.casilla) + '</td><td>' + quien(c.propietario, false, 'propietario', c) + '</td><td>' + quien(c.suplente, true, 'suplente', c) + '</td><td>' + est + '</td><td class="rc-acc" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '"><button class="btn sec sm" data-ed style="margin:0 4px 0 0">Editar</button><button class="btn sec sm" data-qt style="margin:0">Quitar</button></td></tr>';
   });

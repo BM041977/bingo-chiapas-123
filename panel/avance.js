@@ -1,6 +1,6 @@
 'use strict';
 /* Tablero de avance del municipio. Todo sale de lo que ya devuelve el servidor (capturas por día, metas por sección, equipo, GPS y credencial). */
-const DB = { OK: '#2E7D4F', WARN: '#B26A00', BAD: '#C0392B', NAVY: '#17130F', GRAY: '#5A5A5A' };
+const DB = { OK: '#3A9163', WARN: '#A8741A', BAD: '#C23B2B', NAVY: '#17130F', GRAY: '#5A5A5A' };
 const dbF1 = x => (Math.round(x * 10) / 10).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const dbDia = ms => { const d = new Date(ms); return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()]; };
 const dbDiaA = ms => { const d = new Date(ms); return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
@@ -37,15 +37,15 @@ function dbLinea(r, d, hoy, ritmo, dias) {
   s += '<polygon points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + ' ' + l[0].toFixed(1) + ',' + Y(0) + ' ' + pts[0][0].toFixed(1) + ',' + Y(0) + '" fill="#17130F" fill-opacity=".08"/>';
   if (tD > ini) s += '<polyline points="' + X(ini).toFixed(1) + ',' + Y(0) + ' ' + X(tD).toFixed(1) + ',' + Y(r.meta).toFixed(1) + '" fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="2 4"/>';
   const xe = eta && eta <= tD ? eta : tD;
-  if (falta > 0 && ritmo > 0) s += '<polyline points="' + l[0].toFixed(1) + ',' + l[1].toFixed(1) + ' ' + X(xe).toFixed(1) + ',' + Y(fProy).toFixed(1) + '" fill="none" stroke="#B8890B" stroke-width="2.5" stroke-dasharray="7 5"/>';
+  if (falta > 0 && ritmo > 0) s += '<polyline points="' + l[0].toFixed(1) + ',' + l[1].toFixed(1) + ' ' + X(xe).toFixed(1) + ',' + Y(fProy).toFixed(1) + '" fill="none" stroke="#A8741A" stroke-width="2.5" stroke-dasharray="7 5"/>';
   s += '<polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="#17130F" stroke-width="3" stroke-linejoin="round"/><circle cx="' + l[0] + '" cy="' + l[1] + '" r="5" fill="#17130F"/>';
   s += '<text x="' + Math.max(pl + 4, l[0] - 8) + '" y="' + (l[1] - 10) + '" font-size="11" font-weight="700" fill="#17130F" text-anchor="' + (l[0] > W - 120 ? 'end' : 'start') + '">' + NF.format(r.total) + ' hoy</text>';
-  s += '<text x="' + (W - pr) + '" y="12" font-size="11" font-weight="700" fill="#8A6D0B" text-anchor="end">Meta ' + NF.format(r.meta) + (eta && eta <= tD ? ' · se cumple el ' + dbDia(eta) : '') + '</text>';
-  if (eta && eta <= tD) s += '<circle cx="' + X(eta).toFixed(1) + '" cy="' + Y(r.meta).toFixed(1) + '" r="5" fill="#B8890B"/>';
+  s += '<text x="' + (W - pr) + '" y="12" font-size="11" font-weight="700" fill="#A8741A" text-anchor="end">Meta ' + NF.format(r.meta) + (eta && eta <= tD ? ' · se cumple el ' + dbDia(eta) : '') + '</text>';
+  if (eta && eta <= tD) s += '<circle cx="' + X(eta).toFixed(1) + '" cy="' + Y(r.meta).toFixed(1) + '" r="5" fill="#A8741A"/>';
   const et = (t, x, a) => '<text x="' + x + '" y="' + (H - 8) + '" font-size="10" fill="#5A5A5A" text-anchor="' + a + '">' + (a === 'end' ? dbDiaA(t) : dbDia(t)) + '</text>';
   s += et(ini, pl, 'start') + et(tD, W - pr, 'end');
   if (X(t0) > pl + 50 && X(t0) < W - pr - 90) s += '<text x="' + X(t0).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#5A5A5A" text-anchor="middle">hoy</text>';
-  if (eta && eta < tD && X(eta) < W - pr - 100 && X(eta) > X(t0) + 40) s += '<text x="' + X(eta).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#8A6D0B" text-anchor="middle">' + dbDia(eta) + '</text>';
+  if (eta && eta < tD && X(eta) < W - pr - 100 && X(eta) > X(t0) + 40) s += '<text x="' + X(eta).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" fill="#A8741A" text-anchor="middle">' + dbDia(eta) + '</text>';
   return s + '</svg>';
 }
 
@@ -116,10 +116,10 @@ function tableroMunicipio(r, d) {
   h += '<div class="db-tiles">' + t + '</div>';
 
   // Línea + avisos
-  h += '<div class="db-row"><div class="db-c ' + (av.length || hayEq ? 'db-w5' : '') + '" style="' + (av.length || hayEq ? '' : 'flex:1 1 100%;') + 'display:flex;flex-direction:column;justify-content:space-between;gap:6px"><div class="hd"><h2>¿Vamos a llegar? Avance acumulado contra la meta</h2><div class="db-leg"><span><i style="display:inline-block;width:14px;height:3px;background:#17130F;vertical-align:middle;margin-right:5px"></i>Capturados</span><span><i style="display:inline-block;width:14px;border-top:3px dashed #B8890B;vertical-align:middle;margin-right:5px"></i>Al ritmo de hoy</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #888888;vertical-align:middle;margin-right:5px"></i>Ritmo necesario</span></div></div>' +
+  h += '<div class="db-row"><div class="db-c ' + (av.length || hayEq ? 'db-w5' : '') + '" style="' + (av.length || hayEq ? '' : 'flex:1 1 100%;') + 'display:flex;flex-direction:column;justify-content:space-between;gap:6px"><div class="hd"><h2>¿Vamos a llegar? Avance acumulado contra la meta</h2><div class="db-leg"><span><i style="display:inline-block;width:14px;height:3px;background:#17130F;vertical-align:middle;margin-right:5px"></i>Capturados</span><span><i style="display:inline-block;width:14px;border-top:3px dashed #A8741A;vertical-align:middle;margin-right:5px"></i>Al ritmo de hoy</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #888888;vertical-align:middle;margin-right:5px"></i>Ritmo necesario</span></div></div>' +
     dbLinea(r, d, hoy, ritmo, dias) + '<div class="db-pills">' +
-    (falta > 0 && r.total ? '<div style="background:' + (bien ? '#EAF5EE;color:#1E5C3A' : '#FCF3DC;color:#6B4400') + '"><b>' + (bien ? 'Van adelante del ritmo.' : 'Van abajo del ritmo.') + '</b> Llevan ' + dbF1(ritmo) + ' por día y se necesitan ' + dbF1(nec) + '.</div>' : '') +
-    (eta != null ? '<div style="background:#FCF3DC;color:#6B4400">' + (antes >= 0 ? '<b>Cumplen ' + NF.format(antes) + ' días antes</b> de la elección si mantienen el ritmo.' : '<b>Les faltarían ' + NF.format(-antes) + ' días</b> para la meta si mantienen el ritmo.') + '</div>' : '') + '</div></div>' +
+    (falta > 0 && r.total ? '<div style="background:' + (bien ? '#EAF5EE;color:#1E5C3A' : '#F6ECD6;color:#7A5530') + '"><b>' + (bien ? 'Van adelante del ritmo.' : 'Van abajo del ritmo.') + '</b> Llevan ' + dbF1(ritmo) + ' por día y se necesitan ' + dbF1(nec) + '.</div>' : '') +
+    (eta != null ? '<div style="background:#F6ECD6;color:#7A5530">' + (antes >= 0 ? '<b>Cumplen ' + NF.format(antes) + ' días antes</b> de la elección si mantienen el ritmo.' : '<b>Les faltarían ' + NF.format(-antes) + ' días</b> para la meta si mantienen el ritmo.') + '</div>' : '') + '</div></div>' +
     (av.length || hayEq ? '<div class="db-c db-w2 db-al-card" style="display:flex;flex-direction:column"><div class="hd"><h2>Para atender hoy</h2><span style="font-size:12px;font-weight:700;color:' + (av.length ? DB.BAD : DB.OK) + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span></div>' +
     (av.slice(0, 5).map(a => '<div class="db-al"><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><small>' + a[2] + '</small></div></div>').join('') || '<p class="sub">No hay nada urgente por ahora.</p>') + '</div>' : '') + '</div>';
 

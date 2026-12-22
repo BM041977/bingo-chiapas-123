@@ -141,7 +141,7 @@ function reporteCopiar(H, svg, alto, titulo, nota) {
 function reporteMedir(svg, alto) { const antes = svg.getAttribute('style'); svg.style.width = '725px'; svg.style.height = alto + 'px'; return () => svg.setAttribute('style', antes); }
 
 function reporteMapaMunicipio(H) {
-  const sec = $('mp-svg') && $('mp-svg').firstElementChild;
+  const sec = $('mp-svg') && $('mp-svg').querySelector('svg');
   if (!sec) return;
   const v = MP.vb.slice(), volver = reporteMedir(sec, 370);
   ponerVB(MP.vb0); reporteCopiar(H, sec, 370, 'Mapa por sección', $('mp-ley').innerHTML); volver(); ponerVB(v);

@@ -92,7 +92,7 @@
   .chip small { display:block; font-weight:400; font-size:11px; opacity:.95; }
   .chip.ok { background:var(--ok); } .chip.med { background:var(--warn); } .chip.bajo { background:var(--bad); } .chip.sin { background:#a89f94; }
   /* Día D: mismos colores de semáforo en barras, cuadritos y mapa */
-  #p-dia .mini.ok > i, #p-dia .chip.ok { background:#16a53f; } #p-dia .mini.med > i, #p-dia .chip.med { background:#ffd000; } #p-dia .mini.bajo > i, #p-dia .chip.bajo { background:#e51c1c; } #p-dia .chip.sin { background:#CFC9BD; }
+  #p-dia .mini.ok > i, #p-dia .chip.ok { background:#3A9163; } #p-dia .mini.med > i, #p-dia .chip.med { background:#E6B23A; } #p-dia .mini.bajo > i, #p-dia .chip.bajo { background:#C23B2B; } #p-dia .chip.sin { background:#CFC9BD; }
   #p-dia .chip.med, #p-dia .chip.sin { color:#17130F; }
   code.cl { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; background:var(--soft); padding:2px 6px; border-radius:5px; }
   /* Reporte: hojas tamaño carta armadas en la página; fuera de impresión quedan escondidas */
@@ -116,7 +116,7 @@
   #reporte th, #reporte td { padding:4px 8px; overflow-wrap:anywhere; }
   #reporte th:first-child, #reporte td:first-child { width:32%; }
   #reporte .kpis.rp-4 { grid-template-columns:repeat(4,1fr); }
-  #reporte .rp-luz { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; } #reporte .rp-luz.ok { background:#16a53f; } #reporte .rp-luz.med { background:#ffd000; } #reporte .rp-luz.bajo { background:#e51c1c; } #reporte .rp-luz.sin { background:#CFC9BD; }
+  #reporte .rp-luz { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; } #reporte .rp-luz.ok { background:#3A9163; } #reporte .rp-luz.med { background:#E6B23A; } #reporte .rp-luz.bajo { background:#C23B2B; } #reporte .rp-luz.sin { background:#CFC9BD; }
   #reporte .rp-mapa svg { display:block; width:100%; border:1px solid var(--line); border-radius:6px; background:#fff; }
   @media print {
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -158,7 +158,7 @@
   @media (max-width:640px) { .aj-zona { flex-direction:column; } }
 </style>
 <link rel="stylesheet" href="avance.css?v=40">
-<link rel="stylesheet" href="avance2.css?v=17">
+<link rel="stylesheet" href="avance2.css?v=25">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 </head>
 <body>
@@ -195,12 +195,12 @@
 <script src="../escaner/casa.js?v=2"></script>
 <script src="mapa.js?v=11"></script>
 <script src="reporte.js?v=4"></script>
-<script src="diamapa.js"></script>
+<script src="diamapa.js?v=5"></script>
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=57"></script>
 <script src="casillas.js?v=10"></script>
 <script src="avance.js?v=3"></script>
-<script src="avance2.js?v=13"></script>
+<script src="avance2.js?v=14"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -526,7 +526,8 @@ function vistaDia() {
   const el = $('p-dia');
   if (!el.dataset.listo) {
     el.dataset.listo = '1';
-    el.innerHTML = (ROL === 'admin' ? '<div class="card"><label for="dd-mun" style="margin-top:0">Municipio</label><select id="dd-mun"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') +
+    el.innerHTML = '<div class="nv-hd"><div><div class="nv-k">Día D</div><h1>' + (ROL === 'admin' ? 'Municipios de Chiapas' : esc(MUN)) + '</h1><div class="nv-s">Votación en vivo por sección</div>' +
+      (ROL === 'admin' ? '<div class="nv-ver-sel">Ver: <select id="dd-mun" aria-label="Municipio"><option value="">Elige un municipio…</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select></div>' : '') + '</div></div>' +
       '<div id="dd-msg"></div><div id="dd-cuerpo"></div>';
     if (ROL === 'admin') $('dd-mun').onchange = () => { DD.mun = $('dd-mun').value; $('dd-cuerpo').innerHTML = ''; aviso($('dd-msg'), ''); cargarDD(); };
   }
@@ -545,23 +546,24 @@ async function cargarDD() {
 }
 function pintarDD(r) {
   let esp = 0, vot = 0, sinAv = 0, nOk = 0, nMed = 0, nBajo = 0, nSin = 0;
-  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
+  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.8 ? 'ok' : s.avance >= 0.5 ? 'med' : 'bajo');
   r.secciones.forEach(s => { esp += s.esperado; vot += s.votaron; const k = cls(s); if (k === 'ok') nOk++; else if (k === 'med') nMed++; else if (k === 'bajo') nBajo++; else nSin++; if (s.esperado > 0 && s.votaron === 0) sinAv++; });
   const pct = esp ? Math.round(vot * 1000 / esp) / 10 : 0, falta = Math.max(0, esp - vot);
   const hora = new Date(r.consultado).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
-  const colG = pct >= 67 ? '#16a53f' : pct >= 34 ? '#ffd000' : '#e51c1c';
+  const colG = pct >= 80 ? '#3A9163' : pct >= 50 ? '#E6B23A' : '#C23B2B';
   DD.r = r; DD.orden = DD.orden || 'faltan'; DD.f = DD.f || { est: '', q: '' };
   let h = '<div class="dd-hero"><div class="l"><div class="k"><i class="vivo"></i>Día D · en vivo</div><h1>' + esc(r.municipio) + '</h1><div class="s">Última consulta <b>' + esc(hora) + '</b> · se actualiza solo cada minuto <button class="lnk" id="dd-act">Actualizar ahora</button></div></div>' +
-    '<div class="r"><div class="big"><b>' + pct.toFixed(1) + '%</b><span>del voto duro ya votó · <em>' + NF.format(vot) + '</em> de ' + NF.format(esp) + '</span></div><div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + colG + '"></i></div></div></div>';
-  h += '<div class="dd-tiles">' +
-    '<div class="dd-t" style="--c:#888888"><div class="n">' + NF.format(falta) + '</div><div class="l">Faltan por votar</div></div>' +
-    '<div class="dd-t" style="--c:#16a53f"><div class="n">' + nOk + '</div><div class="l">Secciones en verde <small>67 % o más</small></div></div>' +
-    '<div class="dd-t" style="--c:#e0b400"><div class="n">' + nMed + '</div><div class="l">En amarillo <small>34 % a 66 %</small></div></div>' +
-    '<div class="dd-t" style="--c:#e51c1c"><div class="n">' + nBajo + '</div><div class="l">En rojo <small>menos de 34 %</small></div></div>' +
-    '<div class="dd-t' + (sinAv ? ' alerta' : '') + '" style="--c:' + (sinAv ? '#e51c1c' : '#888888') + '"><div class="n">' + sinAv + '</div><div class="l">Sin ningún voto' + (nSin ? ' <small>' + nSin + ' sin padrón</small>' : '') + '</div></div></div>';
+    '<div class="r dd-rr">' + nvAnillo(pct, colG) + '<div class="nv-tx"><div class="nv-lb">YA VOTARON</div><div class="nv-big">' + NF.format(vot) + ' / ' + NF.format(esp) + '</div><div class="nv-sb">del voto duro · <b>' + pct.toFixed(1) + ' %</b></div></div></div></div>';
+  const nS = r.secciones.length || 1, pS = n => n * 100 / nS;
+  h += '<div class="nv-rings dd-tiles">' +
+    nvTarjeta('', 'FALTAN POR VOTAR', NF.format(falta), 'de ' + NF.format(esp) + ' del voto duro', 100 - pct, '', '', '#A39E92') +
+    nvTarjeta('', 'SECCIONES EN VERDE', nOk, '80 % o más', pS(nOk), '', '', '#3A9163') +
+    nvTarjeta('', 'EN AMARILLO', nMed, '50 % a 79 %', pS(nMed), '', '', '#E6B23A') +
+    nvTarjeta('', 'EN ROJO', nBajo, 'menos de 50 %', pS(nBajo), '', '', '#C23B2B') +
+    nvTarjeta('', 'SIN NINGÚN VOTO', sinAv, nSin ? NF.format(nSin) + ' sin padrón' : 'secciones sin votos', pS(sinAv), '', '', sinAv ? '#C23B2B' : '#A39E92') + '</div>';
   const top = r.secciones.filter(s => s.esperado > 0 && s.esperado > s.votaron).map(s => ({ s, f: s.esperado - s.votaron })).sort((a, b) => b.f - a.f).slice(0, 5);
-  if (top.length) h += '<div class="card"><div class="hd2"><h2>Dónde faltan más votos</h2><span class="sub">las 5 secciones donde más conviene mover gente ahora</span></div><div class="dd-top">' +
-    top.map((x, i) => '<div class="it ' + cls(x.s) + '"><b class="pos">' + (i + 1) + '</b><div><div class="sec">Secc. ' + esc(x.s.seccion) + '</div><div class="sub">lleva ' + Math.round(x.s.avance * 100) + ' %</div></div><div class="f"><b>' + NF.format(x.f) + '</b><span>faltan</span></div></div>').join('') + '</div></div>';
+  if (top.length) h += '<div class="card"><div class="hd2"><h2>Dónde faltan más votos</h2><span class="sub">las 5 secciones donde más conviene mover gente ahora</span></div><div class="nv-rings dd-tiles dd-top2">' +
+    top.map(x => nvTarjeta('', 'SECCIÓN ' + esc(x.s.seccion), NF.format(x.f), 'faltan · lleva ' + Math.round(x.s.avance * 100) + ' %', x.s.avance * 100, '', '', DDM_COL[cls(x.s)])).join('') + '</div></div>';
   h += '<div id="dd-mapa"></div><div class="card"><div class="hd2"><h2>Avance por sección</h2><div class="tabs" id="dd-ord"></div></div><div class="eq-filtros"><div class="tabs" id="dd-est"></div><input class="txt" id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección (ej. 1207)"><span class="sub" id="dd-n"></span></div><div id="dd-tab"></div></div>';
   $('dd-cuerpo').innerHTML = h;
   $('dd-act').onclick = cargarDD;
@@ -580,7 +582,7 @@ function pintarDD(r) {
 // Tabla de avance por sección, con orden a elegir (sin volver a pintar el mapa)
 function ddTabla() {
   const r = DD.r; if (!r || !$('dd-tab')) return;
-  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.67 ? 'ok' : s.avance >= 0.34 ? 'med' : 'bajo');
+  const cls = s => !s.esperado ? 'sin' : (s.avance >= 0.8 ? 'ok' : s.avance >= 0.5 ? 'med' : 'bajo');
   const falta = s => Math.max(0, s.esperado - s.votaron);
   const f = DD.f || (DD.f = { est: '', q: '' });
   const nEst = { '': r.secciones.length, ok: 0, med: 0, bajo: 0, cero: 0, sin: 0 };
@@ -597,7 +599,7 @@ function ddTabla() {
   $('dd-n').textContent = 'Mostrando ' + L.length + ' de ' + r.secciones.length;
   $('dd-tab').innerHTML = L.length ? '<div class="tabla"><table><tr><th>Sección</th><th>Avance</th><th class="num">Faltan</th><th class="num">%</th></tr>' + L.map(s => {
     const p = Math.round(s.avance * 1000) / 10;
-    return '<tr><td><b>' + esc(s.seccion) + '</b></td><td>' + (s.esperado ? '<div class="mini ' + cls(s) + '"><i style="width:' + Math.min(100, p) + '%"></i></div><div class="sub">' + NF.format(s.votaron) + ' de ' + NF.format(s.esperado) + '</div>' : '<span class="sub">Sin padrón capturado</span>') +
+    return '<tr><td><b>' + esc(s.seccion) + '</b></td><td>' + (s.esperado ? '<div class="fila" style="gap:10px;flex-wrap:nowrap">' + ddMini(p, DDM_COL[cls(s)], 34) + '<span class="sub">' + NF.format(s.votaron) + ' de ' + NF.format(s.esperado) + '</span></div>' : '<span class="sub">Sin padrón capturado</span>') +
       '</td><td class="num">' + (s.esperado ? NF.format(falta(s)) : '—') + '</td><td class="num"><b>' + (s.esperado ? p.toFixed(1) + '%' : '—') + '</b></td></tr>';
   }).join('') + '</table></div>' : '<p class="sub">' + (r.secciones.length ? 'Ninguna sección coincide con el filtro.' : 'No encontré secciones para este municipio.') + '</p>';
 }

@@ -1,7 +1,9 @@
 'use strict';
 /* Día D: mapa por sección con el porcentaje de participación. Solo cifras por sección, sin personas ni domicilios. */
 const DDM = { mun: '', geo: null, vb: null, vb0: null };
-const DDM_COL = { ok: '#16a53f', med: '#ffd000', bajo: '#e51c1c', sin: '#CFC9BD' };   // verde, amarillo y rojo de semáforo
+const DDM_AZ = ['#eef1f6', '#cfe0f3', '#9fc1e6', '#6698d0', '#3568ab', '#1F3F6E'];   // mismos azules que la pantalla Mapa
+const ddAzul = (v) => (!v || !v.esperado) ? '#CFC9BD' : !v.votaron ? DDM_AZ[0] : DDM_AZ[Math.min(5, Math.max(1, Math.ceil(v.avance * 5)))];
+const DDM_COL = { ok: '#3A9163', med: '#E6B23A', bajo: '#C23B2B', sin: '#CFC9BD' };   // verde, amarillo y rojo de semáforo
 function ddMapaReset() { DD.ultimo = null; DDM.mun = ''; DDM.geo = DDM.vb = DDM.vb0 = null; }
 
 async function ddMapa(mun, r, cls) {
@@ -33,13 +35,14 @@ async function ddMapa(mun, r, cls) {
     const v = datos[s], con = v && v.esperado, k = con ? cls(v) : 'sin', pc = con ? Math.round(v.avance * 100) + '%' : '—';
     const cx = ((mayor[0] + mayor[2]) / 2).toFixed(1), cy = ((mayor[1] + mayor[3]) / 2).toFixed(1);
     p += '<path data-s="' + s + '" d="' + d + '" fill="' + DDM_COL[k] + '" fill-rule="evenodd" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Sección ' + s + ': ' + (con ? pc + ' (' + NF.format(v.votaron) + ' de ' + NF.format(v.esperado) + ')' : 'sin padrón capturado') + '</title></path>';
-    t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#17130F" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '">' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="1.15em">V ' + pc + '</tspan>' : '') + '</text>';
+    if (con) { const f = Math.max(0, Math.min(1, v.avance)); t += '<g data-rs="' + s + '" data-cx="' + cx + '" data-cy="' + cy + '" style="pointer-events:none"><circle r="21" fill="#fff" stroke="#17130F" stroke-width="1"/><circle r="16.5" fill="none" stroke="#E8E4DC" stroke-width="4.5"/><circle r="16.5" fill="none" stroke="' + DDM_COL[k] + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + (103.7 * f).toFixed(1) + ' 103.7" transform="rotate(-90)"/></g>'; }
+    t += '<text data-s="' + s + '" x="' + cx + '" y="' + cy + '" text-anchor="middle" fill="#fff" stroke="#17130F" style="pointer-events:none;paint-order:stroke;font-weight:700"><tspan x="' + cx + '"' + (con ? ' fill="#17130F" stroke="none" font-size="0.9em"' : '') + '>' + s + '</tspan>' + (con ? '<tspan x="' + cx + '" dy="' + (con ? '2.3em' : '1.15em') + '">V ' + pc + '</tspan>' : '') + '</text>';
   });
-  const punto = (k, tx) => '<span style="display:inline-block;margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + DDM_COL[k] + ';vertical-align:-2px"></i> ' + tx + '</span>';
+  const punto = (c, tx) => '<span style="display:inline-block;margin-right:12px;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:' + c + ';vertical-align:-2px"></i> ' + tx + '</span>';
   caja.innerHTML = '<div class="card"><div class="fila" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Mapa por sección</h2><button class="btn sm sec" id="dd-ver">Ocultar mapa ▴</button></div><div id="dd-mapa-in"><label for="dd-sec" style="margin-top:0">Acercar a una sección</label><select id="dd-sec"><option value="">Todo el municipio</option>' + dib.slice().sort((a, b) => a - b).map(s => '<option>' + s + '</option>').join('') + '</select>' +
     '<div class="fila" style="margin:8px 0"><button class="btn sm sec" id="dd-mas">＋</button><button class="btn sm sec" id="dd-menos">－</button><button class="btn sm sec" id="dd-todo">Ver todo</button></div>' +
     '<svg id="dd-svg" width="100%" style="height:min(70vh,560px);background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none" role="img" aria-label="Participación por sección">' + p + t + '</svg>' +
-    '<div class="nota">' + punto('ok', '67% o más') + punto('med', '34% a 66%') + punto('bajo', 'menos de 34%') + punto('sin', 'sin padrón') + '<br>V = porcentaje del voto duro esperado que ya votó en la sección.</div></div></div>';
+    '<div class="nota">' + punto(DDM_COL.ok, '80% o más') + punto(DDM_COL.med, '50% a 79%') + punto(DDM_COL.bajo, 'menos de 50%') + punto(DDM_COL.sin, 'sin padrón') + '<br>V = porcentaje del voto duro esperado que ya votó en la sección.</div></div></div>';
   const svg = $('dd-svg');
   ddVB(DDM.vb || DDM.vb0);
   const ver = () => { $('dd-mapa-in').style.display = window.DD_OCULTO ? 'none' : ''; $('dd-ver').textContent = window.DD_OCULTO ? 'Mostrar mapa ▾' : 'Ocultar mapa ▴'; };
@@ -57,10 +60,22 @@ function ddVB(v) {                               // el acercamiento se conserva 
   const svg = $('dd-svg'); if (!svg) return;
   DDM.vb = v.slice(); svg.setAttribute('viewBox', v.join(' '));
   const r = svg.getBoundingClientRect(), u = Math.max(v[2] / (r.width || 600), v[3] / (r.height || 500));
+  svg.querySelectorAll('g[data-rs]').forEach(g => {
+    const c = DDM.caja[g.dataset.rs], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u;
+    g.setAttribute('transform', 'translate(' + g.dataset.cx + ' ' + (parseFloat(g.dataset.cy) - 4.5 * u) + ') scale(' + u + ')');
+    const ver = an > 46 && al > 46; g.style.display = ver ? '' : 'none';
+    const t0 = svg.querySelector('text[data-s="' + g.dataset.rs + '"] tspan');
+    if (t0) { t0.setAttribute('fill', ver ? '#17130F' : '#fff'); t0.setAttribute('stroke', ver ? 'none' : '#17130F'); t0.setAttribute('font-size', ver ? '0.9em' : '1em'); }
+  });
   svg.querySelectorAll('text').forEach(t => {
     const c = DDM.caja[t.dataset.s], an = (c[2] - c[0]) / u, al = (c[3] - c[1]) / u;
     t.style.fontSize = 12 * u + 'px'; t.setAttribute('stroke-width', 3 * u);
     t.style.display = an > 28 && al > 14 ? '' : 'none';
     if (t.children[1]) t.children[1].style.display = an > 46 && al > 30 ? '' : 'none';
   });
+}
+
+function ddMini(p, col, px) {                    // anillo chico sin texto, para listas y tablas
+  const f = Math.max(0, Math.min(100, p)) / 100, r = 15;
+  return '<svg viewBox="0 0 40 40" width="' + px + '" height="' + px + '" class="dd-mini" aria-hidden="true"><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="#E8E4DC" stroke-width="6"/><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (94.25 * f).toFixed(1) + ' 94.25" transform="rotate(-90 20 20)"/></svg>';
 }

@@ -232,3 +232,107 @@ select option { font-weight:500; }
 .eq-filtros > .tabs { flex:1; }
 #eq-cuerpo .card > p.sub:only-child, #eq-bit > p.sub:only-child { text-align:center; padding:28px 12px; margin:0; font-size:14px; }
 @media (max-width:700px){ #eq-vistas button, #eq-fr button, #es-fr button, #eb-fr button { flex:1 0 auto; } }
+
+/* Día D: mismas tarjetas con anillo que el Avance */
+.dd-tiles { margin-bottom:12px; }
+.dd-hero .big b { font-family:Manrope,sans-serif; }
+.nv-k, .ad-top .k, .dd-hero .k { color:#888 !important; }
+.nv-ver-sel select { border-radius:10px; }
+.tabs.nav button.on { background:var(--navy); }
+
+/* Identidad web: bronce + negro cálido + cifras en serifa */
+.nv-k, .ad-top .k, .dd-hero .k { color:#A87B53 !important; letter-spacing:.14em; }
+header { background:#F3EEE3 !important; }
+.nv-hd h1, .ad-top h1, .dd-hero h1 { font-weight:600; }
+.nv-big, .nv-dias b, .dd-hero .big, .dd-hero .big em, .nv-fila b { font-family:Fraunces,Georgia,serif; font-weight:600; }
+.nv-big { font-size:36px; }
+.nv-dias b { color:#A87B53; }
+.nv-t1, .nv-th, .nv-card .nv-k { letter-spacing:.12em; }
+.nv-b.sel i { outline-color:#A87B53; }
+.tabs.nav button.on, .nv-th { background:#17130F; }
+.nv-ver, .nv-ver2 { color:#A87B53; }
+
+/* Bloque crema oscuro: Promovidos por semana */
+#nv-semana { background:#EAE5DA; border-color:#EAE5DA; }
+#nv-semana h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; }
+#nv-semana .nv-barras { border-bottom-color:#CFC7B8; }
+#nv-semana .nv-necesario { border-top-color:#A87B53; }
+#nv-semana .nv-necesario span { background:#EAE5DA; color:#7A5530; }
+#nv-semana .nv-b.sel i { outline-color:#A87B53; }
+#nv-semana .nv-dia { background:#F6F3EC; }
+#nv-semana .nv-dbar { border-bottom-color:#DDD6C8; }
+#nv-semana .nv-btn, #nv-semana button { background:#fff; border:1px solid #D8D0C2; }
+
+/* Ajustes finales de identidad */
+.nv-k, .ad-top .k, .dd-hero .k, .nv-card .nv-k, .nv-t1 { color:#8A6140 !important; }
+.nv-dias b { font-size:56px; line-height:1; color:#A87B53; }
+.nv-ver, .nv-ver2 { color:#8A6140; }
+.nv-hd h1 { font-size:34px; }
+@media (max-width:640px) { .nv-dias b { font-size:40px; } .nv-hd h1 { font-size:28px; } }
+
+/* Títulos de tarjeta, todos en serifa */
+.nv-mh h2, .nv-card h2, #p-mapa h2, #p-equipo h2, #p-casillas h2, #p-dia h2, #p-accesos h2, #p-ajustes h2, .ad-c h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; }
+.nv-t { border:1px solid rgba(23,19,15,.06); }
+
+/* Selectores: caja blanca con línea y foco bronce, igual en todas las pantallas */
+.nv-ver-sel select { background:#fff; color:#17130F; border:1px solid #D8D0C2; font-weight:700; border-radius:10px; }
+.nv-ver-sel select:focus { outline:none; border-color:#A87B53; box-shadow:0 0 0 3px rgba(168,123,83,.2); }
+
+/* TODOS los selectores iguales */
+select { background:#fff !important; color:#17130F !important; border:1px solid #D8D0C2 !important; border-radius:10px !important; font-family:Manrope,system-ui,sans-serif; font-size:15px; font-weight:700; padding:11px 14px; cursor:pointer; }
+select:focus { outline:none !important; border-color:#A87B53 !important; box-shadow:0 0 0 3px rgba(168,123,83,.2); }
+select option { font-weight:500; }
+
+/* Estructura de Promoción: columnas repartidas en todo el ancho */
+.eq-resumen { justify-content:space-between; }
+@media (min-width:701px) {
+  #eq-cuerpo .card.tabla table.eq-t5 { table-layout:fixed; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(1) { width:32%; } #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(2) { width:17%; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(3) { width:19%; } #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(4) { width:14%; }
+  #eq-cuerpo .card.tabla table.eq-t5 th:nth-child(5) { width:18%; }
+  #eq-cuerpo .card.tabla table.eq-t6 { table-layout:fixed; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(1) { width:26%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(2) { width:15%; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(3) { width:17%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(4) { width:11%; }
+  #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(5) { width:13%; } #eq-cuerpo .card.tabla table.eq-t6 th:nth-child(6) { width:18%; }
+  #eq-cuerpo table.eq-t5 td.eq-acc, #eq-cuerpo table.eq-t6 td.eq-acc, #eq-cuerpo table.eq-t5 th:last-child, #eq-cuerpo table.eq-t6 th:last-child { text-align:right; }
+  #eq-cuerpo table.eq-t5 td, #eq-cuerpo table.eq-t6 td { vertical-align:middle; }
+}
+#eq-cuerpo > .card:first-child > .fila h2 { flex:1; }
+#eq-cuerpo .kpi .n { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:28px; }
+#eq-cuerpo .kpi { border:1px solid #E8E4DC; border-radius:14px; }
+#eq-cuerpo .tabs.nav { margin:14px 0 !important; }
+@media (max-width:640px) { #eq-cuerpo > .card:first-child > .fila { flex-wrap:wrap; gap:8px; } #eq-cuerpo > .card:first-child > .fila h2 { flex-basis:100%; font-size:20px; } }
+
+/* Estructura de Promoción: pestañas repartidas en todo el ancho y mensajes vacíos centrados */
+#eq-vistas, #eq-fr, #es-fr, #eb-fr { display:flex; width:100%; }
+#eq-vistas button, #eq-fr button, #es-fr button, #eb-fr button { flex:1 1 0; white-space:nowrap; }
+.eq-filtros > .tabs { flex:1; }
+#eq-cuerpo .card > p.sub:only-child, #eq-bit > p.sub:only-child { text-align:center; padding:28px 12px; margin:0; font-size:14px; }
+@media (max-width:700px){ #eq-vistas button, #eq-fr button, #es-fr button, #eb-fr button { flex:1 0 auto; } }
+
+/* Día D: mismas tarjetas y números que el Avance */
+.dd-tiles { gap:14px; }
+.dd-t { border:1px solid var(--line); border-top:1px solid var(--line); border-radius:16px; box-shadow:none; padding:16px 18px; position:relative; }
+.dd-t::before { content:""; position:absolute; top:18px; right:18px; width:10px; height:10px; border-radius:50%; background:var(--c); }
+.dd-t .n { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:38px; line-height:1; color:var(--navy); }
+.dd-t .l { font-size:13px; font-weight:600; color:var(--mut); margin-top:8px; }
+.dd-t .l small { font-weight:400; color:#8a857a; margin-top:2px; }
+.dd-t.alerta .n { color:var(--bad); }
+.dd-hero .big b { font-family:Fraunces,Georgia,serif; font-weight:600; }
+.dd-hero { border-radius:16px; }
+.dd-hero .big span, .dd-hero .big em { font-family:Manrope,sans-serif; font-weight:600; }
+.dd-hero .big em { font-weight:800; font-style:normal; }
+.dd-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.dd-tiles .nv-ring { gap:12px; padding:16px 14px 20px; }
+.dd-tiles .nv-r { width:72px; height:72px; flex:none; }
+.dd-tiles .nv-big { font-size:30px; }
+.dd-tiles .nv-lb { font-size:10.5px; }
+@media (max-width:900px){ .dd-tiles { grid-template-columns:1fr 1fr; } }
+.dd-hero .dd-rr { display:flex; align-items:center; gap:18px; flex:none; min-width:0; max-width:none; }
+.dd-hero .dd-rr .nv-r { width:92px; height:92px; flex:none; }
+.dd-hero .dd-rr .nv-big { font-size:34px; }
+.dd-top .pos { width:44px; height:44px; background:transparent; border-radius:0; }
+.dd-mini { display:block; flex:none; }
+.dd-top2 { margin-top:12px; }
+#dd-tab table td:first-child b, #dd-tab table td.num b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:17px; color:var(--navy); }
+#p-dia input.txt, #p-mapa input.txt { color:var(--navy); font-family:Manrope,sans-serif; }

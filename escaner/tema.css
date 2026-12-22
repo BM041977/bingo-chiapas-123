@@ -1,0 +1,27 @@
+/* Tema nuevo de la App: misma identidad del Panel (crema, negro cálido, bronce; Fraunces + Manrope) */
+:root { --navy:#17130F; --gold:#A87B53; --bg:#F2EFEA; --tx:#17130F; --mut:#5A5A5A; --ok:#3A9163; --bad:#C23B2B; --warn:#A8741A; --line:#E8E4DC; --soft:#F1EEE6; }
+html, body, button, input, select, textarea { font-family:Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+header { background:#F3EEE3; color:var(--tx); border-bottom:1px solid var(--line); }
+.marca b { background:none; -webkit-text-fill-color:var(--navy); color:var(--navy); font-family:Fraunces,Georgia,serif; font-weight:700; font-size:26px; letter-spacing:0; }
+#red { background:#fff; color:var(--mut); border:1px solid var(--line); }
+#red.off { background:var(--bad); color:#fff; border-color:var(--bad); }
+.card { border:1px solid var(--line); border-radius:16px; box-shadow:none; }
+h2 { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:20px; }
+label { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); }
+input, textarea, select { border-radius:10px; }
+input:focus, textarea:focus { outline:2px solid var(--gold); }
+.btn { border-radius:12px; font-weight:700; background:var(--navy); }
+.btn.gold { background:var(--gold); color:#fff; }
+.btn.ghost { color:var(--navy); border:1px solid var(--line); background:#fff; }
+.bar i { background:var(--gold); }
+.meta b, .pers b, .vp .nm, .tj b { color:var(--navy); }
+.tj > div { border-radius:14px; }
+.tj b, .vt-res .n { font-family:Fraunces,Georgia,serif; font-weight:600; }
+.tj .arm { border-color:#E8B4AE; } .tj .arm b { color:var(--bad); } .tj .arm.ok { border-color:#B9DEC6; } .tj .arm.ok b { color:var(--ok); }
+.msg.ok { background:#E4EEE8; color:#2F6F4E; } .msg.warn, .pend { background:#FBF0D5; color:#8A5A00; }
+.vt-fil button.on { background:var(--navy); border-color:var(--navy); }
+.vp .bv { background:var(--ok); }
+#nav { background:#F3EEE3; border-top:1px solid var(--line); }
+#nav button.on { color:var(--navy); border-top-color:var(--gold); }
+.et.ok { background:#E4EEE8; color:#2F6F4E; } .et.pa { background:#FBF0D5; color:#8A5A00; }
+#b-salir-top { color:var(--navy) !important; border-color:var(--line) !important; background:#fff !important; font-weight:600; }

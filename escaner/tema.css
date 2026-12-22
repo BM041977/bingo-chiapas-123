@@ -46,3 +46,4 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 
 /* Barra de abajo: nombres largos en dos renglones */
 #nav button { font-size:11px; line-height:1.15; text-align:center; padding-left:2px; padding-right:2px; }
+.vp .sb a { white-space:nowrap; }

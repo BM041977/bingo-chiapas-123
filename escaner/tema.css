@@ -33,3 +33,13 @@ input:focus, textarea:focus { outline:2px solid var(--gold); }
 header img { display:none; }
 header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; color:var(--navy); }
 .msg.ok { background:#E6F4EA; color:#1F7A45; } .msg.bad { background:#FDECEA; } .msg.warn { background:#FFF7E0; }
+
+/* Lista propia de los menús desplegables (selector.js) */
+.sl-ov { position:fixed; inset:0; z-index:80; background:rgba(23,19,15,.6); display:flex; align-items:flex-end; justify-content:center; }
+.sl-caja { width:100%; max-width:520px; max-height:78vh; display:flex; flex-direction:column; background:#fff; border-radius:16px 16px 0 0; padding:16px 16px calc(12px + env(safe-area-inset-bottom)); font-family:Manrope,sans-serif; }
+.sl-tit { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:22px; color:var(--navy); margin-bottom:10px; }
+.sl-q { margin-bottom:8px; }
+.sl-lista { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.sl-op { display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--line); padding:14px 4px; font:600 16px Manrope,sans-serif; color:var(--navy); cursor:pointer; }
+.sl-op.on { color:var(--gold); font-weight:800; }
+.sl-op.on::after { content:'  ✓'; }

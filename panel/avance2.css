@@ -225,3 +225,10 @@ select option { font-weight:500; }
 #eq-cuerpo .kpi { border:1px solid #E8E4DC; border-radius:14px; }
 #eq-cuerpo .tabs.nav { margin:14px 0 !important; }
 @media (max-width:640px) { #eq-cuerpo > .card:first-child > .fila { flex-wrap:wrap; gap:8px; } #eq-cuerpo > .card:first-child > .fila h2 { flex-basis:100%; font-size:20px; } }
+
+/* Estructura de Promoción: pestañas repartidas en todo el ancho y mensajes vacíos centrados */
+#eq-vistas, #eq-fr, #es-fr, #eb-fr { display:flex; width:100%; }
+#eq-vistas button, #eq-fr button, #es-fr button, #eb-fr button { flex:1 1 0; white-space:nowrap; }
+.eq-filtros > .tabs { flex:1; }
+#eq-cuerpo .card > p.sub:only-child, #eq-bit > p.sub:only-child { text-align:center; padding:28px 12px; margin:0; font-size:14px; }
+@media (max-width:700px){ #eq-vistas button, #eq-fr button, #es-fr button, #eb-fr button { flex:1 0 auto; } }

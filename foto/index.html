@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Enviar foto</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;text-align:center}
+button{font:inherit;font-size:20px;padding:16px 40px;border:2px solid #000;background:#000;color:#fff;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.5}
+#msg{font-size:18px;min-height:24px}
+input{display:none}
+</style>
+</head>
+<body>
+<main>
+<button id="b" type="button">Enviar foto</button>
+<div id="msg"></div>
+<input id="f" type="file" accept="image/*">
+</main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzlIooy5LaPXUGZXVO9kc4JQyH1G8x5CFio4ay0CSHVaMOKYvdSz5yhjgHrwpRiQWB5/exec';
+const $ = id => document.getElementById(id);
+const codigo = (function () {
+  const q = new URLSearchParams(location.search).get('c');
+  const p = location.pathname.split('/').filter(Boolean).pop() || '';
+  return String(q || p).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+})();
+function disp() { try { let d = localStorage.getItem('d'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => (x % 36).toString(36)).join(''); localStorage.setItem('d', d); } return d; } catch (e) { return ''; } }
+function sha256hex(buf) { return crypto.subtle.digest('SHA-256', buf).then(h => Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, '0')).join('')); }
+function cargar(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); }
+async function leerQR(img) {
+  try {
+    if (!('BarcodeDetector' in window)) return '';
+    const c = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const r = await new BarcodeDetector({ formats: ['qr_code'] }).detect(c);
+    for (const x of r) { const m = String(x.rawValue || '').match(/([A-Z0-9]{3}-[A-Z0-9]{10})\s*$/i); if (m) return m[1].toUpperCase(); }
+  } catch (e) {}
+  return '';
+}
+async function reducir(img) {
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+}
+function b64(blob) { return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); }); }
+$('b').onclick = () => $('f').click();
+$('f').onchange = async () => {
+  const file = $('f').files[0]; if (!file) return;
+  $('b').disabled = true; $('msg').textContent = 'Enviando…';
+  try {
+    const img = await cargar(file), leido = await leerQR(img), blob = await reducir(img);
+    const huella = await sha256hex(await blob.arrayBuffer());
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion: 'foto_enviar', c: codigo, foto: await b64(blob), huella, leido, disp: disp() }) });
+    const j = await r.json();
+    if (j.ok) { $('msg').textContent = 'Recibido. Gracias.'; $('b').style.display = 'none'; }
+    else { $('msg').textContent = j.error || 'No se pudo enviar. Intenta más tarde.'; $('b').disabled = false; }
+  } catch (e) { $('msg').textContent = 'No se pudo enviar. Intenta más tarde.'; $('b').disabled = false; }
+  $('f').value = '';
+};
+</script>
+</body>
+</html>

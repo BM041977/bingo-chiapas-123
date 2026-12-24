@@ -277,7 +277,7 @@ function eqTablaSec(d, pp) {
             '</td><td class="num es-cap" data-l="Meta Promotores"><span class="vt"><b>' + (nec ? eqNum(nec) : '—') + '</b>' + (s.promotoresManual ? '<span class="sub" title="Escrita a mano"> ·</span>' : '') + '</span><button class="lnk lap" data-lap title="Editar meta de promotores">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:70px" inputmode="numeric" data-sp="' + esc(s.seccion) + '" value="' + (s.promotoresManual ? nec : '') + '" placeholder="' + (nec || '') + '"><button class="lnk" data-spg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td><td class="num es-cap" data-l="Meta"><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar meta">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:80px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td>' +
-      '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button></td></tr>';
+      '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button>' + (ROL === 'admin' ? '<br><button class="btn sm" style="margin:6px 0 0" data-etq="' + esc(s.seccion) + '">🏷 Etiquetas</button>' : '') + '</td></tr>';
     if (EQ.claveSec && EQ.claveSec.seccion === s.seccion) {
       let svg = ''; try { svg = eqQrSvg(EQ.claveSec).svg; } catch (x) { }
       h += '<tr class="es-det"><td colspan="6"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
@@ -466,6 +466,7 @@ function eqEnlazar() {
     const m = prompt('¿Rechazar el registro de ' + p.nombre + '? Puedes escribir el motivo (opcional).'); if (m === null) return;
     await eqHacer('equipo_rechazar', { id: p.id, motivo: m }, 'Registro rechazado.', 'eq-pen-msg'); });
   $$('button[data-sk]').forEach(b => b.onclick = () => { const s = b.dataset.sk, i = document.querySelector('input[data-sl="' + s + '"]'); eqHacer('equipo_limite', { seccion: s, valor: i.value }, 'Registros permitidos de la sección ' + s + ' guardados.', 'eq-sec-msg'); });
+  $$('button[data-etq]').forEach(b => b.onclick = () => etqAbrir(b.dataset.etq));
   $$('button[data-vk]').forEach(b => b.onclick = () => { const s = EQ.d.secciones.find(x => x.seccion === b.dataset.vk); EQ.claveSec = (EQ.claveSec && EQ.claveSec.seccion === s.seccion) ? null : { seccion: s.seccion, clave: s.clave }; eqPintar(); });
   if ($('k-share')) {
     $('k-ver').onclick = () => { const e = $('k-cl'), ver = e.textContent.indexOf('•') < 0; e.textContent = ver ? '••••••' : EQ.claveSec.clave; $('k-ver').textContent = ver ? 'Ver' : 'Ocultar'; };

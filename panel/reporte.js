@@ -74,7 +74,7 @@ async function imprimirReporte() {
 // Arma las hojas carta una por una: cada hoja repite el encabezado y nada se sale del margen
 function reporteHojas(r, ahora, titulo) {
   const el = document.createElement('div'); el.id = 'reporte'; el.lang = 'es'; document.body.appendChild(el);
-  const cab = '<div class="rp-cab"><img src="../escaner/icons/logo.png" alt="" width="136" height="34"><div><b>Bingo Electoral · ' + (titulo || 'Reporte de promoción') + '</b><div class="rp-mun">' + esc(r.nombre) + '</div></div><div class="rp-fec">Generado<br>' + esc(ahora) + '</div></div>';
+  const cab = '<div class="rp-cab"><img src="../app/icons/logo.png" alt="" width="136" height="34"><div><b>Bingo Electoral · ' + (titulo || 'Reporte de promoción') + '</b><div class="rp-mun">' + esc(r.nombre) + '</div></div><div class="rp-fec">Generado<br>' + esc(ahora) + '</div></div>';
   let cue = null;
   const hoja = () => { const h = document.createElement('div'); h.className = 'hoja'; h.innerHTML = cab + '<div class="rp-cue"></div><div class="rp-pie"><span>Baldemar Maza León · Consultoría &amp; Inteligencia Electoral</span><span class="rp-num"></span></div>'; el.appendChild(h); cue = h.querySelector('.rp-cue'); };
   const lleno = () => cue.scrollHeight > cue.clientHeight + 1;

@@ -255,7 +255,7 @@ function eqSimularKpis() {
 
 /** Liga y QR (svg) de la clave de una sección: abre el Escáner con el municipio y la clave ya puestos. */
 function eqQrSvg(c) {
-  const base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
+  const base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'app/';
   const link = base + '?m=' + encodeURIComponent(String(EQ.mun).replace(/ /g, '_')) + '&k=' + encodeURIComponent(c.clave);
   const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
   return { link, svg: qr.createSvgTag({ cellSize: 10, margin: 2, scalable: true }) };
@@ -558,7 +558,7 @@ function eqEnlazar() {
   }
   if ($('c-copiar')) {
     $('c-copiar').onclick = async () => {
-      const c = EQ.clave, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'escaner/';
+      const c = EQ.clave, base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'app/';
       const txt = 'Escáner Bingo · ' + EQ.d.municipio + '\nHola ' + c.nombre.split(' ')[0] + ', esta es tu clave personal. No la compartas con nadie.\nEntra aquí: ' + base + '\nMunicipio: ' + EQ.d.municipio + '\nTu clave: ' + c.clave;
       try { await navigator.clipboard.writeText(txt); aviso($('c-msg'), 'Mensaje copiado. Pégalo en WhatsApp.', 'ok'); } catch (e) { window.prompt('Copia con Ctrl+C:', txt); }
     };

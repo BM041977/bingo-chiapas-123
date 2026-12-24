@@ -70,7 +70,7 @@ function vistaMapa() {
 async function cargarMapa(mun) {
   const cuerpo = $('mp-cuerpo'); cuerpo.innerHTML = ''; MP = null; PT = null; reporteQuitar(); aviso($('mp-msg'), '');
   // Solo el administrador: pantalla para poner en el mapa a quienes no tienen punto (pide el código del municipio)
-  $('mp-ubicar').innerHTML = ROL === 'admin' && mun ? '<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="../escaner/ubicar.html?m=' + encodeURIComponent(mun.replace(/ /g, '_')) + '">Ubicar en el mapa</a>' : '';
+  $('mp-ubicar').innerHTML = ROL === 'admin' && mun ? '<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="../app/ubicar.html?m=' + encodeURIComponent(mun.replace(/ /g, '_')) + '">Ubicar en el mapa</a>' : '';
   if (!mun) return;
   const turno = cargarMapa.turno = (cargarMapa.turno || 0) + 1;
   aviso($('mp-msg'), 'Cargando…', 'warn');

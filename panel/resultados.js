@@ -1,7 +1,7 @@
 'use strict';
 /* Pestaña «Resultados»: lo que mandó cada representante de casilla (ayuntamiento 2027). Solo la ve la administración general y el candidato.
    Lee rep_resultados: { municipio, campos[16], partidos[11], filas:[{seccion, casilla, ln, v[16], total, acta, foto, envio, hora, corrigio, horaCorr}], casillas:[{seccion, casilla}] }
-   Corregir (rep_res_corregir) solo lo permite el servidor a Baldemar (administración general). La lista nominal sale de ../escaner/ln2024.json. */
+   Corregir (rep_res_corregir) solo lo permite el servidor a Baldemar (administración general). La lista nominal sale de ../app/ln2024.json. */
 const RS = { mun: '', d: null, ln: null, f: { t: '', sec: '', q: '' }, abierto: '', edita: '', mapa: false, geo: null, geoMun: '', vb: null, vb0: null, selSec: '', sec: null, caja: null, faltan: null };
 const RS_COLOR = { 'PAN': '#1F5FA8', 'PRI': '#C23B2B', 'PVEM': '#3A9163', 'PT': '#D4452F', 'MC': '#E08A1E', 'MORENA': '#9E1B1B', 'Somos México': '#6B6B6B', 'Paz': '#4AA3A0',
   'Movimiento de Esperanza de Chiapas': '#8E6BB0', 'Conciencia Humana': '#1B7F8E', 'Fuerza Chiapaneca': '#3E7C8C' };
@@ -26,7 +26,7 @@ function rsReset(mun) { Object.assign(RS, { mun, d: null, f: { t: '', sec: '', q
 async function rsCargar() {
   const mun = RS.mun; if (!mun) return;
   try {
-    if (!RS.ln) { try { RS.ln = await (await fetch('../escaner/ln2024.json?v=1')).json(); } catch (e) { RS.ln = {}; } }
+    if (!RS.ln) { try { RS.ln = await (await fetch('../app/ln2024.json?v=1')).json(); } catch (e) { RS.ln = {}; } }
     const d = await rsApi('rep_resultados'); if (mun !== RS.mun) return;
     RS.d = d; aviso($('rs-msg'), ''); rsPintar();
   } catch (e) { aviso($('rs-msg'), e.message, 'bad'); }

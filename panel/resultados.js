@@ -70,6 +70,8 @@ function rsPintar() {
     '<select id="rs-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
     '<input class="txt" id="rs-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar casilla"><span class="sub" id="rs-fn"></span></div>' +
     '<table class="rs-hm"><tr><th>Secc.</th><th>Casilla</th>' + d.campos.slice(0, N).map(c => '<th class="n"><i style="background:' + (RS_COLOR[c] || '#A39E92') + '"></i>' + esc(cortos[c] || c) + '</th>').join('') + '<th class="n">Nulos</th><th class="n">Total</th></tr>';
+  const sum = (i) => L.reduce((a, x) => a + (x.f ? x.f.v[i] : 0), 0);
+  h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n">' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr>';
   L.forEach(x => {
     const k = rsClave(x.seccion, x.casilla), f = x.f, q = esc(sinAcento(x.seccion + ' ' + x.casilla));
     if (!f) { h += '<tr class="eq-fila fa" data-env="" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(x.casilla) + '</td><td colspan="' + (N + 2) + '"><span class="rol rol-mal">Falta</span></td></tr>'; return; }
@@ -79,8 +81,7 @@ function rsPintar() {
       '<td class="n">' + eqNum(f.v[N]) + '</td><td class="n t">' + eqNum(f.total) + '</td></tr>';
     if (RS.abierto === k) h += '<tr class="rs-det"><td colspan="' + nc + '">' + rsDetalle(x) + '</td></tr>';
   });
-  const sum = (i) => L.reduce((a, x) => a + (x.f ? x.f.v[i] : 0), 0);
-  h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n">' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr></table></div>';
+  h += '</table></div>';
   $('rs-cuerpo').innerHTML = h;
   $('rs-cuerpo').querySelectorAll('tr.rs-env').forEach(tr => tr.onclick = () => { RS.abierto = RS.abierto === tr.dataset.k ? '' : tr.dataset.k; RS.edita = ''; rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); });
   $('rs-cuerpo').querySelectorAll('tr.fa').forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); }; });

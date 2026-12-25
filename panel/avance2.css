@@ -373,7 +373,7 @@ table.rs-hm th i { display:block; height:4px; border-radius:2px; margin-bottom:4
 table.rs-hm td { padding:7px 4px; } table.rs-hm td.n, table.rs-hm th.n { text-align:center; }
 table.rs-hm td.g { color:#fff; font-weight:800; border-radius:6px; } table.rs-hm td.t { font-weight:800; color:#17130F; background:#F4F1EA; }
 table.rs-hm tr.rs-env { cursor:pointer; } table.rs-hm tr.rs-env:hover td:not(.g):not(.t) { background:#FAF8F3; }
-table.rs-hm tr.rs-tt td { border-top:2px solid #17130F; font-weight:800; background:#F4F1EA; } table.rs-hm tr.fa td { opacity:.85; }
+table.rs-hm tr.rs-tt td { border-bottom:2px solid #17130F; font-weight:800; background:#F4F1EA; } table.rs-hm tr.fa td { opacity:.85; }
 
 /* Mapa por sección de Resultados */
 .rs-chips { display:flex; flex-wrap:wrap; gap:6px 8px; margin:12px 0 10px; }

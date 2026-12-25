@@ -71,7 +71,8 @@ function rsPintar() {
     '<input class="txt" id="rs-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar casilla"><span class="sub" id="rs-fn"></span></div>' +
     '<table class="rs-hm"><tr><th>Secc.</th><th>Casilla</th>' + d.campos.slice(0, N).map(c => '<th class="n"><i style="background:' + (RS_COLOR[c] || '#A39E92') + '"></i>' + esc(cortos[c] || c) + '</th>').join('') + '<th class="n">Nulos</th><th class="n">Total</th></tr>';
   const sum = (i) => L.reduce((a, x) => a + (x.f ? x.f.v[i] : 0), 0);
-  h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n">' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr>';
+  const mxT = Math.max.apply(null, d.campos.slice(0, N).map((c, i) => sum(i)));
+  h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n' + (sum(i) === mxT && mxT > 0 ? ' g' : '') + '"' + (sum(i) === mxT && mxT > 0 ? ' style="background:' + (RS_COLOR[c] || '#6B6B6B') + '"' : '') + '>' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr>';
   L.forEach(x => {
     const k = rsClave(x.seccion, x.casilla), f = x.f, q = esc(sinAcento(x.seccion + ' ' + x.casilla));
     if (!f) { h += '<tr class="eq-fila fa" data-env="" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(x.casilla) + '</td><td colspan="' + (N + 2) + '"><span class="rol rol-mal">Falta</span></td></tr>'; return; }

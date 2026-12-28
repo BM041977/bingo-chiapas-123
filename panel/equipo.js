@@ -264,23 +264,24 @@ function eqTablaSec(d, pp) {
   let h = '';
   const info = d.secciones.map(s => { const nec = s.promotoresNecesarios != null ? s.promotoresNecesarios : (pp && s.meta ? Math.ceil(s.meta / pp) : 0); return { s, nec, inc: nec > 0 && s.equipo < nec }; });
   const nSin = info.filter(x => !x.s.coordinador).length, nInc = info.filter(x => x.inc).length;
-  h += '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
+  h += (ROL === 'admin' ? '<div class="card" id="ln-card">' + lnHtml() + '</div>' : '') + '<div class="card tabla"><div class="eq-filtros"><div class="tabs" id="es-fr">' +
     [['', 'Todas (' + info.length + ')'], ['sin', 'Sin coordinador (' + nSin + ')'], ['inc', 'Estructura incompleta (' + nInc + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<input class="txt" id="es-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar sección o persona"><span class="sub" id="es-fn"></span></div>' +
     '<details class="eq-ayuda"><summary>¿Qué significa cada columna?</summary><p class="sub">La meta de cada sección la comparten todos sus promotores. «Meta Promotores» es cuántos promotores pide la sección. Sale de su meta de promovidos entre los promovidos por promotor (el coordinador no cuenta), pero el candidato puede escribirla a mano con el lápiz; si la deja vacía, vuelve a calcularse sola. Cómo van contra esa meta (promovidos capturados y estructura armada) se ve en Avance.</p></details>' +
-    '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
+    '<div id="eq-sec-msg"></div><table class="es-t"><tr><th>Sección</th><th>Coordinador</th><th>Nombre</th><th class="num">Lista Nominal</th><th class="num">Meta Promotores</th><th class="num">Meta Promovidos por Sección</th><th>Clave</th></tr>';
   info.forEach(({ s, nec, inc }) => {
     const r = nec ? s.equipo / nec : 1, col = !nec ? '#888888' : r >= .8 ? '#3A9163' : r >= .5 ? '#A8741A' : '#C23B2B', n = s.promotores.length;
     h += '<tr class="es-fila" data-sin="' + (s.coordinador ? '' : '1') + '" data-inc="' + (inc ? '1' : '') + '" data-q="' + esc(sinAcento(s.seccion + ' ' + (s.coordinador ? s.coordinador.nombre : '') + ' ' + s.promotores.map(x => x.nombre).join(' '))) + '"><td><b>' + esc(s.seccion) + '</b></td><td>' +
       (s.coordinador ? '<div class="nm"><span class="chc">' + esc(s.coordinador.nombre) + '</span></div>' : '<span class="rol rol-mal">Sin coordinador</span>') + (s.pendientes ? '<div class="pend-n">' + s.pendientes + ' por aprobar</div>' : '') +
       '</td><td' + (n ? '' : ' class="es-vac"') + '>' + (n ? '<div class="nm">' + s.promotores.map(x => '<span class="chp">' + esc(x.nombre) + '</span>').join('') + '</div>' : '<span class="sub">—</span>') + 
+            '</td><td class="num es-cap" data-l="Lista Nominal"><span class="vt">' + (s.listaNominal ? eqNum(s.listaNominal) : '—') + '</span>' + (s.listaEditable ? '<button class="lnk lap" data-lap title="Editar lista nominal">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:80px" inputmode="numeric" data-sl="' + esc(s.seccion) + '" value="' + eqCaja(s.listaNominal) + '"><button class="lnk" data-slg="' + esc(s.seccion) + '">Guardar</button></span>' : '') +
             '</td><td class="num es-cap" data-l="Meta Promotores"><span class="vt"><b>' + (nec ? eqNum(nec) : '—') + '</b>' + (s.promotoresManual ? '<span class="sub" title="Escrita a mano"> ·</span>' : '') + '</span><button class="lnk lap" data-lap title="Editar meta de promotores">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:70px" inputmode="numeric" data-sp="' + esc(s.seccion) + '" value="' + (s.promotoresManual ? nec : '') + '" placeholder="' + (nec || '') + '"><button class="lnk" data-spg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td><td class="num es-cap" data-l="Meta"><span class="vt">' + (s.meta ? eqNum(s.meta) : '—') + '</span><button class="lnk lap" data-lap title="Editar meta">✎</button><span class="ed" hidden><input class="txt" style="padding:6px 8px;font-size:14px;text-align:right;width:80px" inputmode="numeric" data-sm="' + esc(s.seccion) + '" value="' + eqCaja(s.meta) + '"><button class="lnk" data-sg="' + esc(s.seccion) + '">Guardar</button></span>' +
       '</td>' +
       '<td><button class="btn sec sm" style="margin:0" data-vk="' + esc(s.seccion) + '">🔑 Clave</button>' + (ROL === 'admin' ? '<br><button class="btn sm" style="margin:6px 0 0" data-etq="' + esc(s.seccion) + '">🏷 Etiquetas</button>' : '') + '</td></tr>';
     if (EQ.claveSec && EQ.claveSec.seccion === s.seccion) {
       let svg = ''; try { svg = eqQrSvg(EQ.claveSec).svg; } catch (x) { }
-      h += '<tr class="es-det"><td colspan="6"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
+      h += '<tr class="es-det"><td colspan="7"><div class="kc"><div class="kqr">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
         '<div class="kd"><div class="sub">Clave de la sección ' + esc(s.seccion) + '</div><div class="kcl"><code class="cl" id="k-cl" style="font-size:26px;letter-spacing:4px">••••••</code> <button class="lnk" id="k-ver">Ver</button></div>' +
         '<div class="sub">Para el coordinador de la sección. Él se la da a sus promotores.</div>' +
         '<div class="fila" style="margin-top:10px"><button class="btn sm" id="k-share" style="margin:0">Copiar tarjeta</button><button class="btn sec sm" id="k-txt" style="margin:0">Copiar texto con la liga</button>' + (ROL === 'admin' ? '<button class="btn sec sm" id="k-cambiar" style="margin:0">Cambiar clave</button>' : '') + '</div><div id="k-msg"></div>' +
@@ -432,7 +433,7 @@ function eqEnlazar() {
   const $$ = (s) => document.querySelectorAll(s);
   ['eq-meta', 'eq-pp', 'eq-max'].forEach(id => { if ($(id)) eqMiles($(id)); });
   document.querySelectorAll('input[data-sl]').forEach(eqMiles);
-  document.querySelectorAll('input[data-sm]').forEach(eqMiles);
+  document.querySelectorAll('input[data-sm], input[data-sl]').forEach(eqMiles);
   $('eq-nuevo').onclick = () => { EQ.casa = null; EQ.nuevo = true; EQ.editando = ''; eqPintar(); $('eq-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('eq-ajustes-b').onclick = () => { const a = $('eq-ajustes'); a.hidden = !a.hidden; $('eq-ajustes-b').textContent = a.hidden ? 'Editar' : 'Cerrar'; };
   $('eq-meta-g').onclick = () => eqHacer('equipo_meta', { seccion: '', meta: $('eq-meta').value }, 'Meta del municipio guardada.', 'eq-ajuste-msg');
@@ -502,6 +503,8 @@ function eqEnlazar() {
     };
   }
   $$('button[data-spg]').forEach(b => b.onclick = () => { const s = b.dataset.spg, i = document.querySelector('input[data-sp="' + s + '"]'); eqHacer('equipo_meta_promotores', { seccion: s, valor: i.value }, 'Meta de promotores de la sección ' + s + (i.value.trim() ? ' guardada.' : ' vuelve a calcularse sola.'), 'eq-sec-msg'); });
+  if ($('ln-card')) lnEnlazar();
+  $$('button[data-slg]').forEach(b => b.onclick = () => { const s = b.dataset.slg, i = document.querySelector('input[data-sl="' + s + '"]'); eqHacer('equipo_lista_nominal', { seccion: s, valor: i.value }, 'Lista nominal de la sección ' + s + ' guardada. La meta y los promotores se recalcularon.', 'eq-sec-msg'); });
   $$('button[data-sg]').forEach(b => b.onclick = () => { const s = b.dataset.sg, i = document.querySelector('input[data-sm="' + s + '"]'); eqHacer('equipo_meta', { seccion: s, meta: i.value }, 'Meta de la sección ' + s + ' guardada.', 'eq-sec-msg'); });
   const peN = EQ.editando && EQ.d.promotores.find(x => x.id === EQ.editando && x.rol);
   if ($('eq-form') && peN) {
@@ -598,4 +601,91 @@ async function eqBitacora() {
     $('eb-fq').oninput = () => { F.q = $('eb-fq').value; aplicar(); };
     aplicar();
   } catch (e) { if ($('eq-bit')) $('eq-bit').innerHTML = ''; aviso($('eq-msg'), e.message, 'bad'); }
+}
+
+
+// ---------- Carga masiva de la lista nominal (solo administrador): se revisa primero y se guarda al confirmar. Un municipio a la vez.
+const LN = { fase: 'inicio', porMun: null, res: [], errores: [], noMun: [], malas: 0, parar: false, corriendo: false, msg: '', msgCls: '' };
+function lnClave(x) { return sinAcento(x).replace(/[^a-z0-9]+/g, ' ').trim(); }
+function lnHtml() {
+  let h = '<details id="ln-det"' + (LN.fase !== 'inicio' ? ' open' : '') + '><summary><b>Cargar lista nominal</b> <span class="sub">(todos los municipios)</span></summary>';
+  if (LN.fase === 'inicio') {
+    h += '<p class="sub" style="margin:10px 0">Para cuando llegue la lista nominal nueva. Elige un archivo CSV o pega desde Excel tres columnas: <b>Municipio, Sección, Lista nominal</b>. Primero se revisa: no se guarda nada hasta que lo confirmes.</p>' +
+      '<input type="file" id="ln-file" accept=".csv,.txt,.tsv" style="margin-bottom:8px"><textarea class="txt" id="ln-txt" rows="5" spellcheck="false" placeholder="Municipio    Sección    Lista nominal" style="width:100%;margin-bottom:8px"></textarea>' +
+      '<button class="btn sm" id="ln-rev" style="margin:0">Revisar</button>';
+  } else if (LN.fase === 'revisando' || LN.fase === 'aplicando') {
+    h += '<div style="margin:10px 0"><span class="sub" id="ln-prog"></span> <button class="btn sec sm" id="ln-parar" style="margin:0 0 0 8px">Detener</button></div>';
+  } else if (LN.fase === 'revisado') {
+    const ch = [].concat.apply([], LN.res.map(r => r.cambian.map(c => Object.assign({ mun: r.municipio }, c)))), nm = LN.res.filter(r => r.cambian.length).length;
+    const igual = LN.res.reduce((t, r) => t + r.igual, 0), sinR = LN.res.reduce((t, r) => t + r.sinRazon.length, 0), noE = LN.res.reduce((t, r) => t + r.noEstan.length, 0), falt = LN.res.reduce((t, r) => t + r.faltan.length, 0);
+    h += '<div class="msg ' + (ch.length ? 'warn' : 'ok') + '" style="margin:10px 0"><b>' + (ch.length ? eqNum(ch.length) + (ch.length === 1 ? ' sección cambia' : ' secciones cambian') + ' en ' + nm + (nm === 1 ? ' municipio.' : ' municipios.') : 'No hay cambios: todo coincide con lo que ya está guardado.') + '</b><br>Sin cambio: ' + eqNum(igual) + ' · Sin datos base: ' + sinR + ' · No existen en el municipio: ' + noE + ' · Del municipio y no vienen en el archivo: ' + eqNum(falt) + '</div>';
+    if (LN.noMun.length) h += '<div class="msg bad" style="margin:8px 0">Municipios que no reconocí (se saltan): ' + esc(LN.noMun.slice(0, 12).join(', ')) + (LN.noMun.length > 12 ? '…' : '') + '</div>';
+    if (LN.malas) h += '<div class="msg bad" style="margin:8px 0">Renglones que no entendí (se saltan): ' + LN.malas + '</div>';
+    if (LN.errores.length) h += '<div class="msg bad" style="margin:8px 0">No pude revisar: ' + esc(LN.errores.slice(0, 5).join(' | ')) + (LN.errores.length > 5 ? '…' : '') + '</div>';
+    if (ch.length) h += '<div class="sub" style="margin:6px 0">Primeros cambios (meta de sección antes → ahora):</div><table class="tabla-ln" style="width:100%;font-size:13px;border-collapse:collapse">' + ch.slice(0, 20).map(c => '<tr><td>' + esc(c.mun) + '</td><td><b>' + esc(c.seccion) + '</b></td><td style="text-align:right">' + eqNum(c.antes) + ' → ' + eqNum(c.ahora) + '</td><td style="text-align:right">' + eqNum(c.metaAntes) + ' → ' + eqNum(c.metaAhora) + '</td></tr>').join('') + '</table>' + (ch.length > 20 ? '<div class="sub">…y ' + eqNum(ch.length - 20) + ' más.</div>' : '');
+    h += '<div class="fila" style="margin-top:10px">' + (ch.length ? '<button class="btn sm" id="ln-ok" style="margin:0">Guardar los cambios</button>' : '') + '<button class="btn sec sm" id="ln-no" style="margin:0">' + (ch.length ? 'Cancelar' : 'Cerrar') + '</button></div>';
+  } else if (LN.fase === 'aplicado') {
+    h += '<div class="msg ' + (LN.errores.length ? 'bad' : 'ok') + '" style="margin:10px 0">' + esc(LN.msg) + '</div>' + (LN.errores.length ? '<div class="sub">' + esc(LN.errores.slice(0, 5).join(' | ')) + '</div>' : '') + '<button class="btn sec sm" id="ln-no" style="margin:8px 0 0">Cerrar</button>';
+  }
+  return h + '<div id="ln-msg"></div></details>';
+}
+function lnRepintar() { const c = $('ln-card'); if (c) { c.innerHTML = lnHtml(); lnEnlazar(); } }
+function lnParse(texto) {
+  const lineas = String(texto || '').split(/\r?\n/).filter(l => l.trim());
+  if (!lineas.length) return { filas: [], malas: 0 };
+  const sep = lineas[0].indexOf('\t') >= 0 ? '\t' : (lineas[0].split(';').length > 1 ? ';' : ',');
+  const partir = (l) => { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; } else if (ch === sep && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o.map(x => x.trim()); };
+  let rows = lineas.map(partir), im = 0, is = 1, il = 2;
+  if (!/\d/.test(rows[0][1] || '') || !/\d/.test(rows[0][2] || '')) {
+    const hd = rows.shift().map(x => sinAcento(x));
+    const f = (re, d) => { const i = hd.findIndex(x => re.test(x)); return i >= 0 ? i : d; };
+    im = f(/mun/, 0); is = f(/secc/, 1); il = f(/lista|nomin/, 2);
+  }
+  const filas = []; let malas = 0;
+  rows.forEach(r => {
+    const mun = r[im] || '', sec = String(r[is] || '').replace(/\D/g, ''), n = +String(r[il] || '').replace(/\.0+$/, '').replace(/\D/g, '');
+    if (!mun || !sec || !(n > 0)) { malas++; return; }
+    filas.push({ mun, sec, n });
+  });
+  return { filas, malas };
+}
+async function lnCorrer(aplicar) {
+  const mapa = {}; (LISTA || []).forEach(m => { mapa[lnClave(m)] = m; });
+  const grupos = LN.porMun, nombres = Object.keys(grupos), salida = [], errores = [];
+  LN.parar = false; LN.fase = aplicar ? 'aplicando' : 'revisando'; lnRepintar();
+  let i = 0;
+  for (const mun of nombres) {
+    if (LN.parar) break;
+    i++; const pr = $('ln-prog'); if (pr) pr.textContent = (aplicar ? 'Guardando' : 'Revisando') + '… ' + i + ' de ' + nombres.length + ' · ' + mun;
+    try { const r = await api('equipo_lista_nominal_lote', { clave: CLAVE, mun, filas: grupos[mun].map(x => [x.sec, x.n]), aplicar: !!aplicar }); salida.push(r); }
+    catch (e) { errores.push(mun + ': ' + e.message); }
+  }
+  return { salida, errores, parado: LN.parar, total: nombres.length };
+}
+async function lnRevisar() {
+  const t = ($('ln-txt').value || '').trim(); if (!t) { aviso($('ln-msg'), 'Elige un archivo o pega los datos.', 'bad'); return; }
+  const P = lnParse(t); if (!P.filas.length) { aviso($('ln-msg'), 'No encontré renglones válidos. Revisa que sean tres columnas: Municipio, Sección, Lista nominal.', 'bad'); return; }
+  const mapa = {}; (LISTA || []).forEach(m => { mapa[lnClave(m)] = m; });
+  const porMun = {}, noMun = {};
+  P.filas.forEach(f => { const m = mapa[lnClave(f.mun)]; if (!m) { noMun[f.mun] = 1; return; } (porMun[m] = porMun[m] || []).push(f); });
+  LN.porMun = porMun; LN.noMun = Object.keys(noMun); LN.malas = P.malas;
+  if (!Object.keys(porMun).length) { LN.fase = 'inicio'; lnRepintar(); aviso($('ln-msg'), 'No reconocí ningún municipio del archivo.', 'bad'); return; }
+  const r = await lnCorrer(false);
+  LN.res = r.salida; LN.errores = r.errores; LN.fase = 'revisado'; lnRepintar();
+  if (r.parado) aviso($('ln-msg'), 'Se detuvo la revisión: solo se revisaron ' + r.salida.length + ' de ' + r.total + ' municipios.', 'warn');
+}
+async function lnAplicar() {
+  const con = LN.res.filter(r => r.cambian.length).map(r => r.municipio), todos = LN.porMun;
+  LN.porMun = {}; con.forEach(m => { LN.porMun[m] = todos[m]; });
+  const r = await lnCorrer(true), cambiadas = r.salida.reduce((t, x) => t + x.cambian.length, 0);
+  LN.errores = r.errores; LN.fase = 'aplicado';
+  LN.msg = 'Listo: ' + eqNum(cambiadas) + (cambiadas === 1 ? ' sección actualizada' : ' secciones actualizadas') + ' en ' + r.salida.length + (r.salida.length === 1 ? ' municipio.' : ' municipios.') + (r.parado ? ' Te detuviste a la mitad: vuelve a revisar y guardar para terminar.' : '') + (r.errores.length ? ' Fallaron ' + r.errores.length + ' municipios.' : '');
+  lnRepintar(); eqCargar();
+}
+function lnEnlazar() {
+  const f = $('ln-file'); if (f) f.onchange = () => { const x = f.files[0]; if (!x) return; const rd = new FileReader(); rd.onload = () => { $('ln-txt').value = String(rd.result || ''); }; rd.readAsText(x, 'utf-8'); };
+  const rv = $('ln-rev'); if (rv) rv.onclick = lnRevisar;
+  const ok = $('ln-ok'); if (ok) ok.onclick = lnAplicar;
+  const no = $('ln-no'); if (no) no.onclick = () => { Object.assign(LN, { fase: 'inicio', porMun: null, res: [], errores: [], noMun: [], malas: 0, msg: '' }); lnRepintar(); };
+  const pa = $('ln-parar'); if (pa) pa.onclick = () => { LN.parar = true; pa.disabled = true; };
 }

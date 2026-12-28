@@ -167,8 +167,11 @@
   <!-- 1c. Registrarme / dar de alta -->
   <section id="v-reg" class="card hide">
     <h2 id="reg-t">Registrarme</h2>
-    <div id="z-rol"><label for="r-rol">Soy</label>
+    <p class="aviso" id="reg-intro">Aquí te registras en el equipo. Son 3 pasos y tu candidato te aprueba.</p>
+    <div id="z-rol"><div class="paso"><span class="pn" id="pn-rol">1</span><b>¿Qué cargo tienes?</b></div>
+    <label for="r-rol">Soy</label>
     <select id="r-rol"><option value="">Elige…</option><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>
+    <div class="paso"><span class="pn" id="pn-dat">2</span><b id="reg-pd">Tus datos</b></div>
     <p class="aviso" id="reg-s">Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.</p>
     <input id="reg-f1" type="file" accept="image/*" capture="environment" class="hide">
     <input id="reg-f2" type="file" accept="image/*" class="hide">
@@ -187,6 +190,8 @@
     <div class="flag" id="r-aviso"></div>
     <label for="r-tel">Teléfono (10 dígitos)</label>
     <input id="r-tel" type="tel" inputmode="numeric" maxlength="10">
+    <div class="paso"><span class="pn" id="pn-env">3</span><b id="reg-pe">Enviar tu registro</b></div>
+    <p class="aviso" id="reg-fin">Revisa tus datos y envíalos. Tu candidato te aprueba y después entras con tu nombre.</p>
     <button class="btn" id="r-ok">Enviar mi registro</button>
     <button class="btn ghost" id="r-atras">Volver</button>
     <div id="m-reg"></div>

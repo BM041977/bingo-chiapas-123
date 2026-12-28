@@ -199,7 +199,12 @@ function abrirRegistro(modo) {
   const alta = modo === 'alta';
   $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme';
   $('reg-s').textContent = alta ? 'Toma foto de su credencial: de ahí salen nombre, dirección y sección. La foto no se guarda.' : 'Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.';
-  $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Dar de alta' : 'Enviar mi registro';
+  $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Registrar promotor' : 'Enviar mi registro';
+  $('reg-intro').textContent = alta ? 'Aquí das de alta a un promotor de tu equipo. Son 2 pasos y queda activo al momento.' : 'Aquí te registras en el equipo. Son 3 pasos y tu candidato te aprueba.';
+  $('pn-dat').textContent = alta ? '1' : '2'; $('pn-env').textContent = alta ? '2' : '3';
+  $('reg-pd').textContent = alta ? 'Sus datos' : 'Tus datos';
+  $('reg-pe').textContent = alta ? 'Registrar al promotor' : 'Enviar tu registro';
+  $('reg-fin').textContent = alta ? 'Revisa sus datos y registra. Al terminar se muestra su clave.' : 'Revisa tus datos y envíalos. Tu candidato te aprueba y después entras con tu nombre.';
   show('v-reg');
 }
 $('r-casa-b').onclick = () => {

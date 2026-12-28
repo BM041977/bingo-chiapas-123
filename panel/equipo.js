@@ -319,16 +319,23 @@ function eqFormEditar(p) {
 
 function eqFormNuevo() {
   const d = EQ.d;
-  return '<div class="card" id="eq-form"><h2>Agregar persona</h2><div class="msg warn" style="margin:8px 0"><b>Cómo se llena.</b> Con credencial: toma o sube la foto y revisa lo que se leyó. Sin credencial: escribe los datos a mano. Queda activa al momento; entra a la App con la clave de su sección y los últimos 4 dígitos de su teléfono.</div>' +
+  const paso = (n, t) => '<div class="eq-paso"><span class="eq-pn">' + n + '</span><b>' + t + '</b></div>';
+  return '<div class="card" id="eq-form"><h2>Registrar persona en el equipo</h2>' +
+    '<p class="sub" style="margin:4px 0 12px">Aquí das de alta a un coordinador seccional o a un promotor. Son 3 pasos y al terminar queda activa.</p>' +
+    paso(1, '¿Qué cargo tendrá y dónde?') +
+    '<div class="campos"><div><label>Cargo</label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
+    '<div><label>Sección donde trabaja <span class="sub">(la que va a atender)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre) : '') + '</option>').join('') + '</select></div></div>' +
+    paso(2, 'Sus datos') +
+    '<div class="msg warn" style="margin:8px 0">Con credencial: toma o sube la foto y revisa lo que se leyó. Sin credencial: escribe los datos a mano.</div>' +
     '<div style="margin:10px 0"><label class="btn sec sm" for="f-foto" style="display:inline-block;cursor:pointer">📷 Foto de la credencial</label><input type="file" id="f-foto" accept="image/*" style="display:none"><div id="f-foto-msg"></div></div>' +
     '<div class="campos"><div class="full"><label>Nombre completo <span class="sub">(primero apellidos, luego nombre)</span></label><input class="txt" id="f-nombre" autocomplete="off"></div>' +
-    '<div class="full"><label>Dirección <span class="sub">(calle y número, colonia o barrio; la calle con letra como en la credencial: 5A SUR PONIENTE 70; si escribes 5 SUR, el sistema la corrige)</span></label><input class="txt" id="f-dir" autocomplete="off"><div id="f-dir-msg"></div></div>' +
-    '<div class="full"><button type="button" class="btn sec sm" id="f-casa-b" style="margin:0">📍 Marcar la casa en el mapa</button> <span class="sub">Opcional: dónde vive. Solo lo ven el candidato y tú.</span><div id="f-casa-caja"></div></div>' +
-    '<div><label>Sección de su credencial <span class="sub">(4 dígitos, en el frente de la credencial; si la dejas vacía, el sistema la busca por la dirección cuando sale una sola)</span></label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
-    '<div><label>Teléfono <span class="sub">(10 dígitos, sin espacios; con sus últimos 4 entra a la App)</span></label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div>' +
-    '<div><label>Función <span class="sub">(Coordinador Seccional o Promotor)</span></label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
-    '<div><label>Sección donde trabaja <span class="sub">(la que va a atender; puede ser distinta a la de su credencial)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre) : '') + '</option>').join('') + '</select></div></div>' +
-    '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Dar de alta</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
+    '<div class="full"><label>Dirección <span class="sub">(como en la credencial, ej. 5A SUR PONIENTE 70)</span></label><input class="txt" id="f-dir" autocomplete="off"><div id="f-dir-msg"></div></div>' +
+    '<div class="full"><button type="button" class="btn sec sm" id="f-casa-b" style="margin:0">📍 Marcar la casa en el mapa</button> <span class="sub">Opcional. Solo lo ven el candidato y tú.</span><div id="f-casa-caja"></div></div>' +
+    '<div><label>Sección de su credencial <span class="sub">(4 dígitos; si la dejas vacía, se busca por la dirección)</span></label><input class="txt" id="f-cred" inputmode="numeric" maxlength="4"></div>' +
+    '<div><label>Teléfono <span class="sub">(10 dígitos, sin espacios)</span></label><input class="txt" id="f-tel" inputmode="numeric" maxlength="10"></div></div>' +
+    paso(3, 'Registrar') +
+    '<p class="sub" id="f-resumen" style="margin:6px 0">Queda activa al momento. Entra a la aplicación con la clave de su sección y los últimos 4 dígitos de su teléfono.</p>' +
+    '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Registrar persona</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }
 
 /** Foto de la credencial dentro de «+ Agregar»: el servidor la lee y se llenan nombre, dirección y sección (se revisan antes de dar de alta). */

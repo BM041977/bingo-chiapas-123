@@ -418,3 +418,8 @@ h4.pt-lt { font-size:16px; margin-top:22px; }
 .dd-fila { cursor:pointer; }
 .dd-fila:hover td { background:#F7F3EA; }
 .dd-fila.sel td { background:#EFE7D6; }
+
+/* Formulario «Registrar persona en el equipo»: pasos numerados */
+.eq-paso{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.eq-paso:first-of-type{border-top:0;padding-top:0}
+.eq-pn{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none}

@@ -455,3 +455,12 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   .nv-th.nv-fs span:nth-child(1) { text-align:center; }
   .nv-fila.nv-fs .nv-pc { justify-self:center; width:64px; box-sizing:border-box; }
 }
+
+/* Metas por Sección: más aire (escritorio) */
+@media (min-width:761px) {
+  .nv-th.nv-fs { padding:16px 24px; gap:32px; }
+  .nv-fila.nv-fs { padding:22px 24px; gap:32px; }
+  .nv-fs { grid-template-columns:96px minmax(170px,1.4fr) repeat(3,minmax(0,1fr)) 84px; }
+  .nv-fila.nv-fs .nv-nm b { display:block; margin-bottom:4px; }
+  .nv-fila.nv-fs .nv-bar { margin-top:10px; }
+}

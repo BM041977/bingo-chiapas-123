@@ -176,3 +176,7 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 #v-cas #e-repform .opc-b:first-of-type { margin-top: 0; }
 #v-cas #rp-guardar { margin-top: 32px; }
 #v-cas #rp-cancelar { margin-top: 16px; }
+/* No se puede seleccionar texto: evita que el celular abra Google / búsqueda al dejar el dedo en una palabra.
+   Las cajas donde se escribe siguen funcionando normal. */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; }

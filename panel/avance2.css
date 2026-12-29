@@ -432,3 +432,6 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
 
 .nv-chip { background:#F1E7D6; border:1px solid #D9C3AA; border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:13px; color:var(--navy); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .nv-chip button { margin-left:auto; border:1px solid var(--navy); background:#fff; color:var(--navy); border-radius:8px; padding:4px 10px; font-weight:700; font-size:12px; cursor:pointer; }
+
+.nv-vm { display:none; font-style:normal; font-family:Inter,system-ui,sans-serif; font-size:13px; font-weight:700; color:var(--gold); white-space:nowrap; }
+@media (max-width:760px) { .nv-fila[data-mun] .nv-btn { display:none; } .nv-fila[data-mun] .nv-vm { display:block; } }

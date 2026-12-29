@@ -233,3 +233,4 @@ body.con-hoja #v-acceso .ac-info { margin:8px 0 0; }
 
 #pan-gira { display:none; margin:6px 16px 0; padding:8px 12px; border-radius:10px; background:#F1EEE6; color:#5A5A5A; font-size:13px; text-align:center; }
 @media (orientation:portrait) { #v-pan.gira #pan-gira { display:block; } }
+@media (orientation:landscape) { main:has(#v-pan.gira:not(.hide)) { max-width:none; padding-left:12px; padding-right:12px; } #v-pan.gira { margin:0 -4px; } }

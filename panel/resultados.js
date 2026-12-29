@@ -84,6 +84,7 @@ function rsPintar() {
   });
   h += '</table></div></div>';
   $('rs-cuerpo').innerHTML = h;
+  rsAjusta();
   $('rs-cuerpo').querySelectorAll('tr.rs-env').forEach(tr => tr.onclick = () => { RS.abierto = RS.abierto === tr.dataset.k ? '' : tr.dataset.k; RS.edita = ''; rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); });
   $('rs-cuerpo').querySelectorAll('tr.fa').forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); }; });
   rsDetalleEventos(L); rsFiltros();
@@ -225,3 +226,11 @@ function rsVB(v) {
   });
   svg.querySelectorAll('text[data-s]').forEach(t => { t.style.display = 'none'; });   // el número va dentro del anillo
 }
+
+/** Dentro de la App con el teléfono girado: la tabla se achica para caber completa (se puede ampliar con los dedos). En vertical se desliza con Secc. y Casilla fijas. */
+function rsAjusta() {
+  const sc = document.querySelector('.rs-sc'), t = sc && sc.firstElementChild; if (!t) return;
+  t.style.zoom = ''; if (typeof EMB === 'undefined' || !EMB || innerWidth <= 700) return;
+  const w = t.offsetWidth, a = sc.clientWidth; if (w > a && a > 0) t.style.zoom = String(Math.floor(a / w * 100) / 100);
+}
+window.addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(rsAjusta, 150); });

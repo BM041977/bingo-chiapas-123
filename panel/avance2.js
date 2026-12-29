@@ -239,6 +239,7 @@ function nvEnlazar(el, repintar) {
   const sel = raiz.querySelector('#nv-sel'); if (sel) sel.onchange = () => { VISTA.nvSec = sel.value; VISTA.nvSem = null; repintar(); window.scrollTo(0, 0); };
   const nq = raiz.querySelector('#nv-q'); if (nq) nq.oninput = () => { VISTA.q = nq.value; const f = sinAcento(nq.value); raiz.querySelectorAll('.nv-fila[data-n]').forEach(r => { r.style.display = r.dataset.n.includes(f) ? '' : 'none'; }); };
   raiz.onclick = e => {
+    const fl = e.target.closest('[data-fil]'); if (fl) { const v = fl.dataset.fil; VISTA.nvFil = (v && VISTA.nvFil !== v) ? v : ''; repintar(); const t = raiz.querySelector('#nv-pm') || document.getElementById('nv-pm'); if (t && VISTA.nvFil) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const o = e.target.closest('[data-ord]'); if (o) { VISTA['nvOrd' + o.parentNode.dataset.k] = o.dataset.ord; repintar(); return; }
     const w = e.target.closest('[data-sem]'); if (w) { VISTA.nvSem = +w.dataset.sem; repintar(); return; }
     const mu = e.target.closest('[data-mun]'); if (mu) { VISTA.mun = mu.dataset.mun; VISTA.nvSec = ''; VISTA.nvSem = null; repintar(); window.scrollTo(0, 0); if (typeof refrescarMunicipio === 'function') refrescarMunicipio(mu.dataset.mun); return; }
@@ -271,18 +272,21 @@ function nvAdmin(ms, d) {
   h += nvGrafica(T.porDia, falta, sem, hoy, t0, '');
   const av = [];
   const nmL = L => L.slice(0, 4).map(f => esc(f.nombre)).join(', ') + (L.length > 4 ? ' y ' + (L.length - 4) + ' más' : '');
-  if (sin7) av.push(['var(--bad)', NF.format(sin7) + (sin7 === 1 ? ' municipio sin capturas' : ' municipios sin capturas') + ' en 7 días', nmL(filas.filter(f => f.c > 0 && !f.c7)) + ' · ya habían empezado y se detuvieron']);
-  if (sinNada) av.push(['var(--mut)', NF.format(sinNada) + (sinNada === 1 ? ' municipio no ha empezado' : ' municipios no han empezado'), nmL(filas.filter(f => !f.c)) + ' · todavía no tienen ninguna captura']);
+  if (sin7) av.push(['var(--bad)', NF.format(sin7) + (sin7 === 1 ? ' municipio sin capturas' : ' municipios sin capturas') + ' en 7 días', nmL(filas.filter(f => f.c > 0 && !f.c7)) + ' · ya habían empezado y se detuvieron', '', 'sin7']);
+  if (sinNada) av.push(['var(--mut)', NF.format(sinNada) + (sinNada === 1 ? ' municipio no ha empezado' : ' municipios no han empezado'), nmL(filas.filter(f => !f.c)) + ' · todavía no tienen ninguna captura', '', 'sinNada']);
   const bajosL = filas.filter(f => f.c > 0 && f.meta && (f.c + f.c7 / 7 * diasF) * 100 / f.meta < 70), bajos = bajosL.length;
-  if (bajos) av.push(['#E6B23A', NF.format(bajos) + (bajos === 1 ? ' municipio llegaría' : ' municipios llegarían') + ' a menos del 70 %', nmL(bajosL) + ' · al ritmo de la última semana']);
+  if (bajos) av.push(['#E6B23A', NF.format(bajos) + (bajos === 1 ? ' municipio llegaría' : ' municipios llegarían') + ' a menos del 70 %', nmL(bajosL) + ' · al ritmo de la última semana', '', 'bajos']);
   h += '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
-    av.map(a => '<div class="nv-al nv-sinfl"><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div>';
+    av.map(a => '<div class="nv-al" data-fil="' + a[4] + '"><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div>';
+  const FIL = { sin7: ['sin capturas en 7 días', f => f.c > 0 && !f.c7], sinNada: ['sin empezar', f => !f.c], bajos: ['llegarían a menos del 70 %', f => f.c > 0 && f.meta && (f.c + f.c7 / 7 * diasF) * 100 / f.meta < 70] };
+  const fil = FIL[VISTA.nvFil] || null, pasa = f => !fil || fil[1](f);
   const asc = (VISTA.nvOrdM || 'asc') === 'asc', q = sinAcento(VISTA.q || '');
   const o = filas.slice().sort((a, b) => ((a.meta ? a.pct : 999) - (b.meta ? b.pct : 999)) * (asc ? 1 : -1) || a.nombre.localeCompare(b.nombre, 'es'));
-  h += '<div class="nv-card nv-bl">' + nvCab('Por municipio', nvOrd('M')) + '<div class="nv-sub">Toca un municipio para ver su Avance</div>' +
+  h += '<div class="nv-card nv-bl" id="nv-pm">' + nvCab('Por municipio', nvOrd('M')) + '<div class="nv-sub">Toca un municipio para ver su Avance</div>' +
+    (fil ? '<div class="nv-chip">Mostrando: <b>' + fil[0] + '</b> (' + filas.filter(pasa).length + ') <button type="button" data-fil="">Quitar filtro</button></div>' : '') +
     '<input class="txt" id="nv-q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Buscar municipio" value="' + esc(VISTA.q || '') + '" style="margin-bottom:10px">' +
     '<div class="nv-tabla"><div class="nv-th nv-fm"><span>META</span><span>MUNICIPIO</span><span>CAPTURADOS / META</span><span>POR SEMANA</span><span>ÚLTIMOS 7 DÍAS</span><span></span></div>' +
-    o.map(f => '<div class="nv-fila nv-fm" data-mun="' + esc(f.key) + '" data-n="' + esc(sinAcento(f.nombre)) + '"' + (sinAcento(f.nombre).includes(q) ? '' : ' style="display:none"') + '><span class="nv-pc" style="background:' + colM(f) + '">' + (f.meta ? Math.round(f.pct) + '%' : '—') + '</span><div class="nv-nm"><b>' + esc(f.nombre) + '</b><span>' + NF.format(f.m.casillas) + ' casillas</span></div>' +
+    o.map(f => '<div class="nv-fila nv-fm" data-mun="' + esc(f.key) + '" data-n="' + esc(sinAcento(f.nombre)) + '"' + (sinAcento(f.nombre).includes(q) && pasa(f) ? '' : ' style="display:none"') + '><span class="nv-pc" style="background:' + colM(f) + '">' + (f.meta ? Math.round(f.pct) + '%' : '—') + '</span><div class="nv-nm"><b>' + esc(f.nombre) + '</b><span>' + NF.format(f.m.casillas) + ' casillas</span></div>' +
       '<div><small>Capturados</small><b>' + NF.format(f.c) + (f.meta ? ' / ' + NF.format(f.meta) : '') + '</b></div><div><small>Necesitan por semana</small><b>' + (f.meta ? (f.falta ? NF.format(nvPorSem(f.falta, sem)) : '✓') : '—') + '</b></div>' +
       '<div><small>Últimos 7 días</small><b style="color:' + (f.c7 ? 'var(--ok)' : f.c ? 'var(--bad)' : 'var(--mut)') + '">' + NF.format(f.c7) + '</b></div><span class="nv-btn">Ver</span></div>').join('') + '</div></div>';
   return h + '</div>';

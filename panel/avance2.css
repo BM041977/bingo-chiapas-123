@@ -492,3 +492,8 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   .nv-sinver.nv-sinln .nv-fs { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .nv-sinver .nv-th.nv-fs > span:last-child { display:none; }
 }
+
+/* Si alguna fila lleva «Ver» (columna de 84 px a la derecha), se deja el mismo espacio a la izquierda para que las columnas queden centradas en la barra negra */
+@media (min-width:761px) {
+  .nv-tabla:not(.nv-sinver) .nv-th.nv-fs, .nv-tabla:not(.nv-sinver) .nv-fila.nv-fs { padding-left:140px; }
+}

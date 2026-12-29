@@ -35,6 +35,17 @@
   .msg { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:14px; }
   .msg.bad { background:#fdecea; color:var(--bad); } .msg.warn { background:#fff7e0; color:var(--warn); }
   .hide { display:none !important; }
+  .btn.gold { background:var(--gold); color:#fff; }
+  .btn.ghost { background:transparent; color:var(--mut); border:1px solid var(--line); font-weight:500; }
+  .pc-g { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
+  .pc { background:var(--soft); border:1px solid var(--line); border-radius:18px; padding:18px 8px 14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px; font-family:"Fraunces",serif; font-size:18px; color:var(--navy); transition:background .18s, transform .1s; }
+  .pc:active { background:#EADFCF; transform:scale(.97); }
+  .pc-i { width:72px; height:72px; border-radius:50%; background:var(--gold); display:flex; align-items:center; justify-content:center; }
+  .pc-i.sm { width:46px; height:46px; flex:none; } .pc-i.sm svg { width:24px; height:24px; }
+  #pc-fondo { position:fixed; inset:0; background:rgba(23,19,15,.55); z-index:55; }
+  #pc-hoja { position:fixed; top:9vh; left:16px; right:16px; max-width:380px; margin:0 auto; z-index:60; max-height:82vh; overflow:auto; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+  .pc-cab { display:flex; align-items:center; gap:12px; margin-bottom:6px; } .pc-cab h2 { margin:0; }
+  #pc-hoja .sub { font-size:13px; }
   #v-login { max-width:380px; margin:40px auto 0; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
   .kpis.eq5 { grid-template-columns:repeat(5,1fr); }
@@ -168,14 +179,36 @@
 </header>
 <main>
   <section id="v-login" class="card">
-    <h2>Entrar al panel</h2>
-    <p class="sub">Elige tu municipio y escribe tu clave de 6 números. Con la clave de candidato puedes ver el avance y manejar tu estructura de promotores.</p>
-    <label for="mun">Municipio</label>
-    <select id="mun"><option value="">Cargando…</option></select>
-    <label for="clave">Clave</label>
-    <input id="clave" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
-    <button class="btn" id="b-entrar">Entrar</button>
+    <h2>Elige tu cargo</h2>
+    <p class="sub">Toca el tuyo para entrar.</p>
+    <div class="pc-g">
+      <button class="pc" data-pc="cand"><span class="pc-i"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></span><b>Candidato</b></button>
+      <button class="pc" data-pc="sop"><span class="pc-i"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>Soporte</b></button>
+    </div>
     <div id="m-login"></div>
+  </section>
+  <div id="pc-fondo" class="hide"></div>
+  <div id="qr-ov" class="hide" style="position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column">
+    <video id="qr-vid" playsinline muted autoplay style="flex:1;width:100%;object-fit:cover;min-height:0"></video>
+    <div style="padding:14px;background:#fff">
+      <p id="qr-t" style="margin:0 0 8px;text-align:center;font-size:16px">Apunta la cámara a tu QR.</p>
+      <button class="btn ghost" id="qr-x" style="margin-top:0">Cancelar</button>
+    </div>
+  </div>
+  <section id="pc-hoja" class="card hide">
+    <div class="pc-cab"><span class="pc-i sm" id="pc-ico"></span><h2 id="pc-tit">Candidato</h2></div>
+    <p class="sub" id="pc-info"></p>
+    <button class="btn gold hide" id="pc-qr">Escanear mi QR</button>
+    <button class="btn ghost hide" id="pc-man" style="margin-top:8px">No puedo escanear mi QR</button>
+    <div id="pc-sop" class="hide">
+      <label for="mun">Municipio</label>
+      <select id="mun"><option value="">Cargando…</option></select>
+      <label for="clave" id="l-clave">Clave general</label>
+      <input id="clave" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
+      <button class="btn" id="b-entrar">Entrar</button>
+    </div>
+    <button class="btn ghost" id="pc-cerrar" style="margin-top:10px">Cancelar</button>
+    <div id="m-hoja"></div>
   </section>
 
   <section id="v-app" class="hide">
@@ -227,31 +260,79 @@ async function api(accion, datos) {
 const cargar = (clave, mun) => api('tablero', mun ? { clave, mun } : { clave });
 
 // ---------- entrada
-async function iniciarLogin() {
-  try { LISTA = (await api('municipios')).sort((a, b) => a.localeCompare(b, 'es')); }
-  catch (e) { $('mun').innerHTML = '<option value="">—</option>'; aviso($('m-login'), 'No pude cargar la lista de municipios. Recarga la página.', 'bad'); return; }
+const CARGO_ICO = {};
+async function cargarLista() {
+  if (LISTA.length) return true;
+  try { LISTA = (await api('municipios')).sort((a, b) => a.localeCompare(b, 'es')); } catch (e) { aviso($('m-hoja'), 'No pude cargar la lista de municipios. Recarga la página.', 'bad'); return false; }
   $('mun').innerHTML = '<option value="">Elige…</option><option value="ADMIN">Administración general (todos)</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
+  return true;
+}
+function ponerSel(v) { const m = $('mun'); if (![...m.options].some(o => o.value === v)) m.add(new Option(v === 'ADMIN' ? 'Administración general (todos)' : v, v)); m.value = v; }
+function cerrarHoja() { ['pc-hoja', 'pc-fondo'].forEach(i => $(i).classList.add('hide')); aviso($('m-hoja'), ''); $('clave').value = ''; }
+async function abrirHoja(c) {   // la ventanita de cada cargo; la lista de municipios solo sale al escribir la clave a mano
+  const bt = document.querySelector('.pc[data-pc="' + c + '"]');
+  $('pc-ico').innerHTML = bt.querySelector('.pc-i').innerHTML; $('pc-tit').textContent = c === 'sop' ? 'Soporte' : 'Candidato';
+  $('pc-fondo').classList.remove('hide'); $('pc-hoja').classList.remove('hide'); aviso($('m-hoja'), '');
+  $('pc-qr').classList.toggle('hide', c !== 'cand'); $('pc-man').classList.toggle('hide', c !== 'cand');
+  $('pc-info').textContent = c === 'sop' ? 'Elige el municipio y escribe la clave general.' : 'Escanea tu QR para entrar.';
+  await mostrarClave(c === 'sop', c === 'sop' ? 'Clave general' : 'Tu clave');
+}
+async function mostrarClave(on, etiqueta) {
+  $('pc-sop').classList.toggle('hide', !on); $('l-clave').textContent = etiqueta || 'Clave';
+  if (on) { await cargarLista(); $('clave').focus(); }
+}
+$('pc-man').onclick = () => { $('pc-qr').classList.add('hide'); $('pc-man').classList.add('hide'); $('pc-info').textContent = 'Escribe el municipio y tu clave.'; mostrarClave(true, 'Tu clave'); };
+let qrFlujo = null;
+function qrCerrar() { if (qrFlujo) { qrFlujo.stop = true; try { qrFlujo.stream.getTracks().forEach(t => t.stop()); } catch (e) {} qrFlujo = null; } $('qr-vid').srcObject = null; $('qr-ov').classList.add('hide'); }
+$('qr-x').onclick = qrCerrar;
+$('pc-qr').onclick = async () => {
+  if (!('BarcodeDetector' in window)) return aviso($('m-hoja'), 'Este equipo no puede leer el QR aquí. Usa la cámara normal del teléfono, o toca «No puedo escanear mi QR».', 'warn');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch (e) { return aviso($('m-hoja'), 'No pude abrir la cámara. Permite el permiso de cámara y vuelve a intentar.', 'bad'); }
+  aviso($('m-hoja'), '');
+  const det = new BarcodeDetector({ formats: ['qr_code'] }), vid = $('qr-vid');
+  qrFlujo = { stream, stop: false }; const flujo = qrFlujo;
+  vid.srcObject = stream; $('qr-t').textContent = 'Apunta la cámara a tu QR.'; $('qr-ov').classList.remove('hide'); vid.play().catch(() => {});
+  while (!flujo.stop) {
+    try {
+      for (const x of await det.detect(vid)) {
+        let m = '', k = '';
+        try { const u = new URL(x.rawValue); m = (u.searchParams.get('m') || '').trim().replace(/_/g, ' '); k = (u.searchParams.get('k') || '').trim(); } catch (e) {}
+        if (m && /^\d{6}$/.test(k)) { qrCerrar(); ponerSel(m); $('clave').value = k; return entrar(false); }
+        $('qr-t').textContent = 'Ese QR no es el tuyo. Prueba con tu QR del candidato.';
+      }
+    } catch (e) {}
+    await new Promise(ok => setTimeout(ok, 250));
+  }
+};
+document.querySelectorAll('.pc').forEach(b => b.onclick = () => abrirHoja(b.dataset.pc));
+$('pc-cerrar').onclick = cerrarHoja; $('pc-fondo').onclick = cerrarHoja;
+function iniciarLogin() {
+  const qp = new URLSearchParams(location.search), lm = (qp.get('m') || '').trim(), lk = (qp.get('k') || '').trim();
+  if (lm && /^\d{6}$/.test(lk)) { history.replaceState(null, '', location.pathname); ponerSel(lm.replace(/_/g, ' ')); $('clave').value = lk; entrar(true); return; }   // liga personal del candidato: trae municipio y clave
   try { const pa = (localStorage.getItem('p_pase') || '').split('|'); localStorage.removeItem('p_pase'); if (/^\d{6}$/.test(pa[0]) && Date.now() - (+pa[1] || 0) < 120000) SS.set('p_adm', pa[0]); } catch (e) {}   // viene de la App (Soporte): pase de un solo uso
   const adm = SS.get('p_adm'), cm = LS.get('p_mun'), cc = LS.get('p_clave');
-  if (adm) { $('mun').value = 'ADMIN'; $('clave').value = adm; entrar(true); }
-  else if (cm && cc && LISTA.includes(cm)) { $('mun').value = cm; $('clave').value = cc; entrar(true); }
+  if (adm) { ponerSel('ADMIN'); $('clave').value = adm; entrar(true); }
+  else if (cm && cc) { ponerSel(cm); $('clave').value = cc; entrar(true); }
 }
 async function entrar(auto) {
   const sel = $('mun').value, clave = $('clave').value.trim();
-  if (!sel) return auto ? null : aviso($('m-login'), 'Elige tu municipio (o «Administración general»).', 'bad');
-  if (!/^\d{6}$/.test(clave)) return auto ? null : aviso($('m-login'), 'La clave son 6 números.', 'bad');
-  $('b-entrar').disabled = true; aviso($('m-login'), 'Entrando…', 'warn');
+  if (!sel) return auto ? null : aviso($('m-hoja'), 'Elige tu municipio (o «Administración general»).', 'bad');
+  if (!/^\d{6}$/.test(clave)) return auto ? null : aviso($('m-hoja'), 'La clave son 6 números.', 'bad');
+  $('b-entrar').disabled = true; aviso($('m-hoja'), 'Entrando…', 'warn');
   try {
     let d = await cargar(clave, sel === 'ADMIN' ? '' : sel);
     if (d.admin && !d.municipios) d = await cargar(clave, '');     // clave general escrita eligiendo un municipio
     DATA = d; CLAVE = clave; ROL = d.admin ? 'admin' : 'cand'; MUN = d.admin ? '' : sel;
+    if (ROL === 'admin') await cargarLista();   // las vistas de administración usan la lista de municipios
     if (ROL === 'admin') { SS.set('p_adm', clave); LS.set('p_mun', ''); LS.set('p_clave', ''); }
     else { LS.set('p_mun', sel); LS.set('p_clave', clave); SS.set('p_adm', ''); }
     VISTA = { per: 'sem', mun: null };
-    aviso($('m-login'), '');
+    aviso($('m-hoja'), ''); cerrarHoja();
     $('v-login').classList.add('hide'); $('v-app').classList.remove('hide'); $('b-salir').classList.remove('hide'); $('b-rep').classList.remove('hide');
     armarNav(); irA('avance');
-  } catch (e) { if (auto) { SS.set('p_adm', ''); LS.set('p_clave', ''); } aviso($('m-login'), e.message, 'bad'); }
+  } catch (e) { if (auto) { SS.set('p_adm', ''); LS.set('p_clave', ''); } if (auto) $('clave').value = ''; aviso($('m-login'), auto ? e.message : '', 'bad'); aviso($('m-hoja'), auto ? '' : e.message, 'bad'); }
   $('b-entrar').disabled = false;
 }
 $('b-entrar').onclick = () => entrar(false);
@@ -524,7 +605,7 @@ async function vistaAccesos() {
   $('ac-c').querySelectorAll('button[data-qr]').forEach(b => b.onclick = () => { const x = L[+b.dataset.qr], app = base.replace(/panel\/$/, '') + 'app/';
     qrVentana({ link: app + '?m=' + encodeURIComponent(String(x.municipio).replace(/ /g, '_')) + '&k=' + encodeURIComponent(x.claveCandidato), titulo: 'QR del candidato', sub: x.municipio, pie: 'Al escanearlo entra directo al Día D de su municipio. No lleva teléfono.' }); });
   $('ac-c').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { const x = L[+b.dataset.c];
-    copiar('Bingo Electoral · Tablero de avance\nMunicipio: ' + x.municipio + '\nEntra aquí: ' + base + '\nElige tu municipio y escribe tu clave: ' + x.claveCandidato, 'Mensaje de ' + x.municipio + ' (candidato) copiado.'); });
+    copiar('Bingo Electoral · Tablero de avance\nMunicipio: ' + x.municipio + '\nEntra con tu liga personal (no la compartas): ' + base + '?m=' + encodeURIComponent(x.municipio) + '&k=' + encodeURIComponent(x.claveCandidato), 'Mensaje de ' + x.municipio + ' (candidato) copiado.'); });
 }
 
 // ================= DÍA D =================

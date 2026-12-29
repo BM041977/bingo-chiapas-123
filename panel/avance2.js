@@ -83,10 +83,6 @@ function nvLlenarRep(el) {
       return '<div class="nv-cas" data-ir="casillas" style="background:' + bg + '"><b>' + esc(c.casilla) + '</b><span>Prop.: ' + (c.propietario ? esc(c.propietario.nombre) : 'Sin propietario') + '</span><span>Supl.: ' + (c.suplente ? esc(c.suplente.nombre) : '—') + '</span></div>';
     }).join('') : '<p class="sub">Esta sección aún no tiene casillas registradas.</p>';
   }
-  el.querySelectorAll('.nv-cp').forEach(td => {
-    const x = nvRepDe(td.dataset.s), n = x ? x.cas.length : 0;
-    td.innerHTML = n ? NF.format(x.ambos) + ' / ' + NF.format(n) + nvBarra(x.ambos, n) : '—';
-  });
 }
 
 // ---------- gráfica por semana
@@ -206,10 +202,10 @@ function nvTablero(r, d) {
   if (!S && filas.length) {
     const asc = (VISTA.nvOrdS || 'asc') === 'asc', o = filas.slice().sort((a, b) => ((a.m ? a.pct : 999) - (b.m ? b.pct : 999)) * (asc ? 1 : -1) || a.s.localeCompare(b.s, undefined, { numeric: true }));
     h += '<div class="nv-card nv-bl">' + nvCab('Metas por Sección Electoral', nvOrd('S')) + '<div class="nv-sub">' + (filas.filter(f => f.m).length) + ' de ' + filas.length + ' secciones con meta' + (r.meta && filas.reduce((a, f) => a + f.m, 0) < r.meta ? ' · faltan ' + NF.format(r.meta - filas.reduce((a, f) => a + f.m, 0)) + ' promovidos por repartir' : '') + '</div>' +
-      '<div class="nv-tabla"><div class="nv-th nv-fs"><span>META</span><span>SECCIÓN</span><span>LISTA NOMINAL</span><span>CAPTURADOS / META</span><span>POR SEMANA</span><span>PROMOTORES</span><span>CASILLAS</span><span></span></div>' +
+      '<div class="nv-tabla"><div class="nv-th nv-fs"><span>AVANCE / META</span><span>SECCIÓN / COORDINADOR</span><span>LISTADO NOMINAL</span><span>PROMOVIDOS / META</span><span>PROMOTORES AVANCE / META</span><span></span></div>' +
       o.slice(0, (VISTA.nvTodasS || o.length <= 12) ? 60 : 10).map(f => '<div class="nv-fila nv-fs" data-sec="' + esc(f.s) + '"><span class="nv-pc" style="background:' + fCol(f) + '">' + (f.m ? nvPc(f.pct) : '—') + '</span><div class="nv-nm"><b>Sección ' + esc(f.s) + '</b><span' + (f.coord ? '' : ' style="color:var(--bad);font-weight:700"') + '>' + (f.coord ? esc(f.coord) : 'Sin coordinador') + '</span></div>' +
-        '<div><small>Lista nominal</small><b class="ln" data-s="' + esc(f.s) + '">—</b></div><div><small>Capturados</small><b>' + NF.format(f.c) + (f.m ? ' / ' + NF.format(f.m) : '') + nvBarra(f.c, f.m) + '</b></div><div><small>Necesitan por semana</small><b>' + (f.m ? (f.falta ? NF.format(nvPorSem(f.falta, sem)) : '✓') : '—') + '</b></div>' +
-        '<div><small>Promotores</small><b>' + NF.format(f.act) + (f.nec ? ' / ' + NF.format(f.nec) : '') + nvBarra(f.act, f.nec) + '</b></div><div><small>Casillas</small><b class="nv-cp" data-s="' + esc(f.s) + '">—</b></div>' + (f.coord ? '<span class="nv-btn">Ver</span>' : '') + '</div>').join('') + '</div>' + (o.length > 12 ? '<button type="button" class="nv-mas" data-mas="S">' + (VISTA.nvTodasS ? 'Ver solo las primeras 10' : 'Ver las ' + o.length + ' secciones') + '</button>' : '') + '</div>';
+        '<div><small>Lista nominal</small><b class="ln" data-s="' + esc(f.s) + '">—</b></div><div><small>Capturados</small><b>' + NF.format(f.c) + (f.m ? ' / ' + NF.format(f.m) : '') + nvBarra(f.c, f.m) + '</b></div>' +
+        '<div><small>Promotores</small><b>' + NF.format(f.act) + (f.nec ? ' / ' + NF.format(f.nec) : '') + nvBarra(f.act, f.nec) + '</b></div>' + (f.coord ? '<span class="nv-btn">Ver</span>' : '') + '</div>').join('') + '</div>' + (o.length > 12 ? '<button type="button" class="nv-mas" data-mas="S">' + (VISTA.nvTodasS ? 'Ver solo las primeras 10' : 'Ver las ' + o.length + ' secciones') + '</button>' : '') + '</div>';
   }
 
   // por promotor

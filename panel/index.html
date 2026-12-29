@@ -138,14 +138,14 @@
   .ad-top { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
   .ad-top input.txt { margin-left:auto; width:280px; max-width:100%; background:#fff; border:0; margin-top:0; }
   .ac-l { background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(19,41,75,.06); padding:6px 20px; }
-  .ac-h, .ac-r { display:grid; grid-template-columns:1.2fr 170px 170px; gap:14px; align-items:center; }
+  .ac-h, .ac-r { display:grid; grid-template-columns:1.2fr 170px 330px; gap:14px; align-items:center; }
   .ac-h { padding:12px 0 8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); font-weight:700; }
   .ac-r { padding:13px 0; border-top:1px solid #F1EEE6; }
   .ac-r > b { font-size:15px; color:var(--navy); }
   .cd { display:inline-flex; align-items:center; gap:8px; background:#F1EEE6; border-radius:10px; padding:7px 11px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; letter-spacing:.18em; color:var(--navy); }
   .cd a { font-family:Manrope,sans-serif; letter-spacing:0; font-size:11.5px; font-weight:700; color:var(--mut); text-decoration:underline; cursor:pointer; }
   .cd.v { background:#fbf6e3; }
-  .ac-r .bt { display:flex; justify-content:flex-end; }
+  .ac-r .bt { display:flex; gap:8px; justify-content:flex-end; }
   .ac-r .bt button { background:var(--navy); color:#fff; border:0; border-radius:10px; padding:9px 13px; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; }
   .ac-nota { font-size:12px; color:var(--mut); padding:10px 0 12px; border-top:1px solid #F1EEE6; }
   @media (max-width:760px) { .ac-h { display:none; } .ac-r { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .ac-r > b { grid-column:1/-1; } .ac-r .bt { grid-column:1/-1; justify-content:flex-start; } }
@@ -201,7 +201,7 @@
 <script src="qr.min.js"></script>
 <script src="equipo.js?v=61"></script>
 <script src="etiquetas.js?v=3"></script>
-<script src="casillas.js?v=13"></script>
+<script src="casillas.js?v=15"></script>
 <script src="resultados.js?v=13"></script>
 <script src="avance.js?v=5"></script>
 <script src="avance2.js?v=48"></script>
@@ -510,7 +510,7 @@ async function vistaAccesos() {
   $('ac-n').textContent = NF.format(L.length) + ' municipios';
   $('ac-c').innerHTML = '<div class="ac-h"><div>Municipio</div><div>Clave del candidato</div><div></div></div>' +
     L.map((x, k) => '<div class="ac-r" data-n="' + esc(sinAcento(x.municipio)) + '"><b>' + esc(x.municipio) + '</b><div>' + celda(k, 'c', 6) + '</div>' +
-      '<div class="bt"><button class="p" data-c="' + k + '">Copiar mensaje</button></div></div>').join('') +
+      '<div class="bt"><button class="p" data-c="' + k + '">Copiar mensaje</button> <button class="p" data-qr="' + k + '">QR de la App</button></div></div>').join('') +
     '<div class="ac-nota" id="ac-nota"></div>';
   const cuenta = () => { const v = [...$('ac-c').querySelectorAll('.ac-r')].filter(r => r.style.display !== 'none').length; $('ac-nota').textContent = 'Mostrando ' + NF.format(v) + ' de ' + NF.format(L.length) + '. «Copiar mensaje» arma el texto para el candidato, con el link del Panel y su clave, listo para WhatsApp. Las claves de sección y los QR están en Estructura.'; };
   cuenta();
@@ -520,6 +520,8 @@ async function vistaAccesos() {
     const abierto = a.textContent === 'Ocultar';
     p.textContent = abierto ? '•'.repeat(c === 'c' ? 6 : 4) : x.claveCandidato; a.textContent = abierto ? 'Ver' : 'Ocultar'; p.parentNode.classList.toggle('v', !abierto);
   });
+  $('ac-c').querySelectorAll('button[data-qr]').forEach(b => b.onclick = () => { const x = L[+b.dataset.qr], app = base.replace(/panel\/$/, '') + 'app/';
+    qrVentana({ link: app + '?m=' + encodeURIComponent(String(x.municipio).replace(/ /g, '_')) + '&k=' + encodeURIComponent(x.claveCandidato), titulo: 'QR del candidato', sub: x.municipio, pie: 'Al escanearlo entra directo al Día D de su municipio. No lleva teléfono.' }); });
   $('ac-c').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { const x = L[+b.dataset.c];
     copiar('Bingo Electoral · Tablero de avance\nMunicipio: ' + x.municipio + '\nEntra aquí: ' + base + '\nElige tu municipio y escribe tu clave: ' + x.claveCandidato, 'Mensaje de ' + x.municipio + ' (candidato) copiado.'); });
 }

@@ -209,3 +209,17 @@ body.en-cargo .marca b { font-size:36px; line-height:1.05; }
 .cg svg { background:var(--gold); color:#fff; border-radius:50%; padding:13px; box-sizing:content-box; width:42px; height:42px; transition:background-color .18s ease, color .18s ease; }
 .cg:active svg { background:#fff; color:var(--gold); }
 @media (hover:hover) { .cg:hover svg { background:#fff; color:var(--gold); } }
+/* Acceso: ventanita chica sobre la pantalla de cargos (pide solo lo necesario) */
+body.con-hoja::before { content:""; position:fixed; inset:0; background:rgba(23,19,15,.55); z-index:55; }
+body.con-hoja #v-acceso { position:fixed; z-index:60; top:9vh; left:16px; right:16px; max-width:380px; margin:0 auto; padding:16px 18px 12px; border-radius:20px; box-shadow:0 10px 40px rgba(0,0,0,.35); max-height:84vh; overflow:auto; }
+body.con-hoja #v-acceso h2 { margin:0 0 2px; font-size:21px; }
+body.con-hoja #v-acceso label { display:block; margin:12px 0 5px; }
+body.con-hoja #v-acceso .btn { margin-top:14px; }
+body.con-hoja #v-acceso .ac-cargo { margin:6px 0 0; padding:8px; }
+body.con-hoja #v-acceso .hide { display:none; }
+body.con-hoja #v-acceso .ac-info { margin:2px 0 0; font-size:13px; line-height:1.35; color:var(--mut); }
+.ac-cab { display:flex; align-items:center; gap:12px; }
+.ac-cab h2 { margin:0 !important; }
+#ac-ico:empty { display:none; }
+#ac-ico svg { background:var(--gold); color:#fff; border-radius:50%; padding:9px; box-sizing:content-box; width:26px; height:26px; display:block; }
+body.con-hoja #v-acceso .ac-info { margin:8px 0 0; }

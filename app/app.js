@@ -30,8 +30,21 @@ function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = d
   if (el === 'm-acceso' && (cls === 'bad' || cls === 'warn') && !$('v-cargo').classList.contains('hide')) { S.cargo = S.cargo || 'otro'; tituloAcceso(); show('v-acceso'); }   // un aviso del acceso se tiene que ver
   return d; }
 const CARGOS = { cand: 'Candidato', coord: 'Coordinador seccional', pro: 'Promotor', rep: 'Representante de casilla', sop: 'Soporte' };
-function tituloAcceso() { $('ac-tit').textContent = CARGOS[S.cargo] ? 'Acceso · ' + CARGOS[S.cargo] : 'Acceso'; }
-function show(v) { if (v === 'v-acceso' && !S.cargo) v = 'v-cargo'; document.body.classList.toggle('en-cargo', v === 'v-cargo'); ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+function tituloAcceso() {
+  $('ac-tit').textContent = CARGOS[S.cargo] || 'Acceso';
+  { const sv = document.querySelector('#v-cargo .cg[data-c="' + S.cargo + '"] svg'); $('ac-ico').innerHTML = sv ? sv.outerHTML : ''; }   /* el dibujo del cargo, para distinguirlos */
+  const c = S.cargo, repMan = c === 'rep' && S.repMan, manual = c === 'sop' || repMan, conQR = c === 'coord' || c === 'pro' || c === 'cand' || (c === 'rep' && !repMan), pideTel = (c === 'rep' && S.repQR) || repMan;
+  const ver = (id, on) => $(id).classList.toggle('hide', !on), lab = f => document.querySelector('label[for="' + f + '"]');
+  ver('b-qr', conQR && !pideTel); ver('ac-o', false); ver('ac-man', c === 'rep' && !S.repQR && !repMan);   // «No puedo escanear»: respaldo solo para el representante
+  ver('sel-mun', manual); lab('sel-mun').classList.toggle('hide', !manual);   // la lista de municipios solo la ve Soporte
+  ver('ac-clave', manual); lab('ac-clave').classList.toggle('hide', !manual);
+  ver('ac-tel', pideTel); lab('ac-tel').classList.toggle('hide', !pideTel);
+  ver('ac-ok', manual || pideTel);
+  $('ac-info').textContent = { coord: 'Escanea el QR de tu sección y escribe tu teléfono.', pro: 'Escanea el QR de tu sección y escribe tu teléfono.', cand: 'Escanea tu QR para entrar.', rep: repMan ? 'Escribe el municipio, tu clave y tu teléfono.' : pideTel ? 'Ya leímos tu QR. Escribe tu teléfono para entrar.' : 'Escanea tu QR de representante.', sop: 'Escribe la clave general y elige el municipio.' }[c] || '';
+}
+function show(v) { if (v === 'v-acceso' && !S.cargo) v = 'v-cargo'; const hoja = v === 'v-acceso';   // el acceso es una ventanita encima de los cargos
+  document.body.classList.toggle('en-cargo', v === 'v-cargo' || hoja); document.body.classList.toggle('con-hoja', hoja);
+  ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v && !(hoja && x === 'v-cargo'))); if (!hoja) window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Promotor · Promovidos · Representantes de casilla · Día D; promotor = Promovidos · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia', 'v-res': 'res' };
 function pintarNav(v) {
@@ -789,6 +802,11 @@ async function enviarCola() {
 }
 setInterval(enviarCola, 60000);
 
+function entrarQR(k) {
+  if (S.cargo === 'cand') { $('ac-clave').value = k; return entrarAuto(); }   // el QR del candidato entra directo
+  if (S.cargo === 'rep') { $('ac-clave').value = k; S.repQR = true; tituloAcceso(); setTimeout(() => $('ac-tel').focus(), 50); return; }   // el del representante pide su teléfono
+  return entrarSeccion(k);   // el de la sección va a «Soy»
+}   // el QR del candidato entra directo (sin teléfono); el de la sección, a «Soy»
 // ---------- Escanear el QR de la sección desde la App (cámara dentro de la App)
 let qrFlujo = null;
 function qrCerrar() { if (qrFlujo) { qrFlujo.stop = true; try { qrFlujo.stream.getTracks().forEach(t => t.stop()); } catch (e) {} qrFlujo = null; } $('qr-vid').srcObject = null; $('qr-ov').classList.add('hide'); }
@@ -801,7 +819,7 @@ $('b-qr').onclick = async () => {
   msg('m-acceso', '');
   const det = new BarcodeDetector({ formats: ['qr_code'] }), vid = $('qr-vid');
   qrFlujo = { stream, stop: false }; const flujo = qrFlujo;
-  vid.srcObject = stream; $('qr-t').textContent = 'Apunta la cámara al QR de tu sección.'; $('qr-ov').classList.remove('hide');
+  vid.srcObject = stream; $('qr-t').textContent = 'Apunta la cámara a tu QR.'; $('qr-ov').classList.remove('hide');
   vid.play().catch(() => {});
   while (!flujo.stop) {
     try {
@@ -810,9 +828,9 @@ $('b-qr').onclick = async () => {
         let m = '', k = '';
         try { const u = new URL(x.rawValue); m = (u.searchParams.get('m') || '').trim().replace(/ /g, '_'); k = (u.searchParams.get('k') || '').trim().toUpperCase(); } catch (e) {}
         if (MUNICIPIOS.includes(m) && /^[A-Z0-9]{6}$/.test(k)) {
-          qrCerrar(); S.mun = m; LS.set('mun', m); $('sel-mun').value = m; $('cod').value = k; return entrarSeccion(k);
+          qrCerrar(); S.mun = m; LS.set('mun', m); $('sel-mun').value = m; $('cod').value = k; return entrarQR(k);
         }
-        $('qr-t').textContent = 'Ese QR no es de una sección de Escáner Bingo. Prueba con el QR de tu hoja.';
+        $('qr-t').textContent = 'Ese QR no es de Escáner Bingo. Prueba con tu QR.';
       }
     } catch (e) {}
     await new Promise(ok => setTimeout(ok, 250));
@@ -863,8 +881,10 @@ async function entrarAuto() {
 }
 $('ac-ok').onclick = entrarAuto;
 $('v-cargo').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; S.cargo = b.dataset.c; tituloAcceso(); msg('m-acceso', ''); show('v-acceso');
-  if (S.pendQR && (S.cargo === 'coord' || S.cargo === 'pro')) { const k = S.pendQR; S.pendQR = ''; entrarSeccion(k); } });   // venía de un QR de sección: sigue con ese QR
-$('ac-cargo').onclick = () => { S.cargo = null; msg('m-acceso', ''); show('v-acceso'); };
+  if (S.pendQR && (S.cargo === 'coord' || S.cargo === 'pro' || S.cargo === 'cand' || S.cargo === 'rep')) { const k = S.pendQR; S.pendQR = ''; entrarQR(k); } });   // venía de un QR de sección: sigue con ese QR
+$('ac-man').onclick = () => { S.repMan = true; tituloAcceso(); };
+$('ac-cargo').onclick = () => { S.cargo = null; S.repQR = false; S.repMan = false; $('ac-clave').value = ''; $('ac-tel').value = ''; msg('m-acceso', ''); show('v-acceso'); };
+document.addEventListener('click', ev => { if (document.body.classList.contains('con-hoja') && !ev.target.closest('#v-acceso') && !ev.target.closest('#v-cargo') && !ev.target.closest('#qr-ov')) $('ac-cargo').onclick(); });   // tocar afuera de la ventanita la cierra
 
 // ---------- Arranque
 red();
@@ -884,7 +904,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
+  const VISTAS = ['v-acceso', 'v-cargo', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');

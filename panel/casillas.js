@@ -59,6 +59,7 @@ function rcPintar() {
     }
   });
   $('rc-cuerpo').querySelectorAll('a.rc-ver').forEach(a => a.onclick = e => { e.preventDefault(); const k = a.parentNode.querySelector('.rc-k'); const ver = k.textContent === '••••••'; k.textContent = ver ? k.dataset.k : '••••••'; a.textContent = ver ? 'Ocultar' : 'Ver'; });
+  $('rc-cuerpo').querySelectorAll('a.rc-qr').forEach(a => a.onclick = e => { e.preventDefault(); rcQr(a.dataset); });
   $('rc-cuerpo').querySelectorAll('td.rc-apr').forEach(td => td.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const q = { seccion: td.dataset.sec, casilla: td.dataset.cas, cargo: td.dataset.cargo }, ok = b.hasAttribute('data-ok');
@@ -74,7 +75,7 @@ function rcTabla(L) {
   const secs = Array.from(new Set(L.map(c => c.seccion))).sort((a, b) => a - b);
   const falta = '<span class="rol rol-mal">Falta</span>';
   const quien = (p, sup, cargo, c) => p ? '<span class="chp"' + (sup ? ' style="background:#EDE9E0;color:#5A5A5A"' : '') + '>' + esc(p.nombre) + '</span><div class="sub">' + esc(rcTel(p.telefono)) + '</div>' +
-    (p.estado === 'POR_APROBAR' ? '<div><span class="rol rol-mal">Por aprobar</span></div>' : (p.clave ? '<div class="sub">Clave <b class="rc-k" data-k="' + esc(p.clave) + '">••••••</b> <a href="#" class="rc-ver" data-cargo="' + cargo + '" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '">Ver</a></div>' : '')) : falta;
+    (p.estado === 'POR_APROBAR' ? '<div><span class="rol rol-mal">Por aprobar</span></div>' : (p.clave ? '<div class="sub">Clave <b class="rc-k" data-k="' + esc(p.clave) + '">••••••</b> <a href="#" class="rc-ver" data-cargo="' + cargo + '" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '">Ver</a> · <a href="#" class="rc-qr" data-k="' + esc(p.clave) + '" data-n="' + esc(p.nombre) + '" data-sec="' + esc(c.seccion) + '" data-cas="' + esc(c.casilla) + '" data-cargo="' + cargo + '">QR</a></div>' : '')) : falta;
   let h = '<div class="card tabla"><h2 style="margin:0 0 10px">Representantes de Casilla por Sección</h2><div class="eq-filtros"><div class="tabs" id="rc-fr">' +
     [['', 'Todas (' + L.length + ')'], ['sinp', 'Sin propietario (' + L.filter(c => !c.propietario).length + ')'], ['sins', 'Sin suplente (' + L.filter(c => !c.suplente).length + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<select id="rc-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
@@ -141,4 +142,27 @@ function rcFormEventos() {
       RC.d = d; RC.abierto = false; rcPintar(); aviso($('rc-msg'), 'Casilla guardada.', 'ok');
     } catch (e) { aviso(g('rc-fmsg'), e.message, 'bad'); b.disabled = false; }
   };
+}
+
+/** Ventana con un QR (liga a la App con el municipio y la clave ya puestos). La usan Representantes y Accesos del candidato. */
+function qrVentana(o) {
+  let svg = ''; try { const q = qrcode(0, 'M'); q.addData(o.link); q.make(); svg = q.createSvgTag({ cellSize: 10, margin: 2, scalable: true }); } catch (x) { svg = ''; }
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(23,19,15,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML = '<div class="card" style="width:100%;max-width:340px;margin:0;text-align:center"><h2 style="margin:0 0 4px">' + esc(o.titulo) + '</h2>' +
+    '<p class="sub" style="margin:0 0 10px">' + esc(o.sub) + '</p>' +
+    '<div style="width:240px;max-width:100%;margin:0 auto">' + (svg ? svg.replace('<svg', '<svg style="width:100%;height:auto;display:block"') : '<span class="sub">No pude armar el QR.</span>') + '</div>' +
+    '<p class="sub" style="margin:10px 0 0">' + esc(o.pie) + '</p>' +
+    '<div class="fila" style="margin-top:12px;justify-content:center"><button class="btn sm" id="rq-copiar" style="margin:0">Copiar liga</button><button class="btn sec sm" id="rq-cerrar" style="margin:0">Cerrar</button></div></div>';
+  document.body.appendChild(ov);
+  const cerrar = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) cerrar(); };
+  ov.querySelector('#rq-cerrar').onclick = cerrar;
+  ov.querySelector('#rq-copiar').onclick = async e => { try { await navigator.clipboard.writeText(o.link); e.target.textContent = 'Copiada'; } catch (x) { e.target.textContent = 'No pude copiar'; } };
+}
+/** QR del representante: abre la App con el municipio y su clave ya puestos. Solo le falta escribir su teléfono. */
+function rcQr(d) {
+  const base = location.href.split('?')[0].split('#')[0].replace(/panel\/(index\.html)?$/, '') + 'app/';
+  qrVentana({ link: base + '?m=' + encodeURIComponent(String(RC.mun).replace(/ /g, '_')) + '&k=' + encodeURIComponent(d.k), titulo: 'QR de ' + d.n,
+    sub: 'Representante ' + d.cargo + ' · Sección ' + d.sec + ' · Casilla ' + d.cas, pie: 'Al escanearlo solo escribe su teléfono. Entra antes del Día D, con internet.' });
 }

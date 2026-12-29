@@ -92,7 +92,7 @@
   .pr { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:8px; } .pr .sub { margin-top:1px; }
   .et { flex:none; font-size:12px; padding:3px 10px; border-radius:20px; white-space:nowrap; } .et.ok { background:#E4EEE8; color:#2F6F4E; } .et.pa { background:#FBF0D5; color:#8A5A00; }
 </style>
-<link rel="stylesheet" href="tema.css?v=25">
+<link rel="stylesheet" href="tema.css?v=28">
 </head>
 <body>
 <header>
@@ -102,7 +102,7 @@
 <main>
 
   <!-- 1. Acceso -->
-  <div id="qr-ov" class="hide" style="position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column">
+  <div id="qr-ov" class="hide" style="position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column">
     <video id="qr-vid" playsinline muted autoplay style="flex:1;width:100%;object-fit:cover;min-height:0"></video>
     <div style="padding:14px;background:#fff">
       <p id="qr-t" style="margin:0 0 8px;text-align:center;font-size:16px">Apunta la cámara al QR de tu sección.</p>
@@ -116,9 +116,11 @@
   </section>
 
   <section id="v-acceso" class="card hide">
-    <h2 id="ac-tit">Acceso</h2>
-    <button class="btn gold" id="b-qr" style="margin-top:0">Escanear QR de mi sección</button>
-    <p style="margin:10px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
+    <div class="ac-cab"><span id="ac-ico"></span><h2 id="ac-tit">Acceso</h2></div>
+    <p id="ac-info" class="ac-info"></p>
+    <button class="btn gold hide" id="b-qr" style="margin-top:10px">Escanear QR de mi sección</button>
+    <button type="button" id="ac-man" class="ac-cargo hide" style="margin:10px 0 0">No puedo escanear mi QR</button>
+    <p id="ac-o" class="hide" style="margin:8px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
     <label for="sel-mun">Municipio</label>
     <select id="sel-mun"><option value="">Elige tu municipio…</option></select>
     <label for="ac-clave">Tu clave</label>
@@ -126,7 +128,7 @@
     <label for="ac-tel">Tu teléfono (10 dígitos)</label>
     <input id="ac-tel" inputmode="numeric" maxlength="10" autocomplete="off">
     <button class="btn" id="ac-ok">Entrar</button>
-    <button type="button" id="ac-cargo" class="ac-cargo">‹ Cambiar de cargo</button>
+    <button type="button" id="ac-cargo" class="ac-cargo">Cancelar</button>
     <div id="m-acceso"></div>
     <div class="hide" aria-hidden="true">   <!-- fuera de la vista: la clave vieja del municipio ya no se muestra -->
       <a href="#" id="b-viejo"></a>
@@ -357,7 +359,7 @@
 <script src="../panel/puntos.js?v=5"></script>
 <script src="casa.js?v=3"></script>
 <script src="selector.js?v=1"></script>
-<script src="app.js?v=64"></script>
+<script src="app.js?v=71"></script>
 <script src="voto.js?v=4"></script>
 <script src="resultados.js?v=2"></script>
 </body>

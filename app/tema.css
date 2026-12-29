@@ -79,3 +79,100 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
 .rp-tabs { display:flex; gap:6px; margin:14px 0 0; }
 .rp-tabs button { flex:1; padding:11px 8px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--navy); font-size:16px; font-weight:600; cursor:pointer; }
 .rp-tabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+/* Pantalla «¿Quién eres?»: más aire y mejor repartida */
+#v-soy { margin-top:40px; padding:30px 22px; }
+#v-soy h2 { margin:0 0 10px; }
+#v-soy .aviso { margin:0 0 22px; }
+#v-soy .btn { margin-top:16px; }
+#v-soy #soy-ok { margin-top:22px; }
+#v-soy #soy-atras { margin-top:12px; }
+/* ¿Quién eres?: todo centrado */
+#v-soy { margin-top:14vh; text-align:center; }
+#v-soy h2, #v-soy .aviso { text-align:center; }
+#v-soy input { text-align:center; }
+#v-soy .btn { display:block; width:100%; }
+/* ¿Quién eres?: elementos bien separados */
+#v-soy { padding:44px 26px 40px; }
+#v-soy h2 { margin:0 0 18px; line-height:1.25; }
+#v-soy .aviso { margin:0 0 36px; }
+#v-soy input { margin:0; padding:18px 14px; }
+#v-soy .btn { margin-top:28px; }
+#v-soy #soy-ok { margin-top:40px; }
+#v-soy #soy-atras { margin-top:22px; }
+
+/* Registrarme: campos y pasos mejor separados */
+#v-reg label { display:block; margin:26px 0 8px; }
+#v-reg .paso { margin-top:30px; margin-bottom:14px; }
+#v-reg .opc { margin:18px 0 6px; }
+#v-reg #r-casa-b { margin-top:24px; }
+#v-reg #r-casa-n { margin:10px 0 0; }
+#v-reg #r-ok { margin-top:28px; }
+#v-reg #r-atras { margin-top:16px; }
+
+/* Registro enviado: centrado y con aire */
+#v-pen { margin-top:14vh; padding:44px 26px 40px; text-align:center; }
+#v-pen h2 { margin:0 0 18px; }
+#v-pen #pen-t { margin:0 0 36px; line-height:1.5; }
+#v-pen .btn { display:block; width:100%; margin-top:22px; }
+#v-pen #pen-ok { margin-top:0; }
+
+/* Mi estructura: línea de la sección bajo las cajas y bloques mejor separados */
+#v-est #e-sec { margin:18px 0 8px; font-size:17px; }
+#v-est #e-sec .sub { margin:0; }
+#v-est .tj { margin-bottom:6px; }
+#v-est #e-pend h2, #v-est #e-pers h2 { margin-top:34px !important; margin-bottom:14px; }
+#v-est .pers { padding-bottom:6px; }
+#v-est .pers .acc { margin-top:16px; }
+#v-est #e-alta { margin-top:34px; }
+
+/* Casillas: título corto, línea de completas y más espacio */
+#v-cas #c-tj { margin-bottom:6px; }
+#v-cas #e-rep > h2 { margin-top:34px !important; }
+#v-cas .cas-comp { margin:6px 0 14px; font-size:16px; }
+#v-cas .pers { padding:16px 0 8px; }
+#v-cas .pers .acc { margin-top:16px; }
+#v-cas #e-repnueva { margin-top:30px; }
+
+/* Día D: bloques y filas con más aire */
+#v-vot .vt-res { margin:18px 0 14px; }
+#v-vot .vt-bar { margin-bottom:22px; }
+#v-vot .vt-fil { margin-bottom:20px; }
+#v-vot #vt-q { margin-bottom:20px; }
+#v-vot .vp { padding:20px 0; }
+#v-vot #vt-act { margin-top:26px; }
+
+/* Pantalla 9: Resultados de mi casilla — más aire entre bloques */
+#v-res { padding-top: 26px; padding-bottom: 28px; }
+#v-res h2 { margin: 0 0 10px; }
+#v-res #rs-sub { line-height: 1.5; }
+#v-res #rs-sub b + b, #v-res #rs-sub { word-spacing: 0; }
+#v-res .rs-sub[style*="13px"] { margin: 16px 0 10px !important; }
+#v-res .rs-rw { padding: 10px 0; }
+#v-res .rs-tot { margin-top: 26px; padding: 14px 16px; }
+#v-res label[for="rs-acta"] { display: block; margin: 28px 0 10px; }
+#v-res #rs-av { margin-top: 16px; }
+#v-res #rs-ayuda { margin-top: 16px; }
+#v-res #rs-fotob { margin-top: 22px; }
+#v-res #rs-enviar { margin-top: 20px; }
+#v-res .rs-cp { margin-top: 16px; }
+/* Pantalla 10: Revisa y completa — más aire entre campos y botones */
+#v-form { padding-top: 26px; padding-bottom: 28px; }
+#v-form h2 { margin: 0 0 14px; }
+#v-form label { display: block; margin: 24px 0 8px; }
+#v-form .flag { margin-top: 6px; }
+#v-form #b-mapa { margin-top: 18px; }
+#v-form #b-guardar { margin-top: 32px; }
+#v-form #b-cancelar { margin-top: 16px; }
+/* Pantalla 11: Agregar casilla — separada de la lista y con más aire */
+#v-cas #e-repform { margin-top: 34px; padding-top: 28px; border-top: 1px solid var(--line); }
+#v-cas #rp-t { display: block; font-size: 18px; margin-bottom: 18px; }
+#v-cas #e-repform label { display: block; margin: 22px 0 8px; }
+#v-cas .rp-tabs { margin-top: 22px; }
+#v-cas #rp-qt { margin: 28px 0 14px !important; }
+#v-cas #e-repform .opc { padding: 16px; }
+#v-cas #e-repform .opc-t { margin-bottom: 12px; }
+#v-cas #e-repform .opc-b { margin-top: 12px; }
+#v-cas #e-repform .opc-b:first-of-type { margin-top: 0; }
+#v-cas #rp-guardar { margin-top: 32px; }
+#v-cas #rp-cancelar { margin-top: 16px; }

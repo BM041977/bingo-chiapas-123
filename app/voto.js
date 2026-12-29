@@ -22,7 +22,7 @@
   }
 
   function fila(x) {
-    const sub = (S.rol === 'MANDO' ? 'Secc. ' + lindo(x.seccion) + ' · ' : '') + (x.domicilio ? lindo(x.domicilio) : '') + (x.mio === false && x.promotor ? ' · de ' + lindo(x.promotor) : '');
+    const sub = [S.rol === 'MANDO' ? 'Secc. ' + lindo(x.seccion) : '', x.domicilio ? lindo(x.domicilio) : '', x.mio === false && x.promotor ? lindo(x.promotor) : ''].filter(Boolean).join(' · ');
     const llamar = x.telefono ? '<a href="tel:' + lindo(x.telefono) + '">📞 ' + lindo(tel(x.telefono)) + '</a>' : '';
     const der = x.voto
       ? '<div class="ok">✔ Votó ' + lindo(x.hora) + (x.corte ? '<span class="env" style="color:var(--mut);font-weight:600">reporte de las ' + lindo(x.corte) + '</span>' : '') + (x.pend ? '<span class="env">sin enviar aún</span>' : '') + '<button data-u="' + x.fila + '">Deshacer</button></div>'

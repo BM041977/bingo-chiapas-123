@@ -61,14 +61,14 @@ function nvLlenarRep(el) {
   const a = q('#nv-al-rep');
   if (a) {
     const sinC = R.sin + R.sinRegistrar, items = [];
-    if (sinC > 0 && S) items.push(['var(--bad)', NF.format(sinC) + (sinC === 1 ? ' casilla sin representante' : ' casillas sin representante'), R.sinRegistrar && !S ? NF.format(R.sinRegistrar) + ' aún sin registrar y ' + NF.format(R.sin) + ' sin propietario' : (S ? R.cas.filter(c => !c.propietario).map(c => esc(c.casilla)).slice(0, 3).join(', ') : 'Revisa Representantes de Casilla'), 'casillas']);
+    if (sinC > 0) items.push(['var(--bad)', NF.format(sinC) + (sinC === 1 ? ' casilla sin representante' : ' casillas sin representante'), R.sinRegistrar && !S ? NF.format(R.sinRegistrar) + ' aún sin registrar y ' + NF.format(R.sin) + ' sin propietario' : (S ? R.cas.filter(c => !c.propietario).map(c => esc(c.casilla)).slice(0, 3).join(', ') : 'Revisa Representantes de Casilla'), 'casillas']);
     a.innerHTML = items.map(x => '<div class="nv-al" data-ir="' + x[3] + '"><i style="background:' + x[0] + '"></i><div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>').join('');
+    const card = a.closest('.nv-atender'), cnt = card && card.querySelector('.nv-cnt'), n = card ? card.querySelectorAll('.nv-al').length : 0;
+    if (cnt && n) { cnt.textContent = n + (n === 1 ? ' aviso' : ' avisos'); cnt.style.color = 'var(--bad)'; }
   }
   const b = q('#nv-rep-cuerpo');
   if (b && !R.casTot) {
-    // sin casillas: no se repite el aviso en dos recuadros; queda solo el de «Casillas de la sección» (o una línea si se ve todo el municipio)
-    const cd = b.closest('.nv-card');
-    if (S && cd) cd.style.display = 'none'; else b.innerHTML = '<p class="sub">Aún no hay casillas registradas.</p>';
+    b.innerHTML = '<p class="sub">Aún no hay casillas registradas.</p>';
   } else if (b) {
     const tot = Math.max(1, R.casTot), w = n => (n * 100 / tot).toFixed(2) + '%';
     const faltan = R.sin + R.sinRegistrar;
@@ -200,8 +200,8 @@ function nvTablero(r, d) {
     h += '<div class="nv-card nv-bl">' + nvCab('Metas por Sección Electoral', nvOrd('S')) + '<div class="nv-sub">' + (filas.filter(f => f.m).length) + ' de ' + filas.length + ' secciones con meta' + (r.meta && filas.reduce((a, f) => a + f.m, 0) < r.meta ? ' · faltan ' + NF.format(r.meta - filas.reduce((a, f) => a + f.m, 0)) + ' promovidos por repartir' : '') + '</div>' +
       '<div class="nv-tabla nv-sinln' + (o.slice(0, (VISTA.nvTodasS || o.length <= 12) ? 60 : 10).some(f => f.coord) ? '' : ' nv-sinver') + '"><div class="nv-th nv-fs"><span>AVANCE / META</span><span>SECCIÓN / COORDINADOR</span><span>LISTADO NOMINAL</span><span>PROMOVIDOS / META</span><span>PROMOTORES / META</span><span></span></div>' +
       o.slice(0, (VISTA.nvTodasS || o.length <= 12) ? 60 : 10).map(f => '<div class="nv-fila nv-fs" data-sec="' + esc(f.s) + '"><span class="nv-pc" style="background:' + fCol(f) + '">' + (f.m ? nvPc(f.pct) : '—') + '</span><div class="nv-nm"><b>Sección ' + esc(f.s) + '</b>' + (f.coord ? '<span>' + esc(f.coord) + '</span>' : '') + '</div>' +
-        '<div><small>Lista nominal</small><b class="ln" data-s="' + esc(f.s) + '">—</b></div><div><small>Capturados</small><b>' + NF.format(f.c) + (f.m ? ' / ' + NF.format(f.m) : '') + nvBarra(f.c, f.m) + '</b></div>' +
-        '<div><small>Promotores</small><b>' + NF.format(f.act) + (f.nec ? ' / ' + NF.format(f.nec) : '') + nvBarra(f.act, f.nec) + '</b></div>' + (f.coord ? '<span class="nv-btn">Ver</span>' : '') + '</div>').join('') + '</div>' + (o.length > 12 ? '<button type="button" class="nv-mas" data-mas="S">' + (VISTA.nvTodasS ? 'Ver solo las primeras 10' : 'Ver las ' + o.length + ' secciones') + '</button>' : '') + '</div>';
+        '<div><small>Lista nominal</small><b class="ln" data-s="' + esc(f.s) + '">—</b></div><div><small>Promovidos / meta</small><b>' + NF.format(f.c) + (f.m ? ' / ' + NF.format(f.m) : '') + nvBarra(f.c, f.m) + '</b></div>' +
+        '<div><small>Promotores / meta</small><b>' + NF.format(f.act) + (f.nec ? ' / ' + NF.format(f.nec) : '') + nvBarra(f.act, f.nec) + '</b></div>' + (f.coord ? '<span class="nv-btn">Ver</span>' : '') + '</div>').join('') + '</div>' + (o.length > 12 ? '<button type="button" class="nv-mas" data-mas="S">' + (VISTA.nvTodasS ? 'Ver solo las primeras 10' : 'Ver las ' + o.length + ' secciones') + '</button>' : '') + '</div>';
   }
 
   // por promotor

@@ -51,7 +51,7 @@
 
   function pintar() {
     const d = R.d, env = !!d.enviado; R.env = env;
-    $('rs-sub').innerHTML = 'Sección <b>' + lindo(d.seccion) + '</b> · Casilla <b>' + lindo(d.casilla) + '</b> · ' + lindo(String(d.municipio || S.mun).replace(/_/g, ' '));
+    $('rs-sub').innerHTML = 'Sección <b>' + lindo(d.seccion) + '</b> · Casilla <b>' + lindo(d.casilla) + '</b><br>' + lindo(String(d.municipio || S.mun).replace(/_/g, ' '));
     $('rs-ln').innerHTML = d.lnx ? 'Lista nominal de la casilla: <b>' + d.lnx + '</b>' : '';
     $('rs-f').innerHTML = filas(d, env);
     const ins = [...document.querySelectorAll('#rs-f input[data-i]')];

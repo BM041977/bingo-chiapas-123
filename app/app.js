@@ -200,7 +200,7 @@ function abrirRegistro(modo) {
   $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme en la estructura';
   $('reg-s').textContent = alta ? 'Toma foto de su credencial: de ahí salen nombre, dirección y sección. La foto no se guarda.' : 'Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.';
   $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Registrar promotor' : 'Enviar mi registro';
-  $('reg-intro').textContent = alta ? 'Aquí das de alta a un promotor de tu estructura. Son 2 pasos y queda activo al momento.' : 'Aquí te registras en la estructura. Son 3 pasos y tu candidato te aprueba.';
+  $('reg-intro').textContent = alta ? 'Aquí das de alta a un promotor de tu estructura. Son 2 pasos y queda activo al momento.' : 'Aquí te registras en la estructura. Son 3 pasos.';
   $('pn-dat').textContent = alta ? '1' : '2'; $('pn-env').textContent = alta ? '2' : '3';
   $('reg-pd').textContent = alta ? 'Sus datos' : 'Tus datos';
   $('reg-pe').textContent = alta ? 'Registrar al promotor' : 'Enviar tu registro';
@@ -275,7 +275,7 @@ $('pen-atras').onclick = () => { show('v-acceso'); };
 
 // ---------- Mi estructura (solo coordinadores)
 async function abrirEstructura() {
-  show('v-est'); $('e-pers').innerHTML = ''; $('e-pend').innerHTML = '';
+  show('v-est'); $('e-pers').innerHTML = ''; $('e-pend').innerHTML = ''; $('e-sec').innerHTML = '';
   const av = LS.get('est_aviso', ''); LS.set('est_aviso', ''); msg('m-est', av || 'Cargando…', av ? 'ok' : 'warn');
   try { pintarEstructura(await api('mi_estructura')); if (!av) msg('m-est', ''); }
   catch (e) { msg('m-est', e.message, 'bad'); }
@@ -304,7 +304,8 @@ function pintarEstructura(r) {
   };
   const act = r.personas.filter(p => p.estado === 'ACTIVO').sort((x, y) => ((y.rol === 'COORDINADOR') - (x.rol === 'COORDINADOR')) || (y.capturados - x.capturados)), baj = r.personas.filter(p => p.estado === 'BAJA');
   const secTxt = r.meta ? '<div class="sub" style="margin-top:2px">Sección ' + lindo(r.seccion) + ': ' + (r.capturadosSeccion || 0) + ' de ' + r.meta + ' · ' + Math.round((r.capturadosSeccion || 0) * 100 / r.meta) + '%' + tipIi('Los promovidos capturados en tu sección contra la meta de la sección.') + '</div>' : '';
-  $('e-pers').innerHTML = secTxt + '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
+  $('e-sec').innerHTML = secTxt;
+  $('e-pers').innerHTML = '<h2 style="margin-top:14px">Mi estructura (' + act.length + ')</h2>' + (act.map(fila).join('') || '<p class="aviso">Aún no hay personas activas.</p>') +
     (baj.length ? '<h2 style="margin-top:14px">De baja (' + baj.length + ')</h2>' + baj.map(fila).join('') : '');
 }
 document.addEventListener('click', async (ev) => {
@@ -658,7 +659,7 @@ function registro(forzar) {
   mayusculas(); corregirCalle();
   const r = { sinCredencial: S.sin, seccion: String(+$('f-sec').value.replace(/\D/g, '') || ''), nombre: $('f-nom').value.trim(),
            domicilio: $('f-dom').value.trim(), telefono: $('f-tel').value.replace(/\D/g, ''),
-           operador: $('f-op').value.trim(), promotor: $('f-prom').value.trim(), forzar: !!forzar, capturado: Date.now() };
+           operador: $('f-op').value.trim() || S.yo || S.op, promotor: $('f-prom').value.trim(), forzar: !!forzar, capturado: Date.now() };
   if (S.sin && S.punto) r.mapa = S.punto;
   return r;
 }
@@ -930,7 +931,7 @@ function pintarRep() {
   const hay = L.reduce((n, c) => n + (c.propietario ? 1 : 0) + (c.suplente ? 1 : 0), 0), por = (REP && REP.porCasilla) || 2, nec = L.length * por, fal = Math.max(0, nec - hay);
   $('c-tj').innerHTML = '<div><b>' + L.length + '</b><span>Casillas de tu sección</span></div><div><b>' + por + '</b><span>Representantes por casilla</span></div><div><b>' + nec + '</b><span>Representantes necesarios</span></div>' +
     '<div class="arm' + (nec && !fal ? ' ok' : '') + '"><b>' + hay + ' <small>de ' + nec + '</small></b><span>Estructura armada' + (fal ? ' · faltan ' + fal : '') + '</span></div>';
-  $('e-rep').innerHTML = (L.length ? '<h2 style="margin:4px 0 0">Casillas de la sección ' + lindo(REP.secciones[0]) + ' (' + L.length + ') · completas: ' + ok + '</h2>' : '<p class="aviso">Tu sección no tiene casillas en la lista de 2024. Usa «+ Agregar casilla».</p>') +
+  $('e-rep').innerHTML = (L.length ? '<h2 style="margin:4px 0 0">Casillas de la sección ' + lindo(REP.secciones[0]) + '</h2><div class="sub cas-comp">Completas: ' + ok + ' de ' + L.length + '</div>' : '<p class="aviso">Tu sección no tiene casillas en la lista de 2024. Usa «+ Agregar casilla».</p>') +
     L.map(c => '<div class="pers"><b>Casilla ' + lindo(c.casilla) + '</b>' + quien(c.propietario, 'Propietario') + quien(c.suplente, 'Suplente') +
       '<div class="acc"><button class="btn ghost" style="min-height:48px" data-rep="' + lindo(c.casilla) + '">' + (c.propietario || c.suplente ? 'Editar' : 'Registrar') + '</button></div></div>').join('');
 }

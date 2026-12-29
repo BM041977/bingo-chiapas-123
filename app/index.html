@@ -92,7 +92,7 @@
   .pr { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:8px; } .pr .sub { margin-top:1px; }
   .et { flex:none; font-size:12px; padding:3px 10px; border-radius:20px; white-space:nowrap; } .et.ok { background:#E4EEE8; color:#2F6F4E; } .et.pa { background:#FBF0D5; color:#8A5A00; }
 </style>
-<link rel="stylesheet" href="tema.css?v=9">
+<link rel="stylesheet" href="tema.css?v=21">
 </head>
 <body>
 <header>
@@ -136,7 +136,7 @@
     <button class="btn gold hide" id="b-vot" style="display:none">Día D</button>
     <div id="pend" class="pend hide"></div>
     <div id="m-flash"></div>
-    <h2>1. Foto de la credencial</h2>
+    <h2>Foto de la credencial</h2>
     <p class="aviso">De frente, con buena luz y sin reflejos. Si puedes, también el reverso: de ahí el nombre sale exacto.</p>
     <input id="foto" type="file" accept="image/*" capture="environment" class="hide">
     <input id="foto2" type="file" accept="image/*" class="hide">
@@ -151,7 +151,7 @@
       <div class="bar"><i id="pg"></i></div>
       <div id="m-ocr" class="aviso" style="margin-top:6px"></div>
     </div>
-    <button class="btn ghost" id="b-salir" style="margin-top:22px">Cerrar sesión</button>
+    <button class="btn ghost" id="b-salir" style="display:none">Cerrar sesión</button>
   </section>
 
   <!-- 1b. ¿Quién eres? (clave de sección) -->
@@ -169,7 +169,7 @@
   <!-- 1c. Registrarme / dar de alta -->
   <section id="v-reg" class="card hide">
     <h2 id="reg-t">Registrarme en la estructura</h2>
-    <p class="aviso" id="reg-intro">Aquí te registras en la estructura. Son 3 pasos y tu candidato te aprueba.</p>
+    <p class="aviso" id="reg-intro">Aquí te registras en la estructura. Son 3 pasos.</p>
     <div id="z-rol"><div class="paso"><span class="pn" id="pn-rol">1</span><b>¿Qué cargo tendrás?</b></div>
     <select id="r-rol" aria-label="Cargo"><option value="">Elige…</option><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>
     <div class="paso"><span class="pn" id="pn-dat">2</span><b id="reg-pd">Tus datos</b></div>
@@ -215,6 +215,7 @@
     <div class="meta"><b id="e-t">Mi estructura</b><span id="e-n"></span></div>
     <div id="m-est"></div>
     <div class="tj" id="e-tj"></div>
+    <div id="e-sec"></div>
     <div id="e-pend"></div>
     <div id="e-pers"></div>
     <button class="btn gold" id="e-alta">+ Dar de alta a un promotor</button>
@@ -241,15 +242,15 @@
       </div>
       <div id="rpp-lect" class="hide"><div class="bar"><i id="rpp-pg"></i></div><div id="rpp-ocr" class="aviso" style="margin-top:6px"></div></div>
       <div id="rp-bp">
-        <label for="rp-pn">Propietario · nombre</label>
+        <label for="rp-pn">Nombre</label>
         <input id="rp-pn" autocapitalize="characters" autocomplete="off">
-        <label for="rp-pt">Propietario · teléfono (10 dígitos)</label>
+        <label for="rp-pt">Teléfono (10 dígitos)</label>
         <input id="rp-pt" type="tel" inputmode="numeric" maxlength="10">
       </div>
       <div id="rp-bs" class="hide">
-        <label for="rp-sn">Suplente · nombre</label>
+        <label for="rp-sn">Nombre</label>
         <input id="rp-sn" autocapitalize="characters" autocomplete="off">
-        <label for="rp-st">Suplente · teléfono (10 dígitos)</label>
+        <label for="rp-st">Teléfono (10 dígitos)</label>
         <input id="rp-st" type="tel" inputmode="numeric" maxlength="10">
       </div>
       <div id="m-rep"></div>
@@ -283,21 +284,21 @@
     <div class="rs-sub" style="font-size:13px;margin:8px 0 4px">Captura lo que dice el acta, partido por partido.</div>
     <div id="rs-f"></div>
     <div class="rs-tot"><b>Total (se suma solo)</b><span id="rs-tot">0</span></div>
-    <label for="rs-acta" style="margin-top:14px">Total que dice el acta</label>
+    <label for="rs-acta">Total que dice el acta</label>
     <input id="rs-acta" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Escríbelo para comprobar" autocomplete="off">
     <div id="rs-av" class="rs-av hide"></div>
     <div id="rs-ayuda" class="rs-av"></div>
     <input id="rs-file" type="file" accept="image/*" capture="environment" class="hide">
     <img id="rs-prev" class="rs-foto hide" alt="Foto del acta">
     <button type="button" class="btn ghost" id="rs-fotob">Foto del acta</button>
-    <button type="button" class="btn gold" id="rs-enviar" style="margin-top:10px">Enviar resultados</button>
+    <button type="button" class="btn gold" id="rs-enviar">Enviar resultados</button>
     <div class="rs-cp" id="rs-cp">Una vez enviados ya no se pueden cambiar.</div>
     <div id="m-res"></div>
   </section>
 
   <!-- 3. Revisión -->
   <section id="v-form" class="card hide">
-    <h2>2. Revisa y completa</h2>
+    <h2>Revisa y completa</h2>
     <p class="aviso">Corrige lo que no se haya leído bien. Lo que no se lea, escríbelo a mano; no inventes datos.</p>
     <div id="n-sin" class="msg warn hide"><b>Sin foto, solo como excepción.</b> Solo quien tiene credencial para votar y vive en este municipio. Si la tiene a la mano, toma la foto.<br>La calle va con letra, como en la credencial: <b>5A SUR PONIENTE 70</b>, no 5 SUR PONIENTE 70.</div>
     <label for="f-sec">Sección</label>
@@ -319,19 +320,18 @@
     </div>
     <label for="f-tel">Teléfono (opcional, 10 dígitos)</label>
     <input id="f-tel" type="tel" inputmode="numeric" maxlength="20">
-    <div class="sub" style="margin-top:4px">Pídelo: sirve para ubicarlo después. Si no tiene, pon el de un familiar de la misma casa.</div>
+    <div class="sub" style="margin-top:8px;font-size:13px;line-height:1.45">Pídelo: sirve para ubicarlo después. Si no tiene, pon el de un familiar de la misma casa.</div>
     <div class="flag" id="w-tel"></div>
     <label for="f-prom">Promotor (quien identificó a esta persona)</label>
     <input id="f-prom" list="proms" autocapitalize="characters" autocomplete="off"><datalist id="proms"></datalist>
-    <label for="f-op">Capturista</label>
-    <input id="f-op" autocapitalize="characters">
+    <input id="f-op" type="hidden">
     <button class="btn" id="b-guardar">Guardar en el Padrón</button>
     <button class="btn ghost" id="b-cancelar">Cancelar</button>
     <div id="m-form"></div>
     <details><summary>Texto leído</summary><pre id="raw"></pre></details>
   </section>
 
-  <p class="aviso" id="aviso-foto">La foto se lee con el lector de Google y se borra al instante; sin señal se lee en el teléfono. Solo se guardan los datos que confirmes. Al usar «Tomar foto» también se guarda la ubicación del celular. Leer una credencial no verifica que la persona pueda votar.</p>
+  <p class="aviso" id="aviso-foto">La foto se lee con el lector de Google y se borra al instante. Solo se guardan los datos que confirmes y, con «Tomar foto», la ubicación del celular. Leer una credencial no verifica que la persona pueda votar.</p>
 </main>
 <nav id="nav" class="hide" aria-label="Secciones de la App">
   <button type="button" data-t="pro" aria-label="Promotor"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 13.800c2.2.4 3.5 2.2 3.5 5.2"/></svg>Promotor</button>
@@ -349,7 +349,7 @@
 <script src="casa.js?v=3"></script>
 <script src="selector.js?v=1"></script>
 <script src="app.js?v=63"></script>
-<script src="voto.js?v=2"></script>
-<script src="resultados.js?v=1"></script>
+<script src="voto.js?v=4"></script>
+<script src="resultados.js?v=2"></script>
 </body>
 </html>

@@ -97,11 +97,13 @@
     const r = LS.get(kLista(), null);
     V.lista = r ? (r.lista || []) : []; V.titulo = r ? { seccion: r.seccion, rol: r.rol } : null; V.filtro = 'f'; V.q = ''; V.sec = ''; $('vt-q').value = '';
     msg('m-vot', ''); show('v-vot'); pintar();
+    $('vt-panel').classList.toggle('hide', !(S.rol === 'MANDO' && S.yo === 'Baldemar' && /^MAN\|/.test(S.cod || '')));   // solo Soporte (clave general)
     if (!enLinea() && !r) msg('m-vot', 'Sin señal y aún no hay lista guardada en este teléfono. Conéctate una vez para bajarla.', 'warn');
     if (cola().length) enviar(); else cargar();
   }
 
   $('b-vot').onclick = abrir;
+  $('vt-panel').onclick = () => { try { localStorage.setItem('p_pase', String(S.cod).replace(/^MAN\|/, '') + '|' + Date.now()); } catch (e) {} location.href = '../panel/'; };   // pase de un solo uso (2 min) para entrar al Panel con la clave general
   $('vt-atras').onclick = () => { if (S.rol === 'REPRESENTANTE' || S.rol === 'MANDO') { const b = $('b-salir-top'); if (b) b.click(); } else show('v-foto'); };   // el representante no tiene otra pantalla: Atrás pregunta si quiere salir
   $('vt-act').onclick = () => { msg('m-vot', 'Actualizando…', 'warn'); if (cola().length) enviar(); cargar().then(() => { if (!$('m-vot').textContent.includes('Sin')) msg('m-vot', ''); }); };
   $('vt-fil').onclick = (e) => { const b = e.target.closest('button[data-v]'); if (b) { V.filtro = b.dataset.v; pintar(); } };

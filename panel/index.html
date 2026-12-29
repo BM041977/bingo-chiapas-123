@@ -231,6 +231,7 @@ async function iniciarLogin() {
   try { LISTA = (await api('municipios')).sort((a, b) => a.localeCompare(b, 'es')); }
   catch (e) { $('mun').innerHTML = '<option value="">—</option>'; aviso($('m-login'), 'No pude cargar la lista de municipios. Recarga la página.', 'bad'); return; }
   $('mun').innerHTML = '<option value="">Elige…</option><option value="ADMIN">Administración general (todos)</option>' + LISTA.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
+  try { const pa = (localStorage.getItem('p_pase') || '').split('|'); localStorage.removeItem('p_pase'); if (/^\d{6}$/.test(pa[0]) && Date.now() - (+pa[1] || 0) < 120000) SS.set('p_adm', pa[0]); } catch (e) {}   // viene de la App (Soporte): pase de un solo uso
   const adm = SS.get('p_adm'), cm = LS.get('p_mun'), cc = LS.get('p_clave');
   if (adm) { $('mun').value = 'ADMIN'; $('clave').value = adm; entrar(true); }
   else if (cm && cc && LISTA.includes(cm)) { $('mun').value = cm; $('clave').value = cc; entrar(true); }

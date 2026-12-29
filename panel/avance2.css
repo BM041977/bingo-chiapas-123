@@ -513,3 +513,7 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
 }
 
 table.rs-hm tr:not(.rs-det):not(.rs-tt) > td:nth-child(2) { width:84px; white-space:normal; overflow-wrap:anywhere; }
+
+/* Dentro de la App no se selecciona texto ni se abre la búsqueda de Google al dejar presionado */
+body.emb, body.emb * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.emb input, body.emb textarea, body.emb select, body.emb [contenteditable] { -webkit-user-select: text; user-select: text; }

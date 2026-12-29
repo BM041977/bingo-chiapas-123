@@ -68,8 +68,12 @@ function abrirPanel(t) {
   if (!fr.dataset.k || fr.dataset.k !== k + '|' + S.mun) {   // primera vez (o cambió la sesión): entra con la clave de la sesión
     fr.dataset.k = k + '|' + S.mun; fr.src = '../panel/?emb=1&t=' + PAN_TAB[t] + '&m=' + encodeURIComponent(String(S.mun).replace(/_/g, ' ')) + '&k=' + encodeURIComponent(k);
   } else { try { fr.contentWindow.postMessage({ bingo: 'tab', t: PAN_TAB[t] }, location.origin); } catch (e) {} }
+  $('v-pan').classList.toggle('ancho', t !== 'pav');   // Estructura, Casillas y Resultados llevan tablas: se ven con el formato del Panel (ancho de compu) y se deslizan de lado
   show('v-pan');
 }
+window.addEventListener('message', e => {
+  if (e.origin === location.origin && e.data && e.data.bingo === 'alto' && e.data.h > 100) $('pan-fr').style.height = e.data.h + 'px';
+});
 window.addEventListener('message', e => {   // el Panel avisa cuando cambia de pantalla por dentro (p. ej. «Ver estructura ›»)
   if (e.origin !== location.origin || !e.data || e.data.bingo !== 'sync' || S.rol !== 'MANDO') return;
   const t = Object.keys(PAN_TAB).find(k => PAN_TAB[k] === e.data.t);

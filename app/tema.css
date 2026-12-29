@@ -227,3 +227,6 @@ body.con-hoja #v-acceso .ac-info { margin:8px 0 0; }
 /* Panel del municipio dentro de la App (candidato y Soporte) */
 #v-pan { padding:0; margin:0 -16px; background:transparent; border:0; box-shadow:none; }
 #v-pan iframe { display:block; width:100%; border:0; height:calc(100vh - 150px); height:calc(100dvh - 150px); background:var(--bg,#F2EFEA); }
+#v-pan.ancho { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+#v-pan.ancho iframe { width:1000px; max-width:none; }
+@media (max-width:400px) { #nav button { font-size:10.5px; padding-left:0; padding-right:0; } }

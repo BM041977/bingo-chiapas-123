@@ -481,3 +481,7 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   .nv-fila.nv-fp .nv-nm b { display:block; margin-bottom:4px; }
   .nv-fila.nv-fp .nv-barra { margin-bottom:8px; }
 }
+
+/* Sin repetidos: columna Listado nominal oculta hasta tener datos */
+.nv-sinln .nv-fila.nv-fs > div:nth-child(3), .nv-sinln .nv-th.nv-fs > span:nth-child(3) { display:none; }
+@media (min-width:761px) { .nv-sinln .nv-fs { grid-template-columns:repeat(4,minmax(0,1fr)) 84px; } }

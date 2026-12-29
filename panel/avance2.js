@@ -61,7 +61,7 @@ function nvLlenarRep(el) {
   const a = q('#nv-al-rep');
   if (a) {
     const sinC = R.sin + R.sinRegistrar, items = [];
-    if (sinC > 0) items.push(['var(--bad)', NF.format(sinC) + (sinC === 1 ? ' casilla sin representante' : ' casillas sin representante'), R.sinRegistrar && !S ? NF.format(R.sinRegistrar) + ' aún sin registrar y ' + NF.format(R.sin) + ' sin propietario' : (S ? R.cas.filter(c => !c.propietario).map(c => esc(c.casilla)).slice(0, 3).join(', ') : 'Revisa Representantes de Casilla'), 'casillas']);
+    if (sinC > 0 && S) items.push(['var(--bad)', NF.format(sinC) + (sinC === 1 ? ' casilla sin representante' : ' casillas sin representante'), R.sinRegistrar && !S ? NF.format(R.sinRegistrar) + ' aún sin registrar y ' + NF.format(R.sin) + ' sin propietario' : (S ? R.cas.filter(c => !c.propietario).map(c => esc(c.casilla)).slice(0, 3).join(', ') : 'Revisa Representantes de Casilla'), 'casillas']);
     a.innerHTML = items.map(x => '<div class="nv-al" data-ir="' + x[3] + '"><i style="background:' + x[0] + '"></i><div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>').join('');
   }
   const b = q('#nv-rep-cuerpo');
@@ -103,13 +103,13 @@ function nvGrafica(porDia, falta, sem, hoy, t0, S) {
   let sel = semanas.find(x => x.w === VISTA.nvSem) || semanas[semanas.length - 1];
   let h = '';
   h += '<div class="nv-card nv-bl" id="nv-semana">' + nvCab('Promovidos registrados por semana', '') +
-    '<div class="nv-sub">' + (falta > 0 ? 'Faltan <b>' + NF.format(falta) + '</b> promovidos: necesitas <b>' + NF.format(necSem) + ' por semana</b>. ' + (!semanas.length ? 'Aún no hay capturas con fecha' + (S ? ' en esta sección' : '') + '.' : '') + (semanas.length >= 2 ? 'Las últimas ' + ult4.length + ' semanas van en <b style="color:' + (ritSem >= necSem ? 'var(--ok)' : 'var(--bad)') + '">' + NF.format(ritSem) + ' por semana</b>. Toca una semana para ver sus días.' : '') + (semanas.length >= 2 ? ' Esta semana llevas <b>' + NF.format(semanas[semanas.length - 1].n) + '</b>; la semana pasada fueron <b>' + NF.format(semanas[semanas.length - 2].n) + '</b>.' : '') : 'La meta ya está cubierta.') + '</div>';
+    '<div class="nv-sub">' + (falta > 0 ? (!semanas.length ? 'Aún no hay capturas con fecha' + (S ? ' en esta sección' : '') + '.' : '') + (semanas.length >= 2 ? 'Las últimas ' + ult4.length + ' semanas van en <b style="color:' + (ritSem >= necSem ? 'var(--ok)' : 'var(--bad)') + '">' + NF.format(ritSem) + ' por semana</b>. Toca una semana para ver sus días.' : '') + (semanas.length >= 2 ? ' Esta semana llevas <b>' + NF.format(semanas[semanas.length - 1].n) + '</b>; la semana pasada fueron <b>' + NF.format(semanas[semanas.length - 2].n) + '</b>.' : '') : 'La meta ya está cubierta.') + '</div>';
   if (semanas.length) {
     const mxB = Math.max(...semanas.map(x => x.n), 1), lejos = necSem > 5 * mxB, mx = lejos ? mxB : Math.max(necSem, mxB), H = 150;
     h += '<div class="nv-grafica"><div class="nv-barras">' + semanas.map(x => '<div class="nv-b' + (sel && x.w === sel.w ? ' sel' : '') + '" data-sem="' + x.w + '"><span class="v">' + NF.format(x.n) + '</span><i style="height:' + Math.max(2, Math.round(x.n / mx * H)) + 'px;background:' + (necSem && x.n < necSem ? 'var(--bad)' : 'var(--ok)') + '"></i><span class="e">' + etSem(x.w) + '</span></div>').join('') + '</div>' +
       (necSem && !lejos ? '<div class="nv-necesario" style="bottom:' + (Math.round(necSem / mx * H) + 26) + 'px"><span>Necesario: ' + NF.format(necSem) + ' por semana</span></div>' : '') + '</div>' +
       '<div class="nv-leg"><span><i style="background:var(--ok)"></i>Semana que cumple</span><span><i style="background:var(--bad)"></i>Semana por debajo de lo necesario</span></div>';
-    if (sel) {
+    if (sel && sel.n) {
       const DN = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], mxd = Math.max(1, ...sel.dias), mejor = sel.dias.indexOf(Math.max(...sel.dias));
       const ceros = DN.filter((x, i) => !sel.dias[i] && dUTC(iso(sel.w + i * 86400000)) <= t0);
       h += '<div class="nv-dia"><div class="nv-dh"><b>SEMANA DEL ' + etSem(sel.w).toUpperCase() + ' · POR DÍA</b><span>' + (sel.n ? 'Día que más capturaron: <b style="color:var(--ok)">' + DN[mejor] + ' (' + NF.format(sel.dias[mejor]) + ')</b>' : 'Sin capturas esta semana') + (ceros.length && sel.n ? ' · Sin capturas: <b style="color:var(--bad)">' + ceros.join(', ') + '</b>' : '') + '</span></div><div class="nv-dbar">' +
@@ -151,23 +151,20 @@ function nvTablero(r, d) {
   // anillos
   const col = nvCol(proy);
   h += '<div class="nv-rings">' +
-    nvTarjeta('equipo', 'META', NF.format(meta), (S ? 'meta de la sección' : r.metaReal ? 'la pone el candidato' : 'meta supuesta') + (proy != null && total ? ' · ' + nvLleg(proy) : ''), proy == null || !total ? null : proy, proy == null || !total ? 'var(--gold)' : nvCol(proy)) +
+    nvTarjeta('equipo', 'META', NF.format(meta), (S ? 'meta de la sección' : r.metaReal ? 'la pone el candidato' : 'meta supuesta') + (proy != null && total ? ' · al ritmo actual' : ''), proy == null || !total ? null : proy, proy == null || !total ? 'var(--gold)' : nvCol(proy)) +
     nvTarjeta('equipo', 'PROMOTORES', hayEq ? NF.format(act) + ' / ' + NF.format(nec) : NF.format(act), hayEq ? (nec > act ? 'faltan ' + NF.format(nec - act) + ' · <b>' + (nvPorSem(nec - act, sem) || 1) + ' por semana</b>' : 'estructura completa') : 'sin estructura registrada', nec ? act * 100 / nec : 0, nec && act >= nec ? 'var(--ok)' : 'var(--ok)') +
     nvTarjeta('mapa', 'PROMOVIDOS', NF.format(total), meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', meta ? total * 100 / meta : 0, meta && total >= meta ? 'var(--ok)' : 'var(--ok)') +
     nvTarjeta('casillas', 'REPRESENTANTES', '…', 'cargando…', 0, 'var(--ok)', 'nv-ring-rep') + '</div>' + (!total && !act ? '<p class="sub" style="margin:8px 2px 0">Aún no hay registros en ' + (S ? 'esta sección' : 'este municipio') + '.</p>' : '');
 
+  if (!S) h += '<!--AT-->';
   h += nvGrafica(porDia, falta, sem, hoy, t0, S);
 
   // sección: mosaico (todas) o casillas (una sección)  +  atender hoy
   const filas = secs.map(s => { const m = ms[s] || 0, c = (r.porSeccion || {})[s] || 0, mi = lista.filter(p => p.seccion === s), u = mi.reduce((a, p) => a + suma(p.porDia || {}, restaDias(hoy, 6)), 0), a = mi.reduce((x, p) => x + suma(p.porDia || {}, restaDias(hoy, 13)), 0) - u, eq = gente.filter(g => g.seccion === s), n = necDe(s);
     const rit = u / 7, py = m ? (c + rit * diasF) * 100 / m : null; return { s, m, c, pct: m ? c * 100 / m : 0, u, a, act: eq.length, nec: n, coord: coordDe(s), py, falta: Math.max(0, m - c) }; });
   const fCol = f => f.pct >= 80 ? 'var(--ok)' : f.pct >= 50 ? '#E6B23A;color:#2b1f00' : 'var(--bad)';
-  h += '<div class="nv-mid">';
-  if (!S) {
-    const orden = filas.filter(f => f.m).sort((a, b) => a.pct - b.pct);
-    h += '<div class="nv-card nv-bl">' + nvCab('Avance por sección', '<div class="nv-leg"><span><i style="background:var(--bad)"></i>Atrasada</span><span><i style="background:#E6B23A"></i>Justa</span><span><i style="background:var(--ok)"></i>Bien</span></div>') + '<div class="nv-sub">Cada cuadro es una sección y muestra su % de la meta. Toca uno para ver solo esa sección</div><div class="nv-mosaico">' +
-      (orden.map(f => '<div class="nv-t" data-sec="' + esc(f.s) + '" style="background:' + fCol(f) + '"><span>' + esc(f.s) + '</span><b>' + nvPc(f.pct) + '</b></div>').join('') || '<p class="sub">Todavía no hay metas por sección. Se reparten en Estructura de Promoción.</p>') + '</div></div>';
-  } else {
+  if (S) {
+    h += '<div class="nv-mid">';
     h += '<div class="nv-card nv-bl">' + nvCab('Casillas de la sección ' + esc(S)) + '<div class="nv-sub">Cada cuadro es una casilla. Toca una para ver a sus representantes</div><div class="nv-casillas" id="nv-casillas"><p class="sub">Cargando…</p></div></div>';
   }
   // atender hoy
@@ -183,11 +180,10 @@ function nvTablero(r, d) {
   const sinCap = hayEq ? miLista.filter(p => p.rol && !p.capturados).length : 0;
   if (sinCap) av.push(['var(--mut)', NF.format(sinCap) + (sinCap === 1 ? ' integrante no ha capturado' : ' integrantes no han capturado'), (sinCap === 1 ? 'Ya está en la estructura pero no ha capturado a nadie' : 'Ya están en la estructura pero no han capturado a nadie'), '']);
   if (r.porPromotorSin) miLista.filter(p => p.capturados >= 10 && (r.porPromotorSin[p.k] || 0) * 100 / p.capturados > 5).slice(0, 2).forEach(p => av.push(['#E6B23A', esc(p.nombre) + ': ' + Math.round((r.porPromotorSin[p.k] || 0) * 100 / p.capturados) + ' % sin credencial', 'Pasa del 5 % permitido', '']));
-  const bajas = filas.filter(f => (!S || f.s === S) && f.py != null && f.py < 70 && f.m && f.c > 0);
-  if (bajas.length && !S) av.push(['#E6B23A', bajas.length + (bajas.length === 1 ? ' sección llegaría' : ' secciones llegarían') + ' a menos del 70 %', (bajas.length === 1 ? 'Sección ' : 'Secciones ') + bajas.slice(0, 4).map(f => esc(f.s)).join(', ') + (bajas.length > 4 ? ' y ' + (bajas.length - 4) + ' más' : '') + (bajas.length === 1 ? ' necesita apoyo' : ' necesitan apoyo'), '']);
-  h += '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
+  const atC = '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
     av.slice(0, 5).map(a => '<div class="nv-al"' + (a[3] ? (a[3] === 'equipo' ? ' data-ir="equipo"' : ' data-sec="' + esc(a[3]) + '"') : '') + '><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + '<div id="nv-al-rep"></div>' +
-    (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div></div>';
+    (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div>';
+  if (S) h += atC + '</div>'; else h = h.replace('<!--AT-->', atC);
 
   // calidad
   const sinN = r.porPromotorSin ? miLista.reduce((a, p) => a + (r.porPromotorSin[p.k] || 0), 0) : null, gpsN = r.porPromotorGps ? miLista.reduce((a, p) => a + (r.porPromotorGps[p.k] || 0), 0) : null, conPro = miLista.reduce((a, p) => a + p.capturados, 0);
@@ -202,8 +198,8 @@ function nvTablero(r, d) {
   if (!S && filas.length) {
     const asc = (VISTA.nvOrdS || 'asc') === 'asc', o = filas.slice().sort((a, b) => ((a.m ? a.pct : 999) - (b.m ? b.pct : 999)) * (asc ? 1 : -1) || (b.m - a.m) || a.s.localeCompare(b.s, undefined, { numeric: true }));
     h += '<div class="nv-card nv-bl">' + nvCab('Metas por Sección Electoral', nvOrd('S')) + '<div class="nv-sub">' + (filas.filter(f => f.m).length) + ' de ' + filas.length + ' secciones con meta' + (r.meta && filas.reduce((a, f) => a + f.m, 0) < r.meta ? ' · faltan ' + NF.format(r.meta - filas.reduce((a, f) => a + f.m, 0)) + ' promovidos por repartir' : '') + '</div>' +
-      '<div class="nv-tabla"><div class="nv-th nv-fs"><span>AVANCE / META</span><span>SECCIÓN / COORDINADOR</span><span>LISTADO NOMINAL</span><span>PROMOVIDOS / META</span><span>PROMOTORES / META</span><span></span></div>' +
-      o.slice(0, (VISTA.nvTodasS || o.length <= 12) ? 60 : 10).map(f => '<div class="nv-fila nv-fs" data-sec="' + esc(f.s) + '"><span class="nv-pc" style="background:' + fCol(f) + '">' + (f.m ? nvPc(f.pct) : '—') + '</span><div class="nv-nm"><b>Sección ' + esc(f.s) + '</b><span' + (f.coord ? '' : ' style="color:var(--bad);font-weight:700"') + '>' + (f.coord ? esc(f.coord) : 'Sin coordinador') + '</span></div>' +
+      '<div class="nv-tabla nv-sinln"><div class="nv-th nv-fs"><span>AVANCE / META</span><span>SECCIÓN / COORDINADOR</span><span>LISTADO NOMINAL</span><span>PROMOVIDOS / META</span><span>PROMOTORES / META</span><span></span></div>' +
+      o.slice(0, (VISTA.nvTodasS || o.length <= 12) ? 60 : 10).map(f => '<div class="nv-fila nv-fs" data-sec="' + esc(f.s) + '"><span class="nv-pc" style="background:' + fCol(f) + '">' + (f.m ? nvPc(f.pct) : '—') + '</span><div class="nv-nm"><b>Sección ' + esc(f.s) + '</b>' + (f.coord ? '<span>' + esc(f.coord) + '</span>' : '') + '</div>' +
         '<div><small>Lista nominal</small><b class="ln" data-s="' + esc(f.s) + '">—</b></div><div><small>Capturados</small><b>' + NF.format(f.c) + (f.m ? ' / ' + NF.format(f.m) : '') + nvBarra(f.c, f.m) + '</b></div>' +
         '<div><small>Promotores</small><b>' + NF.format(f.act) + (f.nec ? ' / ' + NF.format(f.nec) : '') + nvBarra(f.act, f.nec) + '</b></div>' + (f.coord ? '<span class="nv-btn">Ver</span>' : '') + '</div>').join('') + '</div>' + (o.length > 12 ? '<button type="button" class="nv-mas" data-mas="S">' + (VISTA.nvTodasS ? 'Ver solo las primeras 10' : 'Ver las ' + o.length + ' secciones') + '</button>' : '') + '</div>';
   }
@@ -234,7 +230,8 @@ async function nvListaNominal(r) {
     const mun = (typeof LISTA !== 'undefined' && LISTA.find(x => String(x).toUpperCase() === nom)) || (typeof MUN !== 'undefined' ? MUN : '');
     if (!mun) return;
     if (!NV.geo || NV.geoMun !== mun) { const resp = await fetch('geo/' + encodeURIComponent(String(mun).replace(/ /g, '_')) + '.json'); if (!resp.ok) return; NV.geo = await resp.json(); NV.geoMun = mun; }
-    celdas.forEach(td => { const g = NV.geo[td.dataset.s]; if (g && g.ln != null) td.textContent = NF.format(g.ln); });
+    let hay = false; celdas.forEach(td => { const g = NV.geo[td.dataset.s]; if (g && g.ln != null) { td.textContent = NF.format(g.ln); hay = true; } });
+    if (hay) document.querySelectorAll('#nv-raiz .nv-sinln').forEach(t => t.classList.remove('nv-sinln'));
   } catch (e) { /* se queda el guion */ }
 }
 

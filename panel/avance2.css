@@ -464,3 +464,10 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   .nv-fila.nv-fs .nv-nm b { display:block; margin-bottom:4px; }
   .nv-fila.nv-fs .nv-bar { margin-top:10px; }
 }
+
+/* Metas por Sección: 5 columnas iguales, todas centradas (escritorio) */
+@media (min-width:761px) {
+  .nv-fs { grid-template-columns:repeat(5,minmax(0,1fr)) 84px; }
+  .nv-th.nv-fs span:nth-child(-n+5), .nv-fila.nv-fs > div:nth-child(2), .nv-fila.nv-fs > div:nth-child(n+3):nth-child(-n+5) { text-align:center; }
+  .nv-fila.nv-fs .nv-nm { text-align:center; }
+}

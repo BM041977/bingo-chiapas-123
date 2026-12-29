@@ -197,20 +197,31 @@ function abrirRegistro(modo) {
   S.casa = null; $('r-casa-caja').innerHTML = ''; $('r-casa-b').textContent = modo === 'alta' ? '📍 Marcar su casa en el mapa' : '📍 Marcar mi casa en el mapa';
   ['r-nom', 'r-dir', 'r-sec', 'r-tel', 'r-rol'].forEach(x => $(x).value = ''); $('r-aviso').textContent = ''; msg('m-reg', ''); $('reg-lect').classList.add('hide');
   const alta = modo === 'alta';
-  $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme';
+  $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme en la estructura';
   $('reg-s').textContent = alta ? 'Toma foto de su credencial: de ahí salen nombre, dirección y sección. La foto no se guarda.' : 'Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.';
   $('z-rol').classList.toggle('hide', alta); $('r-ok').textContent = alta ? 'Registrar promotor' : 'Enviar mi registro';
-  $('reg-intro').textContent = alta ? 'Aquí das de alta a un promotor de tu equipo. Son 2 pasos y queda activo al momento.' : 'Aquí te registras en el equipo. Son 3 pasos y tu candidato te aprueba.';
+  $('reg-intro').textContent = alta ? 'Aquí das de alta a un promotor de tu estructura. Son 2 pasos y queda activo al momento.' : 'Aquí te registras en la estructura. Son 3 pasos y tu candidato te aprueba.';
   $('pn-dat').textContent = alta ? '1' : '2'; $('pn-env').textContent = alta ? '2' : '3';
   $('reg-pd').textContent = alta ? 'Sus datos' : 'Tus datos';
   $('reg-pe').textContent = alta ? 'Registrar al promotor' : 'Enviar tu registro';
   $('reg-fin').textContent = alta ? 'Revisa sus datos y registra. Al terminar se muestra su clave.' : 'Revisa tus datos y envíalos. Tu candidato te aprueba y después entras con tu nombre.';
-  show('v-reg');
+  tituloReg(); show('v-reg');
 }
+// El cargo va en el encabezado, para saber qué registro se está llenando.
+function tituloReg() {
+  const alta = S.reg && S.reg.modo === 'alta', nom = ({ COORDINADOR: 'Coordinador Seccional', PROMOTOR: 'Promotor' })[$('r-rol').value] || '';
+  $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : (nom ? 'Registrarme como ' + nom : 'Registrarme en la estructura');
+  $('reg-pd').textContent = (alta ? 'Sus datos' : 'Tus datos') + (nom && !alta ? ' · ' + nom : '');
+}
+$('r-rol').addEventListener('change', tituloReg);
 $('r-casa-b').onclick = () => {
   if (!window.Casa) return;
   Casa.abrir({ caja: $('r-casa-caja'), mun: S.mun, urlIne: '../panel/ine/', secs: S.secs && S.secs.length ? S.secs : null, dom: $('r-dir').value.trim().toUpperCase(), punto: S.casa,
-    alElegir: r => { S.casa = r; $('r-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (tocar para cambiar)'; } });
+    alElegir: r => {
+      S.casa = r; $('r-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (tocar para cambiar)';
+      // Sin credencial: la sección se pone sola con el pin (igual que cuando se lee la credencial).
+      if (r.sec && !$('r-sec').value.trim()) { $('r-sec').value = String(r.sec); avisoSec(); if (!$('r-aviso').textContent) $('r-aviso').textContent = 'La sección ' + (+r.sec) + ' se puso sola a partir del pin. Corrígela si no coincide con tu credencial.'; }
+    } });
 };
 const secClaveActual = () => String(S.reg && S.reg.modo === 'alta' ? (S.misSecs[0] || '') : S.secClave);
 function avisoSec() {
@@ -222,6 +233,7 @@ $('soy-reg').onclick = () => abrirRegistro('self');
 $('r-atras').onclick = () => { if (S.reg && S.reg.modo === 'alta') abrirEstructura(); else show('v-soy'); };
 $('reg-cam').onclick = () => $('reg-f1').click();
 $('reg-gal').onclick = () => $('reg-f2').click();
+$('reg-man').onclick = () => { const n = $('r-nom'); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => n.focus(), 350); };
 $('reg-f1').onchange = $('reg-f2').onchange = (ev) => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   const img = new Image();
@@ -928,23 +940,33 @@ function abrirRepForm(c) {
   $('rp-tipos').innerHTML = (REP.tipos || []).map(t => '<option value="' + lindo(t) + '">').join('');
   $('rp-pn').value = c && c.propietario ? c.propietario.nombre : ''; $('rp-pt').value = c && c.propietario ? c.propietario.telefono : '';
   $('rp-sn').value = c && c.suplente ? c.suplente.nombre : ''; $('rp-st').value = c && c.suplente ? c.suplente.telefono : '';
-  ['rpp', 'rps'].forEach(p => $(p + '-lect').classList.add('hide'));
+  $('rpp-lect').classList.add('hide'); repTab('p');
   msg('m-rep', ''); $('e-repform').classList.remove('hide'); $('e-repnueva').classList.add('hide'); $('rp-tipo').focus();
   $('e-repform').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 $('e-repnueva').onclick = () => abrirRepForm(null);
 $('rp-cancelar').onclick = () => { $('e-repform').classList.add('hide'); $('e-repnueva').classList.remove('hide'); };
 // Casillas: la credencial del propietario y del suplente se lee igual que la del promotor (la foto no se guarda); si no se puede, se escribe a mano
-[['rpp', 'rp-pn'], ['rps', 'rp-sn']].forEach(([p, campo]) => {
+// Una sola caja de captura para los dos cargos: las pestañas Propietario | Suplente cambian a quién se capturan los datos
+let REPQ = 'p';
+function repTab(q) {
+  REPQ = q; $('rp-tp').classList.toggle('on', q === 'p'); $('rp-ts').classList.toggle('on', q === 's');
+  $('rp-bp').classList.toggle('hide', q !== 'p'); $('rp-bs').classList.toggle('hide', q !== 's');
+  $('rp-qt').textContent = q === 'p' ? 'Propietario de la casilla' : 'Suplente de la casilla'; $('rpp-lect').classList.add('hide');
+}
+$('rp-tp').onclick = () => repTab('p'); $('rp-ts').onclick = () => repTab('s');
+{
+  const p = 'rpp', campoAct = () => REPQ === 'p' ? 'rp-pn' : 'rp-sn';
   $(p + '-cam').onclick = () => $(p + '-f1').click();
   $(p + '-gal').onclick = () => $(p + '-f2').click();
+  $(p + '-man').onclick = () => { const n = $(campoAct()); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => n.focus(), 350); };
   $(p + '-f1').onchange = $(p + '-f2').onchange = (ev) => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
-    const img = new Image();
+    const campo = campoAct(), img = new Image();
     img.onload = () => { leerCredRep(img, p, campo); };
     img.src = URL.createObjectURL(f);
   };
-});
+}
 async function leerCredRep(img, p, campo) {
   $(p + '-lect').classList.remove('hide'); $(p + '-pg').style.width = '20%'; $(p + '-ocr').textContent = 'Leyendo la credencial…';
   const c = lienzo(img, 0, 2000); let texto = '';

@@ -423,3 +423,9 @@ h4.pt-lt { font-size:16px; margin-top:22px; }
 .eq-paso{display:flex;align-items:center;gap:10px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 .eq-paso:first-of-type{border-top:0;padding-top:0}
 .eq-pn{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none}
+/* Tres formas de capturar: mismo tono dorado que en la aplicación */
+.opc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0 12px;max-width:460px}
+.opc-t{font-weight:700;font-size:14px;margin:0 0 8px}
+.opc-b{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:11px 12px;border-radius:9px;border:0;background:var(--gold);font-size:15px;font-weight:600;text-align:center;cursor:pointer;color:#fff;font-family:inherit}
+.opc .opc-b,label.opc-b{color:#fff !important;text-transform:none;letter-spacing:0;margin-bottom:0}
+label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:normal}

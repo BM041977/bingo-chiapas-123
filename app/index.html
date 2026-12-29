@@ -140,9 +140,11 @@
     <p class="aviso">De frente, con buena luz y sin reflejos. Si puedes, también el reverso: de ahí el nombre sale exacto.</p>
     <input id="foto" type="file" accept="image/*" capture="environment" class="hide">
     <input id="foto2" type="file" accept="image/*" class="hide">
-    <button class="btn gold" id="b-cam">Tomar foto</button>
-    <button class="btn ghost" id="b-gal">Elegir imagen o escaneo</button>
-    <button class="btn ghost" id="b-manual">Capturar sin foto</button>
+    <div class="opc"><div class="opc-t">Elige cómo capturar</div>
+      <button type="button" class="opc-b" id="b-cam">Tomar foto de la credencial</button>
+      <button type="button" class="opc-b" id="b-gal">Elegir imagen o escaneo</button>
+      <button type="button" class="opc-b" id="b-manual">Llenar a mano</button>
+    </div>
     <div id="lectura" class="hide">
       <img id="prev" alt="Credencial">
       <div class="row"><button class="btn ghost small" id="b-girar">Girar ↻</button><button class="btn ghost small" id="b-releer">Leer de nuevo</button></div>
@@ -166,17 +168,19 @@
 
   <!-- 1c. Registrarme / dar de alta -->
   <section id="v-reg" class="card hide">
-    <h2 id="reg-t">Registrarme</h2>
-    <p class="aviso" id="reg-intro">Aquí te registras en el equipo. Son 3 pasos y tu candidato te aprueba.</p>
-    <div id="z-rol"><div class="paso"><span class="pn" id="pn-rol">1</span><b>¿Qué cargo tienes?</b></div>
-    <label for="r-rol">Soy</label>
-    <select id="r-rol"><option value="">Elige…</option><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>
+    <h2 id="reg-t">Registrarme en la estructura</h2>
+    <p class="aviso" id="reg-intro">Aquí te registras en la estructura. Son 3 pasos y tu candidato te aprueba.</p>
+    <div id="z-rol"><div class="paso"><span class="pn" id="pn-rol">1</span><b>¿Qué cargo tendrás?</b></div>
+    <select id="r-rol" aria-label="Cargo"><option value="">Elige…</option><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>
     <div class="paso"><span class="pn" id="pn-dat">2</span><b id="reg-pd">Tus datos</b></div>
     <p class="aviso" id="reg-s">Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.</p>
     <input id="reg-f1" type="file" accept="image/*" capture="environment" class="hide">
     <input id="reg-f2" type="file" accept="image/*" class="hide">
-    <button class="btn gold" id="reg-cam">Tomar foto de la credencial</button>
-    <button class="btn ghost" id="reg-gal">Elegir imagen o escaneo</button>
+    <div class="opc"><div class="opc-t">Elige cómo capturar tus datos</div>
+      <button type="button" class="opc-b" id="reg-cam">Tomar foto de la credencial</button>
+      <button type="button" class="opc-b" id="reg-gal">Elegir imagen o escaneo</button>
+      <button type="button" class="opc-b" id="reg-man">Llenar a mano</button>
+    </div>
     <div id="reg-lect" class="hide"><div class="bar"><i id="reg-pg"></i></div><div id="reg-ocr" class="aviso" style="margin-top:6px"></div></div>
     <label for="r-nom">Nombre completo (primero apellidos, luego nombre)</label>
     <input id="r-nom" autocomplete="off">
@@ -227,24 +231,27 @@
       <b id="rp-t">Agregar casilla</b>
       <label for="rp-tipo">Casilla</label>
       <input id="rp-tipo" list="rp-tipos" maxlength="30" autocomplete="off" placeholder="Escribe o elige"><datalist id="rp-tipos"></datalist>
-      <div class="sl-sec" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:18px 0 -4px;color:var(--navy)">Propietario de la casilla</div>
+      <div class="rp-tabs"><button type="button" class="on" id="rp-tp">Propietario</button><button type="button" id="rp-ts">Suplente</button></div>
+      <div class="sl-sec" id="rp-qt" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:14px 0 -4px;color:var(--navy)">Propietario de la casilla</div>
       <input id="rpp-f1" type="file" accept="image/*" capture="environment" class="hide"><input id="rpp-f2" type="file" accept="image/*" class="hide">
-      <button type="button" class="btn gold" id="rpp-cam">Tomar foto de la credencial</button>
-      <button type="button" class="btn ghost" id="rpp-gal">Elegir imagen o escaneo</button>
+      <div class="opc"><div class="opc-t">Elige cómo capturar los datos</div>
+        <button type="button" class="opc-b" id="rpp-cam">Tomar foto de la credencial</button>
+        <button type="button" class="opc-b" id="rpp-gal">Elegir imagen o escaneo</button>
+        <button type="button" class="opc-b" id="rpp-man">Llenar a mano</button>
+      </div>
       <div id="rpp-lect" class="hide"><div class="bar"><i id="rpp-pg"></i></div><div id="rpp-ocr" class="aviso" style="margin-top:6px"></div></div>
-      <label for="rp-pn">Propietario · nombre</label>
-      <input id="rp-pn" autocapitalize="characters" autocomplete="off">
-      <label for="rp-pt">Propietario · teléfono (10 dígitos)</label>
-      <input id="rp-pt" type="tel" inputmode="numeric" maxlength="10">
-      <div class="sl-sec" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;margin:18px 0 -4px;color:var(--navy)">Suplente de la casilla</div>
-      <input id="rps-f1" type="file" accept="image/*" capture="environment" class="hide"><input id="rps-f2" type="file" accept="image/*" class="hide">
-      <button type="button" class="btn gold" id="rps-cam">Tomar foto de la credencial</button>
-      <button type="button" class="btn ghost" id="rps-gal">Elegir imagen o escaneo</button>
-      <div id="rps-lect" class="hide"><div class="bar"><i id="rps-pg"></i></div><div id="rps-ocr" class="aviso" style="margin-top:6px"></div></div>
-      <label for="rp-sn">Suplente · nombre</label>
-      <input id="rp-sn" autocapitalize="characters" autocomplete="off">
-      <label for="rp-st">Suplente · teléfono (10 dígitos)</label>
-      <input id="rp-st" type="tel" inputmode="numeric" maxlength="10">
+      <div id="rp-bp">
+        <label for="rp-pn">Propietario · nombre</label>
+        <input id="rp-pn" autocapitalize="characters" autocomplete="off">
+        <label for="rp-pt">Propietario · teléfono (10 dígitos)</label>
+        <input id="rp-pt" type="tel" inputmode="numeric" maxlength="10">
+      </div>
+      <div id="rp-bs" class="hide">
+        <label for="rp-sn">Suplente · nombre</label>
+        <input id="rp-sn" autocapitalize="characters" autocomplete="off">
+        <label for="rp-st">Suplente · teléfono (10 dígitos)</label>
+        <input id="rp-st" type="tel" inputmode="numeric" maxlength="10">
+      </div>
       <div id="m-rep"></div>
       <button class="btn gold" id="rp-guardar">Guardar casilla</button>
       <button class="btn ghost" id="rp-cancelar">Cancelar</button>

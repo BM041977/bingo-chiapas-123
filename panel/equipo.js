@@ -320,14 +320,14 @@ function eqFormEditar(p) {
 function eqFormNuevo() {
   const d = EQ.d;
   const paso = (n, t) => '<div class="eq-paso"><span class="eq-pn">' + n + '</span><b>' + t + '</b></div>';
-  return '<div class="card" id="eq-form"><h2>Registrar persona en el equipo</h2>' +
+  return '<div class="card" id="eq-form"><h2>Registrar persona en la estructura</h2>' +
     '<p class="sub" style="margin:4px 0 12px">Aquí das de alta a un coordinador seccional o a un promotor. Son 3 pasos y al terminar queda activa.</p>' +
     paso(1, '¿Qué cargo tendrá y dónde?') +
     '<div class="campos"><div><label>Cargo</label><select id="f-rol"><option value="COORDINADOR">Coordinador Seccional</option><option value="PROMOTOR">Promotor</option></select></div>' +
     '<div><label>Sección donde trabaja <span class="sub">(la que va a atender)</span></label><select id="f-sec"><option value="">Elige…</option>' + d.secciones.map(s => '<option value="' + esc(s.seccion) + '">' + esc(s.seccion) + (s.coordinador ? ' · coord. ' + esc(s.coordinador.nombre) : '') + '</option>').join('') + '</select></div></div>' +
-    paso(2, 'Sus datos') +
+    '<div class="eq-paso"><span class="eq-pn">2</span><b id="f-datos-t">Sus datos</b></div>' +
     '<div class="msg warn" style="margin:8px 0">Con credencial: toma o sube la foto y revisa lo que se leyó. Sin credencial: escribe los datos a mano.</div>' +
-    '<div style="margin:10px 0"><label class="btn sec sm" for="f-foto" style="display:inline-block;cursor:pointer">📷 Foto de la credencial</label><input type="file" id="f-foto" accept="image/*" style="display:none"><div id="f-foto-msg"></div></div>' +
+    '<div class="opc"><div class="opc-t">Elige cómo capturar los datos</div><label class="opc-b" for="f-foto">Subir foto de la credencial</label><input type="file" id="f-foto" accept="image/*" style="display:none"><button type="button" class="opc-b" id="f-man">Llenar a mano</button><div id="f-foto-msg"></div></div>' +
     '<div class="campos"><div class="full"><label>Nombre completo <span class="sub">(primero apellidos, luego nombre)</span></label><input class="txt" id="f-nombre" autocomplete="off"></div>' +
     '<div class="full"><label>Dirección <span class="sub">(como en la credencial, ej. 5A SUR PONIENTE 70)</span></label><input class="txt" id="f-dir" autocomplete="off"><div id="f-dir-msg"></div></div>' +
     '<div class="full"><button type="button" class="btn sec sm" id="f-casa-b" style="margin:0">📍 Marcar la casa en el mapa</button> <span class="sub">Opcional. Solo lo ven el candidato y tú.</span><div id="f-casa-caja"></div></div>' +
@@ -338,6 +338,12 @@ function eqFormNuevo() {
     '<div id="f-msg"></div><div class="fila" style="margin-top:12px"><button class="btn" id="f-ok" style="margin:0">Registrar persona</button><button class="btn sec" id="f-no" style="margin:0">Cancelar</button></div></div>';
 }
 
+/** Con el pin de la casa, si «Sección de su credencial» está vacía se llena sola (igual que al leer la credencial o la dirección). */
+function eqSecDelPin(r) {
+  const c = $('f-cred'); if (!c || !r || !r.sec || c.value.trim()) return;
+  c.value = String(r.sec);
+  const m = $('f-dir-msg'); if (m) aviso(m, 'La sección ' + (+r.sec) + ' se puso sola a partir del pin. Corrígela si no coincide con su credencial.', 'ok');
+}
 /** Foto de la credencial dentro de «+ Agregar»: el servidor la lee y se llenan nombre, dirección y sección (se revisan antes de dar de alta). */
 function eqAnalizar(txt, secs) {
   const lineas = txt.split(/\n+/).map(l => l.replace(/[|_~«»"“”{}\[\]>]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -519,7 +525,7 @@ function eqEnlazar() {
     marca();
     $('f-no').onclick = () => { EQ.editando = ''; EQ.casa = null; eqPintar(); };
     $('f-casa-b').onclick = () => Casa.abrir({ caja: $('f-casa-caja'), mun: EQ.mun, urlIne: 'ine/', secs: EQ.d.secciones.map(z => z.seccion), dom: $('f-dir').value, punto: EQ.casa,
-      alElegir: r => { EQ.casa = r; marca(); } });
+      alElegir: r => { EQ.casa = r; marca(); eqSecDelPin(r); } });
     $('f-ok').onclick = async () => {
       $('f-ok').disabled = true; aviso($('f-msg'), 'Guardando…', 'warn');
       try {
@@ -529,10 +535,13 @@ function eqEnlazar() {
     };
   } else if ($('eq-form') && EQ.nuevo) {
     $('f-foto').onchange = eqLeerFoto;
+    const tit = () => { const r = $('f-rol').value, n = r === 'COORDINADOR' ? 'Coordinador Seccional' : r === 'PROMOTOR' ? 'Promotor' : ''; $('f-datos-t').textContent = 'Sus datos' + (n ? ' · ' + n : ''); $('eq-form').querySelector('h2').textContent = n ? 'Registrar ' + n : 'Registrar persona en la estructura'; };
+    $('f-rol').addEventListener('change', tit); tit();
+    $('f-man').onclick = () => { const n = $('f-nombre'); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => n.focus(), 350); };
     $('f-dir').addEventListener('blur', eqRevisarDireccion);
     $('f-no').onclick = () => { EQ.nuevo = false; EQ.casa = null; eqPintar(); };
     $('f-casa-b').onclick = () => Casa.abrir({ caja: $('f-casa-caja'), mun: EQ.mun, urlIne: 'ine/', secs: EQ.d.secciones.map(z => z.seccion), dom: $('f-dir').value, punto: EQ.casa,
-      alElegir: r => { EQ.casa = r; $('f-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (cambiar)'; } });
+      alElegir: r => { EQ.casa = r; $('f-casa-b').textContent = '✔ Casa marcada' + (r.sec ? ' · sección ' + r.sec : '') + ' (cambiar)'; eqSecDelPin(r); } });
     if (EQ.casa) $('f-casa-b').textContent = '✔ Casa marcada' + (EQ.casa.sec ? ' · sección ' + EQ.casa.sec : '') + ' (cambiar)';
     $('f-ok').onclick = async () => {
       $('f-ok').disabled = true; aviso($('f-msg'), 'Guardando…', 'warn');

@@ -471,3 +471,13 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   .nv-th.nv-fs span:nth-child(-n+5), .nv-fila.nv-fs > div:nth-child(2), .nv-fila.nv-fs > div:nth-child(n+3):nth-child(-n+5) { text-align:center; }
   .nv-fila.nv-fs .nv-nm { text-align:center; }
 }
+
+/* Tabla Promotores: 4 columnas iguales, todas centradas, más aire (escritorio) */
+@media (min-width:761px) {
+  .nv-fp { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .nv-th.nv-fp { padding:16px 24px; gap:32px; text-align:center; }
+  .nv-fila.nv-fp { padding:22px 24px; gap:32px; text-align:center; }
+  .nv-fila.nv-fp .nv-nm { text-align:center; }
+  .nv-fila.nv-fp .nv-nm b { display:block; margin-bottom:4px; }
+  .nv-fila.nv-fp .nv-barra { margin-bottom:8px; }
+}

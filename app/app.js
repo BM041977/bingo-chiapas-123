@@ -195,7 +195,7 @@ async function reabrirSeccion(ses, ini) {
 function abrirRegistro(modo) {
   S.reg = { modo, img: null };
   S.casa = null; $('r-casa-caja').innerHTML = ''; $('r-casa-b').textContent = modo === 'alta' ? '📍 Marcar su casa en el mapa' : '📍 Marcar mi casa en el mapa';
-  ['r-nom', 'r-dir', 'r-sec', 'r-tel', 'r-rol'].forEach(x => $(x).value = ''); $('r-aviso').textContent = ''; msg('m-reg', ''); $('reg-lect').classList.add('hide');
+  ['r-nom', 'r-dir', 'r-sec', 'r-tel', 'r-rol'].forEach(x => $(x).value = ''); $('r-aviso').textContent = ''; msg('m-reg', ''); $('reg-lect').classList.add('hide'); $('reg-campos').classList.add('hide');
   const alta = modo === 'alta';
   $('reg-t').textContent = alta ? 'Dar de alta a un promotor' : 'Registrarme en la estructura';
   $('reg-s').textContent = alta ? 'Toma foto de su credencial: de ahí salen nombre, dirección y sección. La foto no se guarda.' : 'Toma foto de tu credencial: de ahí salen tu nombre, dirección y sección. La foto no se guarda.';
@@ -233,7 +233,7 @@ $('soy-reg').onclick = () => abrirRegistro('self');
 $('r-atras').onclick = () => { if (S.reg && S.reg.modo === 'alta') abrirEstructura(); else show('v-soy'); };
 $('reg-cam').onclick = () => $('reg-f1').click();
 $('reg-gal').onclick = () => $('reg-f2').click();
-$('reg-man').onclick = () => { const n = $('r-nom'); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => n.focus(), 350); };
+$('reg-man').onclick = () => { $('reg-campos').classList.remove('hide'); const n = $('r-nom'); n.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => n.focus(), 350); };
 $('reg-f1').onchange = $('reg-f2').onchange = (ev) => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   const img = new Image();
@@ -241,7 +241,7 @@ $('reg-f1').onchange = $('reg-f2').onchange = (ev) => {
   img.src = URL.createObjectURL(f);
 };
 async function leerRegistro(img) {
-  $('reg-lect').classList.remove('hide'); $('reg-pg').style.width = '20%'; $('reg-ocr').textContent = 'Leyendo la credencial…';
+  $('reg-campos').classList.remove('hide'); $('reg-lect').classList.remove('hide'); $('reg-pg').style.width = '20%'; $('reg-ocr').textContent = 'Leyendo la credencial…';
   const c = lienzo(img, 0, 2000); let texto = '';
   if (enLinea() && (S.reg.modo === 'alta' || S.claveSec)) {   // lector de Google: con sesión («alta») o con la clave de la sección («Registrarme»); si falla, el del teléfono
     const b64 = c.toDataURL('image/jpeg', .9).split(',')[1];

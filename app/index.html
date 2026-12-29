@@ -92,7 +92,7 @@
   .pr { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:8px; } .pr .sub { margin-top:1px; }
   .et { flex:none; font-size:12px; padding:3px 10px; border-radius:20px; white-space:nowrap; } .et.ok { background:#E4EEE8; color:#2F6F4E; } .et.pa { background:#FBF0D5; color:#8A5A00; }
 </style>
-<link rel="stylesheet" href="tema.css?v=22">
+<link rel="stylesheet" href="tema.css?v=23">
 </head>
 <body>
 <header>
@@ -182,6 +182,7 @@
       <button type="button" class="opc-b" id="reg-man">Capturar sin foto</button>
     </div>
     <div id="reg-lect" class="hide"><div class="bar"><i id="reg-pg"></i></div><div id="reg-ocr" class="aviso" style="margin-top:6px"></div></div>
+    <div id="reg-campos" class="hide">
     <label for="r-nom">Nombre completo (primero apellidos, luego nombre)</label>
     <input id="r-nom" autocomplete="off">
     <label for="r-dir">Dirección</label>
@@ -197,6 +198,7 @@
     <div class="paso"><span class="pn" id="pn-env">3</span><b id="reg-pe">Enviar tu registro</b></div>
     <p class="aviso" id="reg-fin">Revisa tus datos y envíalos. Tu candidato te aprueba y después entras con tu nombre.</p>
     <button class="btn" id="r-ok">Enviar mi registro</button>
+    </div>
     <button class="btn ghost" id="r-atras">Volver</button>
     <div id="m-reg"></div>
   </section>

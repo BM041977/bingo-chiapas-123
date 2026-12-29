@@ -209,21 +209,11 @@
     </div>
   </section>
   <div id="pc-fondo" class="hide"></div>
-  <div id="qr-ov" class="hide" style="position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column">
-    <video id="qr-vid" playsinline muted autoplay style="flex:1;width:100%;object-fit:cover;min-height:0"></video>
-    <div style="padding:14px;background:#fff">
-      <p id="qr-t" style="margin:0 0 8px;text-align:center;font-size:16px">Apunta la cámara a tu QR.</p>
-      <button class="btn ghost" id="qr-x" style="margin-top:0">Cancelar</button>
-    </div>
-  </div>
   <section id="pc-hoja" class="card hide">
     <div class="pc-cab"><span class="pc-i sm" id="pc-ico"></span><h2 id="pc-tit">Candidato</h2></div>
     <p class="sub" id="pc-info"></p>
-    <button class="btn gold hide" id="pc-qr">Escanear mi QR</button>
-    <button class="btn ghost hide" id="pc-man" style="margin-top:8px">No puedo escanear mi QR</button>
     <div id="pc-sop" class="hide">
-      <label for="mun">Municipio</label>
-      <select id="mun"><option value="">Cargando…</option></select>
+      <select id="mun" class="hide"><option value="">Cargando…</option></select>
       <label for="clave" id="l-clave">Clave general</label>
       <input id="clave" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
       <button class="btn" id="b-entrar">Entrar</button>
@@ -300,39 +290,13 @@ async function abrirHoja(c) {   // la ventanita de cada cargo; la lista de munic
   const bt = document.querySelector('.pc[data-pc="' + c + '"]');
   $('pc-ico').innerHTML = bt.querySelector('.pc-i').innerHTML; $('pc-tit').textContent = c === 'sop' ? 'Soporte' : 'Candidato';
   $('pc-fondo').classList.remove('hide'); $('pc-hoja').classList.remove('hide'); aviso($('m-hoja'), '');
-  $('pc-qr').classList.toggle('hide', c !== 'cand'); $('pc-man').classList.toggle('hide', c !== 'cand');
-  $('pc-info').textContent = c === 'sop' ? 'Elige el municipio y escribe la clave general.' : 'Escanea tu QR para entrar.';
-  await mostrarClave(c === 'sop', c === 'sop' ? 'Clave general' : 'Tu clave');
+  $('pc-info').textContent = c === 'sop' ? 'Escribe la clave general.' : 'Escribe la clave de tu municipio.';
+  await mostrarClave(true, c === 'sop' ? 'Clave general' : 'Clave del municipio');
 }
 async function mostrarClave(on, etiqueta) {
   $('pc-sop').classList.toggle('hide', !on); $('l-clave').textContent = etiqueta || 'Clave';
-  if (on) { await cargarLista(); $('clave').focus(); }
+  if (on) { ponerSel(''); $('clave').focus(); }
 }
-$('pc-man').onclick = () => { $('pc-qr').classList.add('hide'); $('pc-man').classList.add('hide'); $('pc-info').textContent = 'Escribe el municipio y tu clave.'; mostrarClave(true, 'Tu clave'); };
-let qrFlujo = null;
-function qrCerrar() { if (qrFlujo) { qrFlujo.stop = true; try { qrFlujo.stream.getTracks().forEach(t => t.stop()); } catch (e) {} qrFlujo = null; } $('qr-vid').srcObject = null; $('qr-ov').classList.add('hide'); }
-$('qr-x').onclick = qrCerrar;
-$('pc-qr').onclick = async () => {
-  if (!('BarcodeDetector' in window)) return aviso($('m-hoja'), 'Este equipo no puede leer el QR aquí. Usa la cámara normal del teléfono, o toca «No puedo escanear mi QR».', 'warn');
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
-  catch (e) { return aviso($('m-hoja'), 'No pude abrir la cámara. Permite el permiso de cámara y vuelve a intentar.', 'bad'); }
-  aviso($('m-hoja'), '');
-  const det = new BarcodeDetector({ formats: ['qr_code'] }), vid = $('qr-vid');
-  qrFlujo = { stream, stop: false }; const flujo = qrFlujo;
-  vid.srcObject = stream; $('qr-t').textContent = 'Apunta la cámara a tu QR.'; $('qr-ov').classList.remove('hide'); vid.play().catch(() => {});
-  while (!flujo.stop) {
-    try {
-      for (const x of await det.detect(vid)) {
-        let m = '', k = '';
-        try { const u = new URL(x.rawValue); m = (u.searchParams.get('m') || '').trim().replace(/_/g, ' '); k = (u.searchParams.get('k') || '').trim(); } catch (e) {}
-        if (m && /^\d{6}$/.test(k)) { qrCerrar(); ponerSel(m); $('clave').value = k; return entrar(false); }
-        $('qr-t').textContent = 'Ese QR no es el tuyo. Prueba con tu QR del candidato.';
-      }
-    } catch (e) {}
-    await new Promise(ok => setTimeout(ok, 250));
-  }
-};
 document.querySelectorAll('.pc').forEach(b => b.onclick = () => abrirHoja(b.dataset.pc));
 $('pc-cerrar').onclick = cerrarHoja; $('pc-fondo').onclick = cerrarHoja;
 function iniciarLogin() {
@@ -345,17 +309,16 @@ function iniciarLogin() {
 }
 async function entrar(auto) {
   const sel = $('mun').value, clave = $('clave').value.trim();
-  if (!sel) return auto ? null : aviso($('m-hoja'), 'Elige tu municipio (o «Administración general»).', 'bad');
   if (!/^\d{6}$/.test(clave)) return auto ? null : aviso($('m-hoja'), 'La clave son 6 números.', 'bad');
   $('b-entrar').disabled = true; aviso($('m-hoja'), 'Entrando…', 'warn');
   try {
-    let d = await cargar(clave, sel === 'ADMIN' ? '' : sel);
+    let d = await cargar(clave, !sel || sel === 'ADMIN' ? '' : sel);   // sin municipio: el servidor lo busca por la clave
     if (d.admin && !d.municipios) d = await cargar(clave, '');     // clave general escrita eligiendo un municipio
-    DATA = d; CLAVE = clave; ROL = d.admin ? 'admin' : 'cand'; MUN = d.admin ? '' : sel;
+    DATA = d; CLAVE = clave; ROL = d.admin ? 'admin' : 'cand'; MUN = d.admin ? '' : (d.mun || sel);
     if (ROL === 'admin') await cargarLista();   // las vistas de administración usan la lista de municipios
     if (EMB) { /* dentro de la App: no se guarda nada */ }
     else if (ROL === 'admin') { SS.set('p_adm', clave); LS.set('p_mun', ''); LS.set('p_clave', ''); }
-    else { LS.set('p_mun', sel); LS.set('p_clave', clave); SS.set('p_adm', ''); }
+    else { LS.set('p_mun', MUN); LS.set('p_clave', clave); SS.set('p_adm', ''); }
     VISTA = { per: 'sem', mun: null };
     aviso($('m-hoja'), ''); cerrarHoja();
     $('v-login').classList.add('hide'); $('v-app').classList.remove('hide'); $('b-salir').classList.remove('hide'); $('b-rep').classList.remove('hide');

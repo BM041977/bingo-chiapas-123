@@ -75,9 +75,9 @@ function rsPintar() {
   h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n' + (sum(i) === mxT && mxT > 0 ? ' g' : '') + '"' + (sum(i) === mxT && mxT > 0 ? ' style="background:' + (RS_COLOR[c] || '#6B6B6B') + '"' : '') + '>' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr>';
   L.forEach(x => {
     const k = rsClave(x.seccion, x.casilla), f = x.f, q = esc(sinAcento(x.seccion + ' ' + x.casilla));
-    if (!f) { h += '<tr class="eq-fila fa" data-env="" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(x.casilla) + '</td><td colspan="' + (N + 2) + '"><span class="rol rol-mal">Falta</span></td></tr>'; return; }
+    if (!f) { h += '<tr class="eq-fila fa" data-env="" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(rsCorta(x.casilla)) + '</td><td colspan="' + (N + 2) + '"><span class="rol rol-mal">Falta</span></td></tr>'; return; }
     const mx = Math.max.apply(null, f.v.slice(0, N));
-    h += '<tr class="eq-fila rs-env" data-k="' + esc(k) + '" data-env="1" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(x.casilla) + (f.corrigio ? '<div class="sub">Corregida</div>' : '') + '</td>' +
+    h += '<tr class="eq-fila rs-env" data-k="' + esc(k) + '" data-env="1" data-sec="' + esc(x.seccion) + '" data-q="' + q + '"><td><b>' + esc(x.seccion) + '</b></td><td>' + esc(rsCorta(x.casilla)) + (f.corrigio ? '<div class="sub">Corregida</div>' : '') + '</td>' +
       d.campos.slice(0, N).map((c, i) => '<td class="n' + (f.v[i] === mx && mx > 0 ? ' g' : '') + '"' + (f.v[i] === mx && mx > 0 ? ' style="background:' + (RS_COLOR[c] || '#6B6B6B') + '"' : '') + '>' + eqNum(f.v[i]) + '</td>').join('') +
       '<td class="n">' + eqNum(f.v[N]) + '</td><td class="n t">' + eqNum(f.total) + '</td></tr>';
     if (RS.abierto === k) h += '<tr class="rs-det"><td colspan="' + nc + '">' + rsDetalle(x) + '</td></tr>';
@@ -228,9 +228,10 @@ function rsVB(v) {
 }
 
 /** Dentro de la App con el teléfono girado: la tabla se achica para caber completa (se puede ampliar con los dedos). En vertical se desliza con Secc. y Casilla fijas. */
+const rsCorta = (c) => String(c == null ? '' : c).replace(/Extraordinaria/g, 'Ext.');
 function rsAjusta() {
   const sc = document.querySelector('.rs-sc'), t = sc && sc.firstElementChild; if (!t) return;
-  t.style.zoom = ''; if (typeof EMB === 'undefined' || !EMB || innerWidth <= 700) return;
-  const w = t.offsetWidth, a = sc.clientWidth; if (w > a && a > 0) t.style.zoom = String(Math.floor(a / w * 100) / 100);
+  t.style.zoom = ''; if (typeof EMB === 'undefined' || !EMB) return;
+  const w = t.offsetWidth, a = sc.clientWidth; if (a >= 520 && w > a) t.style.zoom = String(Math.floor(a / w * 100) / 100);
 }
 window.addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(rsAjusta, 150); });

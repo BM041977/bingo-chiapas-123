@@ -505,9 +505,11 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
   body.emb #v-app table.rs-hm td:empty { display:table-cell; }
   body.emb #v-app table.rs-hm td[data-l]::before { content:none; }
   body.emb #v-app table.rs-hm tr:not(.rs-det) > :nth-child(1) { position:sticky; left:0; z-index:2; background:#fff; width:46px; min-width:46px; max-width:46px; }
-  body.emb #v-app table.rs-hm tr:not(.rs-det) > :nth-child(2) { position:sticky; left:46px; z-index:2; background:#fff; min-width:84px; box-shadow:2px 0 0 #E8E4DC; }
+  body.emb #v-app table.rs-hm tr:not(.rs-det) > :nth-child(2) { position:sticky; left:46px; z-index:2; background:#fff; min-width:84px; width:84px; max-width:84px; white-space:normal; overflow-wrap:anywhere; box-shadow:2px 0 0 #E8E4DC; }
   body.emb #v-app table.rs-hm tr.rs-tt > :nth-child(1) { background:#F4F1EA; width:auto; max-width:none; box-shadow:2px 0 0 #E8E4DC; }
-  body.emb #v-app table.rs-hm tr.rs-tt > :nth-child(2) { position:static; z-index:auto; background:#F4F1EA; box-shadow:none; min-width:0; }
+  body.emb #v-app table.rs-hm tr.rs-tt > :nth-child(2) { position:static; z-index:auto; background:#F4F1EA; box-shadow:none; min-width:0; width:auto; max-width:none; white-space:normal; }
   body.emb #v-app table.rs-hm tr.rs-det > td { white-space:normal; }
   body.emb #v-app table.rs-hm tr.rs-det > td > * { position:sticky; left:0; max-width:calc(100vw - 56px); box-sizing:border-box; }
 }
+
+table.rs-hm tr:not(.rs-det):not(.rs-tt) > td:nth-child(2) { width:84px; white-space:normal; overflow-wrap:anywhere; }

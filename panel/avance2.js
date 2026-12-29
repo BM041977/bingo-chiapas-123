@@ -149,7 +149,7 @@ function nvTablero(r, d) {
     nvTarjeta('equipo', 'META', NF.format(meta), (S ? 'meta de la sección' : r.metaReal ? 'la pone el candidato' : 'meta supuesta') + (proy != null && total ? ' · llegas al ' + Math.round(proy) + ' %' : ''), proy == null || !total ? null : proy, proy == null || !total ? 'var(--gold)' : nvCol(proy)) +
     nvTarjeta('equipo', 'PROMOTORES', hayEq ? NF.format(act) + ' / ' + NF.format(nec) : NF.format(act), hayEq ? (nec > act ? 'faltan ' + NF.format(nec - act) + ' · <b>' + (nvPorSem(nec - act, sem) || 1) + ' por semana</b>' : 'estructura completa') : 'sin estructura registrada', nec ? act * 100 / nec : 0, nec && act >= nec ? 'var(--ok)' : 'var(--ok)') +
     nvTarjeta('mapa', 'PROMOVIDOS', NF.format(total), meta ? (falta ? 'faltan ' + NF.format(falta) + ' · <b>' + NF.format(nvPorSem(falta, sem)) + ' por semana</b>' : 'meta cumplida') : 'sin meta', meta ? total * 100 / meta : 0, meta && total >= meta ? 'var(--ok)' : 'var(--ok)') +
-    nvTarjeta('casillas', 'REPRESENTANTES', '…', 'cargando…', 0, 'var(--ok)', 'nv-ring-rep') + '</div>' + (!total && !act ? '<p class="sub" style="margin:8px 2px 0">Aún no hay registros en esta sección.</p>' : '');
+    nvTarjeta('casillas', 'REPRESENTANTES', '…', 'cargando…', 0, 'var(--ok)', 'nv-ring-rep') + '</div>' + (!total && !act ? '<p class="sub" style="margin:8px 2px 0">Aún no hay registros en ' + (S ? 'esta sección' : 'este municipio') + '.</p>' : '');
 
   h += nvGrafica(porDia, falta, sem, hoy, t0, S);
 
@@ -179,7 +179,7 @@ function nvTablero(r, d) {
   if (sinCap) av.push(['var(--mut)', NF.format(sinCap) + (sinCap === 1 ? ' integrante no ha capturado' : ' integrantes no han capturado'), 'Están dadas de alta pero no han registrado a nadie', '']);
   if (r.porPromotorSin) miLista.filter(p => p.capturados >= 10 && (r.porPromotorSin[p.k] || 0) * 100 / p.capturados > 5).slice(0, 2).forEach(p => av.push(['#E6B23A', esc(p.nombre) + ': ' + Math.round((r.porPromotorSin[p.k] || 0) * 100 / p.capturados) + ' % sin credencial', 'Pasa del 5 % permitido', '']));
   const bajas = filas.filter(f => (!S || f.s === S) && f.py != null && f.py < 70 && f.m);
-  if (bajas.length && !S) av.push(['#E6B23A', bajas.length + (bajas.length === 1 ? ' sección llegaría' : ' secciones llegarían') + ' a menos del 70 %', 'Sección ' + bajas.slice(0, 4).map(f => esc(f.s)).join(', ') + ' necesita apoyo', '']);
+  if (bajas.length && !S) av.push(['#E6B23A', bajas.length + (bajas.length === 1 ? ' sección llegaría' : ' secciones llegarían') + ' a menos del 70 %', (bajas.length === 1 ? 'Sección ' : 'Secciones ') + bajas.slice(0, 4).map(f => esc(f.s)).join(', ') + (bajas.length > 4 ? ' y ' + (bajas.length - 4) + ' más' : '') + (bajas.length === 1 ? ' necesita apoyo' : ' necesitan apoyo'), '']);
   h += '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
     av.slice(0, 5).map(a => '<div class="nv-al"' + (a[3] ? (a[3] === 'equipo' ? ' data-ir="equipo"' : ' data-sec="' + esc(a[3]) + '"') : '') + '><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + '<div id="nv-al-rep"></div>' +
     (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div></div>';

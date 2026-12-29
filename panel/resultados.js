@@ -69,7 +69,7 @@ function rsPintar() {
     [['', 'Todas (' + L.length + ')'], ['env', 'Enviaron (' + env.length + ')'], ['falta', 'Faltan (' + (L.length - env.length) + ')']].map(v => '<button data-fr="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     '<select id="rs-fs"><option value="">Todas las secciones</option>' + secs.map(x => '<option value="' + esc(x) + '">Sección ' + esc(x) + '</option>').join('') + '</select>' +
     '<input class="txt" id="rs-fq" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar casilla"><span class="sub" id="rs-fn"></span></div>' +
-    '<table class="rs-hm"><tr><th>Secc.</th><th>Casilla</th>' + d.campos.slice(0, N).map(c => '<th class="n"><i style="background:' + (RS_COLOR[c] || '#A39E92') + '"></i>' + esc(cortos[c] || c) + '</th>').join('') + '<th class="n">Nulos</th><th class="n">Total</th></tr>';
+    '<div class="rs-sc"><table class="rs-hm"><tr><th>Secc.</th><th>Casilla</th>' + d.campos.slice(0, N).map(c => '<th class="n"><i style="background:' + (RS_COLOR[c] || '#A39E92') + '"></i>' + esc(cortos[c] || c) + '</th>').join('') + '<th class="n">Nulos</th><th class="n">Total</th></tr>';
   const sum = (i) => L.reduce((a, x) => a + (x.f ? x.f.v[i] : 0), 0);
   const mxT = Math.max.apply(null, d.campos.slice(0, N).map((c, i) => sum(i)));
   h += '<tr class="rs-tt"><td colspan="2"><b>Total</b></td>' + d.campos.slice(0, N).map((c, i) => '<td class="n' + (sum(i) === mxT && mxT > 0 ? ' g' : '') + '"' + (sum(i) === mxT && mxT > 0 ? ' style="background:' + (RS_COLOR[c] || '#6B6B6B') + '"' : '') + '>' + eqNum(sum(i)) + '</td>').join('') + '<td class="n">' + eqNum(sum(N)) + '</td><td class="n t">' + eqNum(votos) + '</td></tr>';
@@ -82,7 +82,7 @@ function rsPintar() {
       '<td class="n">' + eqNum(f.v[N]) + '</td><td class="n t">' + eqNum(f.total) + '</td></tr>';
     if (RS.abierto === k) h += '<tr class="rs-det"><td colspan="' + nc + '">' + rsDetalle(x) + '</td></tr>';
   });
-  h += '</table></div>';
+  h += '</table></div></div>';
   $('rs-cuerpo').innerHTML = h;
   $('rs-cuerpo').querySelectorAll('tr.rs-env').forEach(tr => tr.onclick = () => { RS.abierto = RS.abierto === tr.dataset.k ? '' : tr.dataset.k; RS.edita = ''; rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); });
   $('rs-cuerpo').querySelectorAll('tr.fa').forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { rsElegir(tr.dataset.sec); rsPintar(); rsVerMapa(); }; });

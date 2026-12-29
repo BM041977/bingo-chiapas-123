@@ -230,3 +230,6 @@ body.con-hoja #v-acceso .ac-info { margin:8px 0 0; }
 #v-pan.ancho { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
 #v-pan.ancho iframe { width:1000px; max-width:none; }
 @media (max-width:400px) { #nav button { font-size:10.5px; padding-left:0; padding-right:0; } }
+
+#pan-gira { display:none; margin:6px 16px 0; padding:8px 12px; border-radius:10px; background:#F1EEE6; color:#5A5A5A; font-size:13px; text-align:center; }
+@media (orientation:portrait) { #v-pan.gira #pan-gira { display:block; } }

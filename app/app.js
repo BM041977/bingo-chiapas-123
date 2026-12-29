@@ -68,7 +68,7 @@ function abrirPanel(t) {
   if (!fr.dataset.k || fr.dataset.k !== k + '|' + S.mun) {   // primera vez (o cambió la sesión): entra con la clave de la sesión
     fr.dataset.k = k + '|' + S.mun; fr.src = '../panel/?emb=1&t=' + PAN_TAB[t] + '&m=' + encodeURIComponent(String(S.mun).replace(/_/g, ' ')) + '&k=' + encodeURIComponent(k);
   } else { try { fr.contentWindow.postMessage({ bingo: 'tab', t: PAN_TAB[t] }, location.origin); } catch (e) {} }
-  $('v-pan').classList.toggle('ancho', t !== 'pav');   // Estructura, Casillas y Resultados llevan tablas: se ven con el formato del Panel (ancho de compu) y se deslizan de lado
+  $('v-pan').classList.toggle('ancho', t === 'peq' || t === 'pca'); $('v-pan').classList.toggle('gira', t === 'pre');   // Estructura y Casillas llevan tablas: se ven con el formato del Panel (ancho de compu) y se deslizan de lado; Resultados usa su propia tabla con columnas fijas y avisa que se gire el teléfono
   show('v-pan');
 }
 window.addEventListener('message', e => {

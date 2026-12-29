@@ -435,3 +435,5 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
 
 .nv-vm { display:none; font-style:normal; font-family:Inter,system-ui,sans-serif; font-size:13px; font-weight:700; color:var(--gold); white-space:nowrap; }
 @media (max-width:760px) { .nv-fila[data-mun] .nv-btn { display:none; } .nv-fila[data-mun] .nv-vm { display:block; } }
+
+@media (max-width:760px) { .nv-ring { padding-bottom:38px; } }

@@ -3,7 +3,7 @@
    Sin señal: lee con el OCR del teléfono y deja las capturas en cola; se envían solas al volver la señal. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const S = { rol: '', claveSec: '', secClave: '', soy: [], reg: null, mun: '', cod: '', op: '', yo: '', misSecs: [], secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
+const S = { cargo: null, rol: '', claveSec: '', secClave: '', soy: [], reg: null, mun: '', cod: '', op: '', yo: '', misSecs: [], secs: [], img: null, rot: 0, worker: null, enviando: false, gps: null, sin: false, ine: null };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -26,8 +26,12 @@ async function api(accion, datos, limite) {
 const enLinea = () => navigator.onLine !== false;
 
 // ---------- utilidades de pantalla
-function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d); return d; }
-function show(v) { ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+function msg(el, txt, cls) { $(el).innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; $(el).appendChild(d);
+  if (el === 'm-acceso' && (cls === 'bad' || cls === 'warn') && !$('v-cargo').classList.contains('hide')) { S.cargo = S.cargo || 'otro'; tituloAcceso(); show('v-acceso'); }   // un aviso del acceso se tiene que ver
+  return d; }
+const CARGOS = { cand: 'Candidato', coord: 'Coordinador seccional', pro: 'Promotor', rep: 'Representante de casilla', sop: 'Soporte' };
+function tituloAcceso() { $('ac-tit').textContent = CARGOS[S.cargo] ? 'Acceso · ' + CARGOS[S.cargo] : 'Acceso'; }
+function show(v) { if (v === 'v-acceso' && !S.cargo) v = 'v-cargo'; document.body.classList.toggle('en-cargo', v === 'v-cargo'); ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v)); window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Promotor · Promovidos · Representantes de casilla · Día D; promotor = Promovidos · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia', 'v-res': 'res' };
 function pintarNav(v) {
@@ -118,7 +122,7 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); LS.set('man_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { S.cargo = null; $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); LS.set('man_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
 // ---------- Entrada por clave de sección + número de celular completo
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
@@ -130,6 +134,7 @@ async function entrarSeccion(clave) {
   try {
     const r = await api('seccion_info', { claveSeccion: clave });
     if (S.mun !== mun) return;
+    if (CARGOS[S.cargo] && S.cargo !== 'coord' && S.cargo !== 'pro') return msg('m-acceso', 'Ese QR o clave es de una sección. Entra como Coordinador seccional o Promotor.', 'bad');
     S.claveSec = clave; S.secClave = r.seccion;
     LS.set('cod_' + mun, clave);
     pintarSoy(r);
@@ -153,6 +158,12 @@ async function entrarTel(id) {
   $('soy-ok').disabled = true; msg('m-soy', 'Entrando…', 'warn');
   try {
     const r = await api('seccion_entrar_tel', { claveSeccion: S.claveSec, tel, id: id || '' });
+    const rolCargo = { coord: 'COORDINADOR', pro: 'PROMOTOR' }[S.cargo], noEs = () => msg('m-soy', 'Con ese celular no estás registrado como ' + CARGOS[S.cargo] + ' en esta sección. Regresa y revisa tu cargo.', 'bad');
+    if (r.estado === 'ELEGIR' && rolCargo) {   // dos cargos con el mismo celular: entra con el que tocó
+      const o = r.opciones.find(x => x.rol === rolCargo); if (!o) return noEs();
+      return entrarTel(o.id);
+    }
+    if (rolCargo && r.rol && r.rol !== rolCargo) return noEs();
     if (r.estado === 'ELEGIR') {   // el mismo celular está registrado con dos cargos
       $('soy-s').textContent = 'Hola, ' + r.yo + '. Estás registrado con dos cargos. ¿Con cuál entras?';
       $('soy-cargos').innerHTML = r.opciones.map(o => '<button class="btn" data-id="' + lindo(o.id) + '">' + (o.rol === 'COORDINADOR' ? 'Coordinador seccional' : 'Promotor') + '</button>').join('');
@@ -837,6 +848,8 @@ async function entrarAuto() {
   $('ac-ok').disabled = true; msg('m-acceso', 'Entrando…', 'warn');
   try {
     const r = await api('seccion_quien', { claveSeccion: clave });   // dice si la clave es de una sección (coordinador o promotor), de un representante, o del candidato / de Baldemar
+    const cg = CARGOS[S.cargo], tipoOk = { cand: r.tipo === 'MANDO' && r.quien === 'Candidato', sop: r.tipo === 'MANDO' && r.quien === 'Baldemar', rep: r.tipo === 'REP', coord: r.tipo === 'SECCION', pro: r.tipo === 'SECCION' };
+    if (cg && !tipoOk[S.cargo]) return msg('m-acceso', 'Esa clave no es de ' + cg + '. Revisa tu clave o cambia de cargo.', 'bad');   // entra solo con el cargo que tocó
     if (r.tipo === 'MANDO') {   // Baldemar (clave general) o el candidato (clave de su municipio): Día D de todo el municipio
       S.cod = 'MAN|' + clave; S.rol = 'MANDO'; S.yo = r.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' ');
       LS.set('man_ses', { mun: S.mun, cod: S.cod, quien: r.quien });   // para volver solo al reabrir
@@ -849,6 +862,9 @@ async function entrarAuto() {
   finally { $('ac-ok').disabled = false; }
 }
 $('ac-ok').onclick = entrarAuto;
+$('v-cargo').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (!b) return; S.cargo = b.dataset.c; tituloAcceso(); msg('m-acceso', ''); show('v-acceso');
+  if (S.pendQR && (S.cargo === 'coord' || S.cargo === 'pro')) { const k = S.pendQR; S.pendQR = ''; entrarSeccion(k); } });   // venía de un QR de sección: sigue con ese QR
+$('ac-cargo').onclick = () => { S.cargo = null; msg('m-acceso', ''); show('v-acceso'); };
 
 // ---------- Arranque
 red();
@@ -857,18 +873,18 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   const kQR = (q.get('k') || '').trim().toUpperCase();   // viene del QR de la sección: entra directo a «Soy» de esa sección
   if (kQR && /^[A-Z0-9]{6}$/.test(kQR) && MUNICIPIOS.includes(S.mun)) {
     history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
-    $('cod').value = kQR; entrarSeccion(kQR); }
+    $('cod').value = kQR; S.pendQR = kQR; show('v-acceso'); }   // con el QR también se elige primero el cargo
   else if (gr && gr.cod && /^REP\|/.test(gr.cod)) { S.mun = gr.mun; const p = gr.cod.split('|'); entrarRep(p[1], p[2], true); }   // representante: vuelve a su Día D
   else if (gm && gm.cod && /^MAN\|/.test(gm.cod)) { S.mun = gm.mun; S.cod = gm.cod; S.rol = 'MANDO'; S.yo = gm.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' '); setTimeout(() => $('b-vot').click(), 0); }   // Baldemar / candidato (voto.js se carga después): vuelve a su Día D
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
-  else { $('cod').value = ''; $('sel-mun').value = ''; } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
+  else { $('cod').value = ''; $('sel-mun').value = ''; show('v-acceso'); } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
 
 
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
+  const VISTAS = ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -889,14 +905,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   bs.style.cssText = 'font-size:13px;padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;white-space:nowrap';
   $('red').style.marginLeft = 'auto'; $('red').after(bs);
   bs.onclick = preguntar;
-  const verSalir = () => bs.classList.toggle('hide', actual() === 'v-acceso');
+  const verSalir = () => bs.classList.toggle('hide', actual() === 'v-acceso' || actual() === 'v-cargo');
   new MutationObserver(verSalir).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['class'] });
   verSalir();
 
   guardia();
   window.addEventListener('popstate', () => {
     const v = actual();
-    if (v === 'v-acceso' && !abierto()) { history.back(); return; }   // sin sesión: salir normal
+    if (v === 'v-acceso' && S.cargo && !abierto()) { S.cargo = null; msg('m-acceso', ''); show('v-acceso'); guardia(); return; }   // del acceso regresa a elegir cargo
+    if ((v === 'v-acceso' || v === 'v-cargo') && !abierto()) { history.back(); return; }   // sin sesión: salir normal
     guardia();
     if (abierto()) { cerrarDialogo(); return; }
     if (v === 'v-foto') preguntar();

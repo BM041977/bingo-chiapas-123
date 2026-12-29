@@ -92,7 +92,7 @@
   .pr { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-top:8px; } .pr .sub { margin-top:1px; }
   .et { flex:none; font-size:12px; padding:3px 10px; border-radius:20px; white-space:nowrap; } .et.ok { background:#E4EEE8; color:#2F6F4E; } .et.pa { background:#FBF0D5; color:#8A5A00; }
 </style>
-<link rel="stylesheet" href="tema.css?v=23">
+<link rel="stylesheet" href="tema.css?v=25">
 </head>
 <body>
 <header>
@@ -109,8 +109,14 @@
       <button class="btn ghost" id="qr-x" style="margin-top:0">Cancelar</button>
     </div>
   </div>
-  <section id="v-acceso" class="card">
-    <h2>Acceso</h2>
+  <section id="v-cargo" class="card">
+    <h2>Elige tu cargo</h2>
+    <p class="cg-sub">Toca el tuyo para entrar.</p>
+    <div class="cg-g"><div class="cg-4"><button type="button" class="cg" data-c="cand"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><b>Candidato</b></button><button type="button" class="cg" data-c="coord"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><b>Coordinador seccional</b></button><button type="button" class="cg" data-c="pro"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 13.8c2.2.4 3.5 2.2 3.5 5.2"/></svg><b>Promotor</b></button><button type="button" class="cg" data-c="rep"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="13" width="17" height="7.5" rx="2"/><path d="M8.5 16.8h7"/><rect x="8" y="2.5" width="8" height="8" rx="1"/><path d="M10 6.5l1.4 1.4 2.8-2.8"/></svg><b>Representante de casilla</b></button></div><button type="button" class="cg sop" data-c="sop"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M9 20h6M12 16v4"/></svg><b>Soporte</b></button></div>
+  </section>
+
+  <section id="v-acceso" class="card hide">
+    <h2 id="ac-tit">Acceso</h2>
     <button class="btn gold" id="b-qr" style="margin-top:0">Escanear QR de mi sección</button>
     <p style="margin:10px 0 0;text-align:center;color:var(--mut);font-size:14px">o entra con tu clave:</p>
     <label for="sel-mun">Municipio</label>
@@ -120,6 +126,7 @@
     <label for="ac-tel">Tu teléfono (10 dígitos)</label>
     <input id="ac-tel" inputmode="numeric" maxlength="10" autocomplete="off">
     <button class="btn" id="ac-ok">Entrar</button>
+    <button type="button" id="ac-cargo" class="ac-cargo">‹ Cambiar de cargo</button>
     <div id="m-acceso"></div>
     <div class="hide" aria-hidden="true">   <!-- fuera de la vista: la clave vieja del municipio ya no se muestra -->
       <a href="#" id="b-viejo"></a>
@@ -338,7 +345,7 @@
 <nav id="nav" class="hide" aria-label="Secciones de la App">
   <button type="button" data-t="pro" aria-label="Promotor"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 13.800c2.2.4 3.5 2.2 3.5 5.2"/></svg>Promotor</button>
   <button type="button" data-t="cap" aria-label="Promovidos"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="5.8" y="8.6" width="4.4" height="6.8" rx="1"/><path d="M13 9.5h5M13 12h4M13 14.5h2.6"/></svg>Promovidos</button>
-  <button type="button" data-t="cas" aria-label="Representantes de casilla"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11V4.2a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V11"/><path d="M10.8 6.3h2.4"/><rect x="3.5" y="11" width="17" height="9.5" rx="2"/><path d="M8.5 15.7h7"/></svg>Representantes de casilla</button>
+  <button type="button" data-t="cas" aria-label="Representantes de casilla"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="13" width="17" height="7.5" rx="2"/><path d="M8.5 16.8h7"/><rect x="8" y="2.5" width="8" height="8" rx="1"/><path d="M10 6.5l1.4 1.4 2.8-2.8"/></svg>Representantes de casilla</button>
   <button type="button" data-t="dia" aria-label="Día D"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg><span class="nt">Día D</span></button>
   <button type="button" data-t="res" aria-label="Resultados"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5h6v2.5H9z"/><path d="M8.5 17v-3.5M12 17v-6M15.5 17v-4.5"/></svg>Resultados</button>
 </nav>
@@ -350,7 +357,7 @@
 <script src="../panel/puntos.js?v=5"></script>
 <script src="casa.js?v=3"></script>
 <script src="selector.js?v=1"></script>
-<script src="app.js?v=63"></script>
+<script src="app.js?v=64"></script>
 <script src="voto.js?v=4"></script>
 <script src="resultados.js?v=2"></script>
 </body>

@@ -180,3 +180,32 @@ header b { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:24px; 
    Las cajas donde se escribe siguen funcionando normal. */
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
+/* Pantalla principal: elegir cargo */
+body.en-cargo .marca b { font-size:36px; line-height:1.05; }
+#v-cargo { display:flex; flex-direction:column; min-height:calc(100vh - 150px); min-height:calc(100dvh - 150px); }
+#v-cargo.hide { display:none; }
+#v-cargo h2 { margin-top:0; }
+.cg-sub { margin:0 0 14px; color:var(--mut); font-size:14px; }
+.cg-g { flex:1; display:flex; flex-direction:column; gap:12px; }
+.cg-4 { flex:2; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:12px; min-height:0; }
+.cg { flex:1; min-height:110px; background:var(--soft); border:1px solid var(--line); border-radius:16px; padding:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--navy); font:inherit; margin:0; width:auto; box-shadow:none; }
+.cg b { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:18px; margin-top:10px; color:var(--navy); }
+.cg.sop { flex:.8; color:var(--gold); }
+.ac-cargo { display:block; width:100%; margin:22px 0 0; padding:10px; background:none; border:0; box-shadow:none; color:var(--mut); font:inherit; font-size:15px; text-align:center; }
+/* Al tocar o pasar el dedo por un cargo se pone dorado, como «Escanear QR de mi sección» */
+.cg { transition:background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; -webkit-tap-highlight-color:transparent; }
+.cg:active { background:var(--gold); border-color:var(--gold); color:#fff; transform:scale(.96); }
+.cg:active b { color:#fff; }
+@media (hover:hover) { .cg:hover { background:var(--gold); border-color:var(--gold); color:#fff; transform:scale(.98); } .cg:hover b { color:#fff; } }
+@media (prefers-reduced-motion:reduce) { .cg { transition:none; transform:none !important; } }
+/* Todo lo que se toca (botones, filtros, opciones de las listas y la barra de abajo) responde al dedo */
+.btn, .opc-b, .vt-fil button, .sl-op, #nav button { transition:background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; -webkit-tap-highlight-color:transparent; }
+.btn:active:not(:disabled), .vt-fil button:active, .sl-op:active { background:var(--gold); border-color:var(--gold); color:#fff; transform:scale(.97); }
+.btn.gold:active:not(:disabled), .opc-b:active { background:#8A6140; border-color:#8A6140; color:#fff; transform:scale(.97); }
+#nav button:active { color:var(--gold); transform:scale(.94); }
+@media (prefers-reduced-motion:reduce) { .btn, .opc-b, .vt-fil button, .sl-op, #nav button { transition:none; transform:none !important; } }
+/* Cargos: dibujo en círculo bronce */
+.cg svg { background:var(--gold); color:#fff; border-radius:50%; padding:13px; box-sizing:content-box; width:42px; height:42px; transition:background-color .18s ease, color .18s ease; }
+.cg:active svg { background:#fff; color:var(--gold); }
+@media (hover:hover) { .cg:hover svg { background:#fff; color:var(--gold); } }

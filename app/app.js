@@ -35,6 +35,7 @@ function tituloAcceso() {
   { const sv = document.querySelector('#v-cargo .cg[data-c="' + S.cargo + '"] svg'); $('ac-ico').innerHTML = sv ? sv.outerHTML : ''; }   /* el dibujo del cargo, para distinguirlos */
   const c = S.cargo, repMan = c === 'rep' && S.repMan, manual = c === 'sop' || repMan, conQR = c === 'coord' || c === 'pro' || c === 'cand' || (c === 'rep' && !repMan), pideTel = (c === 'rep' && S.repQR) || repMan;
   const ver = (id, on) => $(id).classList.toggle('hide', !on), lab = f => document.querySelector('label[for="' + f + '"]');
+  $('b-qr').textContent = c === 'cand' ? 'Escanear mi QR' : c === 'rep' ? 'Escanear mi QR de representante' : 'Escanear QR de mi sección';   /* el candidato y el representante no tienen «sección» */
   ver('b-qr', conQR && !pideTel); ver('ac-o', false); ver('ac-man', c === 'rep' && !S.repQR && !repMan);   // «No puedo escanear»: respaldo solo para el representante
   ver('sel-mun', manual); lab('sel-mun').classList.toggle('hide', !manual);   // la lista de municipios solo la ve Soporte
   ver('ac-clave', manual); lab('ac-clave').classList.toggle('hide', !manual);

@@ -448,3 +448,10 @@ label.opc-b{font-size:15px !important;font-weight:600 !important;line-height:nor
 .nv-bar { display:block; height:6px; max-width:90px; background:#e8e2d6; border-radius:3px; margin-top:6px; overflow:hidden; } .nv-bar i { display:block; height:6px; background:var(--ok); border-radius:3px; }
 
 @media (min-width:761px) { .nv-th.nv-fs span:nth-child(n+3):nth-child(-n+5), .nv-fila.nv-fs > div:nth-child(n+3):nth-child(-n+5) { text-align:center; } .nv-fila.nv-fs .nv-bar { margin-left:auto; margin-right:auto; } }
+
+@media (min-width:761px) {
+  .nv-th.nv-fs, .nv-fila.nv-fs { gap:16px; }
+  .nv-fs { grid-template-columns:90px minmax(140px,1.3fr) repeat(3,minmax(0,1fr)) 80px; }
+  .nv-th.nv-fs span:nth-child(1) { text-align:center; }
+  .nv-fila.nv-fs .nv-pc { justify-self:center; width:64px; box-sizing:border-box; }
+}

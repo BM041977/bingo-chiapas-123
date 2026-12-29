@@ -270,10 +270,11 @@ function nvAdmin(ms, d) {
     nvTarjeta('', 'REPRESENTANTES', NF.format(repReg) + ' / ' + NF.format(repNec), !repNec ? 'sin casillas registradas' : repNec > repReg ? 'faltan ' + NF.format(repNec - repReg) + ' · 2 por casilla' : 'meta cumplida', repNec ? repReg * 100 / repNec : 0, 'var(--ok)') + '</div>';
   h += nvGrafica(T.porDia, falta, sem, hoy, t0, '');
   const av = [];
-  if (sin7) av.push(['var(--bad)', NF.format(sin7) + (sin7 === 1 ? ' municipio sin capturas' : ' municipios sin capturas') + ' en 7 días', 'Ya habían empezado y se detuvieron']);
-  if (sinNada) av.push(['var(--mut)', NF.format(sinNada) + (sinNada === 1 ? ' municipio no ha empezado' : ' municipios no han empezado'), 'Todavía no tienen ninguna captura']);
-  const bajos = filas.filter(f => f.c > 0 && f.meta && (f.c + f.c7 / 7 * diasF) * 100 / f.meta < 70).length;
-  if (bajos) av.push(['#E6B23A', NF.format(bajos) + (bajos === 1 ? ' municipio llegaría' : ' municipios llegarían') + ' a menos del 70 %', 'Al ritmo de la última semana']);
+  const nmL = L => L.slice(0, 4).map(f => esc(f.nombre)).join(', ') + (L.length > 4 ? ' y ' + (L.length - 4) + ' más' : '');
+  if (sin7) av.push(['var(--bad)', NF.format(sin7) + (sin7 === 1 ? ' municipio sin capturas' : ' municipios sin capturas') + ' en 7 días', nmL(filas.filter(f => f.c > 0 && !f.c7)) + ' · ya habían empezado y se detuvieron']);
+  if (sinNada) av.push(['var(--mut)', NF.format(sinNada) + (sinNada === 1 ? ' municipio no ha empezado' : ' municipios no han empezado'), nmL(filas.filter(f => !f.c)) + ' · todavía no tienen ninguna captura']);
+  const bajosL = filas.filter(f => f.c > 0 && f.meta && (f.c + f.c7 / 7 * diasF) * 100 / f.meta < 70), bajos = bajosL.length;
+  if (bajos) av.push(['#E6B23A', NF.format(bajos) + (bajos === 1 ? ' municipio llegaría' : ' municipios llegarían') + ' a menos del 70 %', nmL(bajosL) + ' · al ritmo de la última semana']);
   h += '<div class="nv-card nv-bl nv-atender">' + nvCab('Atender hoy', '<span class="nv-cnt" style="color:' + (av.length ? 'var(--bad)' : 'var(--ok)') + '">' + (av.length ? av.length + (av.length === 1 ? ' aviso' : ' avisos') : 'Todo en orden') + '</span>') +
     av.map(a => '<div class="nv-al nv-sinfl"><i style="background:' + a[0] + '"></i><div><b>' + a[1] + '</b><span>' + a[2] + '</span></div></div>').join('') + (av.length ? '' : '<p class="sub nv-nada">No hay nada urgente por ahora.</p>') + '</div>';
   const asc = (VISTA.nvOrdM || 'asc') === 'asc', q = sinAcento(VISTA.q || '');

@@ -66,7 +66,7 @@ const PAN_TAB = { pav: 'avance', peq: 'equipo', pca: 'casillas', pre: 'resultado
 function abrirPanel(t) {
   S.panTab = t; const fr = $('pan-fr'), k = String(S.cod || '').replace(/^MAN\|/, '');
   if (!fr.dataset.k || fr.dataset.k !== k + '|' + S.mun) {   // primera vez (o cambió la sesión): entra con la clave de la sesión
-    fr.dataset.k = k + '|' + S.mun; fr.src = '../panel/?emb=1&t=' + PAN_TAB[t] + '&m=' + encodeURIComponent(String(S.mun).replace(/_/g, ' ')) + '&k=' + encodeURIComponent(k);
+    fr.dataset.k = k + '|' + S.mun; fr.src = '../panel/?emb=1&r=' + Date.now() + '&t=' + PAN_TAB[t] + '&m=' + encodeURIComponent(String(S.mun).replace(/_/g, ' ')) + '&k=' + encodeURIComponent(k);
   } else { try { fr.contentWindow.postMessage({ bingo: 'tab', t: PAN_TAB[t] }, location.origin); } catch (e) {} }
   $('v-pan').classList.toggle('ancho', t === 'peq' || t === 'pca'); $('v-pan').classList.toggle('gira', t === 'pre');   // Estructura y Casillas llevan tablas: se ven con el formato del Panel (ancho de compu) y se deslizan de lado; Resultados usa su propia tabla con columnas fijas y avisa que se gire el teléfono
   show('v-pan');
@@ -74,6 +74,7 @@ function abrirPanel(t) {
 window.addEventListener('message', e => {
   if (e.origin === location.origin && e.data && e.data.bingo === 'alto' && e.data.h > 100) $('pan-fr').style.height = e.data.h + 'px';
 });
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.bingo === 'ver') $('pan-ver').textContent = 'App 77 · ' + e.data.v; });
 window.addEventListener('message', e => {   // el Panel avisa cuando cambia de pantalla por dentro (p. ej. «Ver estructura ›»)
   if (e.origin !== location.origin || !e.data || e.data.bingo !== 'sync' || S.rol !== 'MANDO') return;
   const t = Object.keys(PAN_TAB).find(k => PAN_TAB[k] === e.data.t);

@@ -45,12 +45,12 @@ function tituloAcceso() {
 }
 function show(v) { if (v === 'v-acceso' && !S.cargo) v = 'v-cargo'; const hoja = v === 'v-acceso';   // el acceso es una ventanita encima de los cargos
   document.body.classList.toggle('en-cargo', v === 'v-cargo' || hoja); document.body.classList.toggle('con-hoja', hoja);
-  ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res'].forEach(x => $(x).classList.toggle('hide', x !== v && !(hoja && x === 'v-cargo'))); if (!hoja) window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
+  ['v-cargo', 'v-acceso', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-res', 'v-pan'].forEach(x => $(x).classList.toggle('hide', x !== v && !(hoja && x === 'v-cargo'))); if (!hoja) window.scrollTo(0, 0); pintarNav(v); $('aviso-foto').classList.toggle('hide', !/^v-(acceso|foto|form)$/.test(v)); }
 // Barra de pestañas de abajo: coordinador = Promotor · Promovidos · Representantes de casilla · Día D; promotor = Promovidos · Día D
 const NAV_VISTA = { 'v-foto': 'cap', 'v-est': 'pro', 'v-cas': 'cas', 'v-vot': 'dia', 'v-res': 'res' };
 function pintarNav(v) {
-  const nav = $('nav'), t = NAV_VISTA[v];
-  const ve = { cap: S.rol !== 'REPRESENTANTE' && S.rol !== 'MANDO', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP|MAN)\|/.test(S.cod || ''), res: S.rol === 'REPRESENTANTE' };
+  const nav = $('nav'), t = v === 'v-pan' ? S.panTab : NAV_VISTA[v];
+  const ve = { cap: S.rol !== 'REPRESENTANTE' && S.rol !== 'MANDO', pro: S.rol === 'COORDINADOR', cas: S.rol === 'COORDINADOR', dia: /^(SEC|REP|MAN)\|/.test(S.cod || ''), res: S.rol === 'REPRESENTANTE', pav: S.rol === 'MANDO', peq: S.rol === 'MANDO', pca: S.rol === 'MANDO', pre: S.rol === 'MANDO' };
   const hay = !!t && Object.keys(ve).filter(k => ve[k]).length > 1;
   const nt = nav.querySelector('.nt'); if (nt) nt.textContent = S.rol === 'REPRESENTANTE' ? 'Votantes' : 'Día D';
   nav.classList.toggle('hide', !hay); document.body.classList.toggle('con-nav', hay);
@@ -59,8 +59,23 @@ function pintarNav(v) {
 $('nav').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-t]'); if (!b) return;
   const t = b.dataset.t;
-  if (t === 'cap') show('v-foto'); else if (t === 'pro') abrirEstructura(); else if (t === 'cas') abrirCasillas(); else if (t === 'dia') $('b-vot').click(); else if (t === 'res') window.abrirResultados();
+  if (t === 'cap') show('v-foto'); else if (t === 'pro') abrirEstructura(); else if (t === 'cas') abrirCasillas(); else if (t === 'dia') $('b-vot').click(); else if (t === 'res') window.abrirResultados(); else if (t === 'pav' || t === 'peq' || t === 'pca' || t === 'pre') abrirPanel(t);
 });
+// Panel del municipio dentro de la App (candidato y Soporte): el Panel se muestra en un marco; la barra de abajo es la de la App
+const PAN_TAB = { pav: 'avance', peq: 'equipo', pca: 'casillas', pre: 'resultados' };
+function abrirPanel(t) {
+  S.panTab = t; const fr = $('pan-fr'), k = String(S.cod || '').replace(/^MAN\|/, '');
+  if (!fr.dataset.k || fr.dataset.k !== k + '|' + S.mun) {   // primera vez (o cambió la sesión): entra con la clave de la sesión
+    fr.dataset.k = k + '|' + S.mun; fr.src = '../panel/?emb=1&t=' + PAN_TAB[t] + '&m=' + encodeURIComponent(String(S.mun).replace(/_/g, ' ')) + '&k=' + encodeURIComponent(k);
+  } else { try { fr.contentWindow.postMessage({ bingo: 'tab', t: PAN_TAB[t] }, location.origin); } catch (e) {} }
+  show('v-pan');
+}
+window.addEventListener('message', e => {   // el Panel avisa cuando cambia de pantalla por dentro (p. ej. «Ver estructura ›»)
+  if (e.origin !== location.origin || !e.data || e.data.bingo !== 'sync' || S.rol !== 'MANDO') return;
+  const t = Object.keys(PAN_TAB).find(k => PAN_TAB[k] === e.data.t);
+  if (t) { S.panTab = t; pintarNav('v-pan'); } else if (e.data.t === 'dia') $('b-vot').click();
+});
+function cerrarPanel() { const fr = $('pan-fr'); fr.dataset.k = ''; fr.src = 'about:blank'; }
 function flash(t, cls, ms) { const d = msg('m-flash', t, cls || 'ok'); setTimeout(() => { if (d && d.parentNode) d.remove(); }, ms || 5000); }
 function red() { const on = enLinea(); $('red').textContent = on ? 'En línea' : 'Sin señal'; $('red').classList.toggle('off', !on); }
 window.addEventListener('online', () => { red(); enviarCola(); });
@@ -136,7 +151,7 @@ function abrirMunicipio(r) {
   msg('m-acceso', ''); show('v-foto'); pintarCola(); cartografia();
 }
 $('b-entrar').onclick = () => entrar(false);
-$('b-salir').onclick = () => { S.cargo = null; $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); LS.set('man_ses', null); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
+$('b-salir').onclick = () => { S.cargo = null; $('cod').value = ''; $('op').value = ''; S.cod = ''; S.yo = ''; S.misSecs = []; S.rol = ''; LS.set('ses_' + S.mun, ''); LS.set('cod_' + S.mun, ''); LS.set('ini_' + S.mun, null); LS.set('rep_ses', null); LS.set('man_ses', null); cerrarPanel(); show('v-acceso'); msg('m-acceso', 'Sesión cerrada.', 'ok'); };
 
 // ---------- Entrada por clave de sección + número de celular completo
 const hoyMenos = (txt) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(txt || ''); return m ? Math.floor((Date.now() - new Date(+m[1], +m[2] - 1, +m[3]).getTime()) / 864e5) : null; };
@@ -872,7 +887,7 @@ async function entrarAuto() {
     if (r.tipo === 'MANDO') {   // Baldemar (clave general) o el candidato (clave de su municipio): Día D de todo el municipio
       S.cod = 'MAN|' + clave; S.rol = 'MANDO'; S.yo = r.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' ');
       LS.set('man_ses', { mun: S.mun, cod: S.cod, quien: r.quien });   // para volver solo al reabrir
-      msg('m-acceso', ''); $('b-vot').click(); return;
+      msg('m-acceso', ''); abrirPanel('pav'); return;
     }
     if (tel.length !== 10) return msg('m-acceso', 'Escribe tu teléfono (10 dígitos).', 'bad');
     if (r.tipo === 'REP') await entrarRep(clave, tel, false);
@@ -896,7 +911,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(S.mun));   // la clave no se queda en la barra de direcciones
     $('cod').value = kQR; S.pendQR = kQR; show('v-acceso'); }   // con el QR también se elige primero el cargo
   else if (gr && gr.cod && /^REP\|/.test(gr.cod)) { S.mun = gr.mun; const p = gr.cod.split('|'); entrarRep(p[1], p[2], true); }   // representante: vuelve a su Día D
-  else if (gm && gm.cod && /^MAN\|/.test(gm.cod)) { S.mun = gm.mun; S.cod = gm.cod; S.rol = 'MANDO'; S.yo = gm.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' '); setTimeout(() => $('b-vot').click(), 0); }   // Baldemar / candidato (voto.js se carga después): vuelve a su Día D
+  else if (gm && gm.cod && /^MAN\|/.test(gm.cod)) { S.mun = gm.mun; S.cod = gm.cod; S.rol = 'MANDO'; S.yo = gm.quien; S.misSecs = []; $('m-mun').textContent = S.mun.replace(/_/g, ' '); setTimeout(() => abrirPanel('pav'), 0); }   // Baldemar / candidato (voto.js se carga después): vuelve a su Día D
   else if (S.mun && ses && ini && ini.yo) reabrirSeccion(ses, ini);
   else if (S.mun && LS.get('cod_' + S.mun, '') && ($('op').value || (ini && ini.yo))) { $('cod').value = LS.get('cod_' + S.mun, ''); entrar(true); }   // reabre solo si ya entró antes
   else { $('cod').value = ''; $('sel-mun').value = ''; show('v-acceso'); } }   // acceso limpio: sin municipio ni clave de una vez anterior   // reabre solo si ya entró antes
@@ -905,7 +920,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // ---------- Botón Atrás del teléfono y botón «Salir»
 // Atrás nunca saca de golpe: en las pantallas de adentro regresa a la principal; en la principal pregunta qué hacer.
 (function () {
-  const VISTAS = ['v-acceso', 'v-cargo', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot'];
+  const VISTAS = ['v-acceso', 'v-cargo', 'v-foto', 'v-form', 'v-soy', 'v-reg', 'v-pen', 'v-est', 'v-cas', 'v-vot', 'v-pan'];
   const actual = () => VISTAS.find(x => !$(x).classList.contains('hide')) || 'v-acceso';
   const guardia = () => { try { history.pushState({ guardia: 1 }, '', location.href); } catch (e) { /* sin historial */ } };
   const ov = document.createElement('div');
@@ -941,6 +956,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     else if (v === 'v-est') $('e-atras').click();
     else if (v === 'v-cas') show('v-foto');
     else if (v === 'v-vot') $('vt-atras').click();
+    else if (v === 'v-pan') $('b-salir-top').click();
     else if (v === 'v-form') $('b-cancelar').click();
     else if (v === 'v-reg') $('r-atras').click();
     else if (v === 'v-soy') $('soy-atras').click();

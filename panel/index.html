@@ -37,6 +37,9 @@
   .hide { display:none !important; }
   .btn.gold { background:var(--gold); color:#fff; }
   .btn.ghost { background:transparent; color:var(--mut); border:1px solid var(--line); font-weight:500; }
+  body.emb header, body.emb #nav, body.emb .tabs.nav { display:none !important; }
+  body.emb main { padding-top:8px; }
+  body.emb .pc-g, body.emb #v-login h2, body.emb #v-login .sub { display:none; }
   .pc-g { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
   .pc { background:var(--soft); border:1px solid var(--line); border-radius:18px; padding:18px 8px 14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px; font-family:"Fraunces",serif; font-size:18px; color:var(--navy); transition:background .18s, transform .1s; }
   .pc:active { background:#EADFCF; transform:scale(.97); }
@@ -246,6 +249,10 @@ const SS = { get(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) 
 const NF = new Intl.NumberFormat('es-MX');
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 let DATA = null, VISTA = { per: 'sem', mun: null }, ROL = '', CLAVE = '', MUN = '', LISTA = [];
+const EMB = new URLSearchParams(location.search).get('emb') === '1';   // dentro de la App (candidato y Soporte): sin encabezado ni pestañas propias, no guarda la clave
+let TAB0 = (new URLSearchParams(location.search).get('t') || '').trim();
+if (EMB) document.body.classList.add('emb');
+window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.bingo !== 'tab') return; TAB0 = e.data.t; if (DATA) irA(TAB0); });
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function aviso(el, txt, cls) { el.innerHTML = txt ? '<div class="msg ' + cls + '">' + esc(txt) + '</div>' : ''; }
@@ -326,12 +333,13 @@ async function entrar(auto) {
     if (d.admin && !d.municipios) d = await cargar(clave, '');     // clave general escrita eligiendo un municipio
     DATA = d; CLAVE = clave; ROL = d.admin ? 'admin' : 'cand'; MUN = d.admin ? '' : sel;
     if (ROL === 'admin') await cargarLista();   // las vistas de administración usan la lista de municipios
-    if (ROL === 'admin') { SS.set('p_adm', clave); LS.set('p_mun', ''); LS.set('p_clave', ''); }
+    if (EMB) { /* dentro de la App: no se guarda nada */ }
+    else if (ROL === 'admin') { SS.set('p_adm', clave); LS.set('p_mun', ''); LS.set('p_clave', ''); }
     else { LS.set('p_mun', sel); LS.set('p_clave', clave); SS.set('p_adm', ''); }
     VISTA = { per: 'sem', mun: null };
     aviso($('m-hoja'), ''); cerrarHoja();
     $('v-login').classList.add('hide'); $('v-app').classList.remove('hide'); $('b-salir').classList.remove('hide'); $('b-rep').classList.remove('hide');
-    armarNav(); irA('avance');
+    armarNav(); irA(EMB && TAB0 ? TAB0 : 'avance');
   } catch (e) { if (auto) { SS.set('p_adm', ''); LS.set('p_clave', ''); } if (auto) $('clave').value = ''; aviso($('m-login'), auto ? e.message : '', 'bad'); aviso($('m-hoja'), auto ? '' : e.message, 'bad'); }
   $('b-entrar').disabled = false;
 }
@@ -385,6 +393,7 @@ async function revisarVivo() {
   }
 }
 function irA(t) {
+  if (EMB && window.parent !== window) { try { window.parent.postMessage({ bingo: 'sync', t }, location.origin); } catch (e) {} }   // la barra de abajo de la App sigue a la pantalla
   pararDD(); pararVivo(); pararMapa(); if (t === 'avance') seguirVivo(); if (t === 'mapa') seguirMapa();
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   ['avance', 'mapa', 'equipo', 'casillas', 'dia', 'resultados', 'accesos', 'ajustes'].forEach(k => $('p-' + k).classList.toggle('hide', k !== t));
